@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estudo Turbo IA — Cronograma Inteligente</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -388,6 +388,29 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 .rk-vazio{text-align:center;padding:22px 12px;color:var(--ink-dim);font-size:13px;line-height:1.55}
 .rk-vazio .ic{display:block;font-size:38px;margin-bottom:8px}
 
+
+/* ===== LOTE 1: limpeza visual (cards fechados, abas, passos) ===== */
+.lx-acc{padding:0!important;overflow:hidden}
+.lx-acc>.q-acc-body>.card{margin:12px 0 0}
+.lx-tabs{display:flex;gap:8px;padding:10px 20px 2px}
+.lx-tab{flex:1;text-align:center;padding:12px 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:800;color:var(--ink-dim);cursor:pointer;font-family:inherit}
+.lx-tab.on{background:linear-gradient(120deg,var(--coral),#FF9257);color:#1A0E07;border-color:transparent}
+.lx-passos{display:flex;gap:8px;padding:10px 20px 2px}
+.lx-passo{flex:1;text-align:center;padding:10px 4px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink-dim);cursor:pointer}
+.lx-passo.on{background:linear-gradient(120deg,var(--coral),#FF9257);color:#1A0E07;border-color:transparent}
+.lx-nav{display:flex;gap:10px;padding:4px 20px 8px}.lx-nav .btn{flex:1}
+.tool-grupo{grid-column:span 2;margin:0!important}
+.tool-grid-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 0 4px}
+.hoje-frase{display:flex;gap:10px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.hoje-frase img{width:44px;height:44px;object-fit:cover;border-radius:50%;border:2px solid var(--gold);flex:0 0 auto}
+.hoje-frase-txt{flex:1;min-width:0;font-size:12.5px;line-height:1.4;color:var(--ink-dim)}
+.pdf-toolbar{position:sticky;top:8px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-top:10px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.pdf-toolbar .pillrow{margin-top:6px;gap:6px}
+.pdf-toolbar .pill{font-size:11.5px;padding:6px 10px}
+.pdf-pagina-vazia{display:flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:12px;background:var(--surface2)}
+.perfil-grupo{padding:16px 20px 0;font-size:12px;font-weight:900;letter-spacing:.4px;color:var(--ink-faint)}
+.card-perigo{border-color:var(--danger)!important}
+.btn-novo-wrap{padding:12px 20px 0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -417,12 +440,10 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
       <input class="login-input" id="loginSenha" placeholder="Senha" type="password">
       <button class="oauth-btn primary" id="btnEntrarEmail" onclick="loginComEmail()">Entrar com e-mail</button>
       <button class="oauth-btn" id="btnCriarConta" onclick="loginComEmail('cadastro')" style="margin-top:-2px">✨ Criar conta nova com e-mail</button>
-      <button class="oauth-btn" style="margin-top:-2px" onclick="reenviarConfirmacao()">📩 Reenviar e-mail de confirmação</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="toggleEmailForm()">← Voltar</button>
     </div>
     <div id="oauthButtons">
       <button class="oauth-btn" id="btnGoogle" onclick="loginRapido('Google')" disabled><span class="gicon"></span> Continuar com o Google</button>
-      <button class="oauth-btn" id="btnApple" onclick="loginRapido('Apple')" disabled><span>🍎</span> Continuar com a Apple</button>
       <div class="divider">ou</div>
       <button class="oauth-btn primary" id="btnEmailToggle" onclick="toggleEmailForm()" disabled><span>✉️</span> Continuar com e-mail</button>
     </div>
@@ -459,8 +480,7 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
         <div class="hstat"><b id="hsPerc">0%</b><span>📊 <span data-i18n="hs_perc">acerto</span></span></div>
       </div>
     </div>
-    <div class="card" id="painelHoje" style="margin:14px 20px 0;border:1px solid var(--gold)"><b>📌 Hoje</b><div id="hojeTexto" class="muted" style="margin-top:6px"></div><button class="btn" style="margin-top:10px" onclick="continuarEstudando()">▶️ Continuar estudando</button></div>
-    <div class="card" id="fraseMotivacional" style="margin:14px 20px 0;text-align:center;border:1px solid var(--gold)"><img id="fraseImg" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);display:block;margin:0 auto"><div id="fraseTexto" style="font-weight:800;font-size:16px;line-height:1.4;margin-top:4px"></div><button class="btn ghost" style="margin-top:10px" onclick="outraFrase()">🔀 Outra frase</button></div>
+    <div class="card" id="painelHoje" style="margin:14px 20px 0;border:1px solid var(--gold)"><b>📌 Hoje</b><div id="hojeTexto" class="muted" style="margin-top:6px"></div><button class="btn" style="margin-top:10px" onclick="continuarEstudando()">▶️ Continuar estudando</button><div class="hoje-frase" id="fraseMotivacional"><img id="fraseImg" alt=""><div class="hoje-frase-txt" id="fraseTexto"></div><span class="pill" onclick="outraFrase()" title="Outra frase">🔀</span></div></div>
     <div class="section-label"><h3 data-i18n="sec_ferramentas">FERRAMENTAS</h3></div>
     <div class="tool-grid" id="toolGrid"></div>
     <div class="card premium-banner" id="premiumBanner" onclick="navigate('screen-premium')"><div style="font-size:30px">👑</div><div style="flex:1"><b>Estudo Turbo Premium</b><div class="muted">Sem anúncios + temas exclusivos</div></div><div style="font-size:18px">›</div></div>
@@ -470,6 +490,8 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 
   <div class="screen" id="screen-gerar">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="gerar_titulo">Gerar cronograma</h2><div class="sub" data-i18n="gerar_sub">O sistema organiza o conteúdo do edital e distribui os estudos automaticamente</div></div></div>
+    <div class="lx-passos"><span class="lx-passo on" id="gerarPassoBtn1" onclick="irPassoGerar(1)">1 · Tempo</span><span class="lx-passo" id="gerarPassoBtn2" onclick="irPassoGerar(2)">2 · Edital</span><span class="lx-passo" id="gerarPassoBtn3" onclick="irPassoGerar(3)">3 · Conferir</span></div>
+    <div id="gerarPasso1">
     <div class="card">
       <h4 data-i18n="gerar_dias_h">📅 Quantos dias de estudo?</h4>
       <div class="row" style="align-items:center;margin-top:8px">
@@ -508,6 +530,9 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
       </div>
       <div class="muted">Deixe em branco para começar hoje, estudar todos os dias e sem tempo definido.</div>
     </div>
+    <div class="lx-nav"><button type="button" class="btn" onclick="irPassoGerar(2)">Continuar para o edital →</button></div>
+    </div>
+    <div id="gerarPasso2" style="display:none">
     <div class="card">
       <h4 data-i18n="gerar_edital_h">📋 Conteúdo programático</h4>
       <div class="muted">Envie o PDF ou cole o conteúdo programático do jeito que estiver — a IA organiza matérias, tópicos e subtópicos e monta o cronograma dia a dia.</div>
@@ -518,7 +543,6 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
       </div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center;margin-top:10px"><span id="pdfBtnLabel">📄 Enviar PDF do conteúdo</span><input type="file" id="editalPdfUpload" accept=".pdf,application/pdf" onclick="toast('Abrindo seletor de arquivos...')" onchange="handlePdfUpload(event)"></div>
       <textarea class="field" id="editalInput" style="margin-top:10px;min-height:240px" placeholder="Cole aqui o conteúdo programático, do jeito que estiver..." data-i18n-ph="ph_edital"></textarea>
-      <button type="button" class="btn ghost" id="btnCronoIA" style="justify-content:center;margin-top:8px" onclick="gerarCronogramaIA()">📚 Organizar tópicos e gerar cronograma</button>
       <div class="ia-note">Pode mandar o conteúdo do jeito que estiver: a IA organiza a hierarquia (matérias, tópicos e subtópicos) e distribui nos dias e horários escolhidos acima.</div>
       <div class="row" style="margin-top:8px">
         <span class="pill" onclick="carregarExemploEdital()" data-i18n="btn_ver_exemplo">👁️ Ver exemplo</span>
@@ -527,6 +551,10 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
       <button class="btn ghost sm" style="margin-top:10px;height:44px" onclick="detectarMateriasDoEdital()" data-i18n="btn_detectar">🔍 Detectar matérias e tópicos</button>
       <div id="estruturaEditalPreview"></div>
     </div>
+    <div class="lx-nav"><button type="button" class="btn ghost" onclick="irPassoGerar(1)">← Voltar</button><button type="button" class="btn" onclick="irPassoGerar(3)">Conferir →</button></div>
+    </div>
+    <div id="gerarPasso3" style="display:none">
+    <div class="card"><h4>✅ Confira antes de gerar</h4><div id="gerarConferirResumo" class="muted" style="margin-top:6px;line-height:1.6"></div></div>
     <div class="card">
       <h4>📖 Suas matérias</h4>
       <div class="muted">Uma por linha — preenchido automaticamente ao detectar o edital, mas você pode editar</div>
@@ -538,7 +566,9 @@ Informática</textarea>
       <div id="pesoBox"></div>
     </div>
     <div style="padding:0 20px">
-      <button class="btn" onclick="gerarCronogramaIA()">⚡ Gerar cronograma completo</button>
+      <button type="button" class="btn" id="btnCronoIA" onclick="gerarCronogramaIA()">⚡ Gerar cronograma completo</button>
+    </div>
+    <div class="lx-nav" style="margin-top:10px"><button type="button" class="btn ghost" onclick="irPassoGerar(2)">← Voltar ao edital</button></div>
     </div>
     <div id="gerarResultado"></div>
   </div>
@@ -556,7 +586,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-quest">
-    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Gere questões com IA e acompanhe seu desempenho</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Banco real, IA, foto e seu desempenho — abra um card de cada vez</div></div></div>
     <div class="card q-acc" id="qAcc-foto">
       <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-foto" onclick="qAlternarSecao('foto')">
         <span class="q-acc-ico">📸</span>
@@ -590,10 +620,7 @@ Informática</textarea>
         <div id="qDesempenhoPeriodos" class="q-per-grid" aria-live="polite"></div>
         <div class="muted" style="margin-top:8px;font-size:11.5px">A semana vai de segunda a domingo. Registros antigos entram nos períodos pela data já salva.</div>
         <div class="card"><h4>🎯 Desempenho por matéria</h4><div id="qDesempenhoMateria" class="muted">Responda questões para ver seus pontos fortes e fracos por matéria.</div></div>
-        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('desempenho')">Fechar</button>
-        </div>
-      </div>
-      <div class="card q-acc" id="qAcc-registro">
+      <div class="card q-acc" id="qAcc-registro" style="margin:12px 0 0">
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-registro" onclick="qAlternarSecao('registro')">
           <span class="q-acc-ico gold">➕</span>
           <span class="q-acc-txt"><b>Novo registro e histórico</b><span>Anote questões feitas e veja registros anteriores</span></span>
@@ -617,6 +644,9 @@ Informática</textarea>
         <button class="btn" onclick="addQuestao()" data-i18n="quest_salvar_btn">💾 Salvar registro do dia</button>
         <div id="listaQuestoes"></div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('registro')">Fechar</button>
+        </div>
+      </div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('desempenho')">Fechar</button>
         </div>
       </div>
     </div>
@@ -771,8 +801,7 @@ Informática</textarea>
 
   <div class="screen" id="screen-redacao">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_redacao_l">Corretor de Redação</h2><div class="sub">Nota estimada, erros e sugestões</div></div></div>
-    <div class="card">
-      <h4>🎯 Para qual prova?</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Para qual prova?</b><span>Tipo de prova, cargo, banca e tema</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Para qual prova?</h4>
       <div class="field-label">Tipo de prova</div>
       <select class="field" id="rdTipo" onchange="rdToggleCargo()"><option value="enem">ENEM</option><option value="concurso">Concurso Público</option><option value="vestibular">Vestibular</option><option value="outro">Outro</option></select>
       <div id="rdBoxCargo" style="display:none">
@@ -790,7 +819,7 @@ Informática</textarea>
       <button class="btn ghost" style="margin-top:8px" onclick="rdGerarTemas()">🎯 Gerar temas atuais + textos motivadores <span class="ia-badge">IA</span></button>
       <button class="btn ghost" onclick="rdTemasProntos()">📚 Temas que caem em concurso</button>
       <div id="rdTemasGerados"></div>
-    </div>
+    </div></div></div>
     <div class="card">
       <h4>✍️ Sua redação</h4>
       <div class="pillrow"><span class="pill" onclick="textoTimerStart('rd')">▶️ Cronômetro</span><span class="pill" onclick="textoTimerReset('rd')">↺ Zerar</span><span class="pill" id="rdTimer">00:00:00</span></div>
@@ -803,13 +832,12 @@ Informática</textarea>
       <button class="btn ghost" onclick="rdLimpar()">🗑️ Limpar</button>
     </div>
     <div id="rdResultado"></div>
-    <div id="rdHistorico"></div>
+<div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗂️</span><span class="q-acc-txt"><b>Histórico</b><span>Suas correções anteriores</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div id="rdHistorico"></div></div></div>
   </div>
 
   <div class="screen" id="screen-caso">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_caso_l">Estudo de Caso</h2><div class="sub">Treine questões discursivas e casos práticos</div></div></div>
-    <div class="card">
-      <h4>🎯 Contexto</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="caso" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Contexto</b><span>Tipo de prova, cargo, matéria e banca</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Contexto</h4>
       <div class="field-label">Tipo de prova</div>
       <select class="field" id="cxTipo" onchange="cxToggleCargo()"><option value="concurso">Concurso Público</option><option value="enem">ENEM</option><option value="vestibular">Vestibular</option><option value="oab">OAB</option><option value="outro">Outro</option></select>
       <div id="cxBoxCargo">
@@ -831,7 +859,7 @@ Informática</textarea>
       <button class="btn ghost" onclick="cxGerar()">🎲 Gerar um caso para mim</button>
       <button class="btn ghost" onclick="cxGerarTemas()">🎯 Gerar temas + textos motivadores <span class="ia-badge">IA</span></button>
       <div id="cxTemasGerados"></div>
-    </div>
+    </div></div></div>
     <div class="card">
       <h4>📄 Enunciado do caso</h4>
       <div class="muted" style="margin-bottom:8px">Gere um caso acima, cole o de uma prova ou envie o arquivo.</div>
@@ -849,7 +877,7 @@ Informática</textarea>
       <button class="btn ghost" onclick="cxLimpar()">🗑️ Novo caso</button>
     </div>
     <div id="cxResultado"></div>
-    <div id="cxHistorico"></div>
+<div class="card q-acc lx-acc" data-lx-grupo="caso" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗂️</span><span class="q-acc-txt"><b>Histórico</b><span>Casos que você já fez</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div id="cxHistorico"></div></div></div>
   </div>
 
   <div class="screen" id="screen-premium">
@@ -859,6 +887,8 @@ Informática</textarea>
 
   <div class="screen" id="screen-ranking">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>🏆 Competição Estudo Turbo</h2><div class="sub">Estude, ganhe pontos e suba no pódio!</div></div></div>
+    <div class="lx-tabs"><button type="button" class="lx-tab on" id="rkTab-posicao" onclick="rkAba('posicao')">👀 Minha posição</button><button type="button" class="lx-tab" id="rkTab-ranking" onclick="rkAba('ranking')">🏆 Ranking/XP</button></div>
+    <div id="rkAba-posicao">
 
     <div class="rk-hero">
       <h3>👀 De olho na minha posição</h3>
@@ -889,7 +919,6 @@ Informática</textarea>
       <label class="rk-label">Acertos da última vaga / nota de corte estimada (opcional)<input class="field" id="rkVagaCorte" type="number" min="0" max="500" placeholder="Ex.: 38"></label>
       <div id="rkListasRegiao"></div>
       <button class="btn" onclick="rkSalvarVaga()">🎯 Salvar e acompanhar minha vaga</button>
-      <button class="btn ghost rk-btn-foto" onclick="navigate('screen-quest');qAbrirSecao('foto',true)">📸 Corrigir questão por foto/print com IA</button>
       <div id="rkVagaStatus"><div class="rk-resultado"><div class="rk-resultado-titulo">👀 Sua situação</div>Salve o cargo e as vagas aqui em cima para ver se você está dentro ou fora.</div></div>
     </div>
 
@@ -939,6 +968,8 @@ Informática</textarea>
       <div id="rkGabHistorico" style="margin-top:16px"></div>
     </div>
 
+    </div>
+    <div id="rkAba-ranking" style="display:none">
     <div class="card">
       <div class="rk-card-head"><div class="rk-ico gold">🥇</div><div style="flex:1"><h4 class="rk-title">Ranking geral</h4><div class="rk-sub">Pontos por atividades reais de estudo, com limites diários para manter a competição equilibrada.</div></div><button class="pill" onclick="rkCarregarCompeticao()">🔄 Atualizar</button></div>
       <div id="rkCompeticaoLista"><div class="rk-vazio"><span class="ic">🏆</span>Toque em Atualizar para carregar o ranking.</div></div>
@@ -950,7 +981,7 @@ Informática</textarea>
       <button class="btn ghost" onclick="rkSalvarPerfil()">💾 Salvar nome</button>
     </div>
 
-    <div class="card">
+<div class="card q-acc lx-acc" data-lx-grupo="ranking" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">⭐</span><span class="q-acc-txt"><b>Como ganhar pontos (XP)</b><span>Regras de pontos e níveis</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card">
       <div class="rk-card-head"><div class="rk-ico gold">⭐</div><div><h4 class="rk-title">Como ganhar pontos (XP)</h4><div class="rk-sub">Cada atividade de estudo vira XP e faz você subir de nível:</div></div></div>
       <div class="rk-niveis"><span>🌱 Iniciante</span><span>📚 Estudante</span><span>🔥 Focado</span><span>⚡ Turbo</span><span>🏆 Aprovado em formação</span><span>👑 Lenda</span></div>
       <div class="rk-xp-grid">
@@ -962,11 +993,14 @@ Informática</textarea>
         <div class="rk-xp-item">⏱️ Pomodoro concluído<br><b>+10 pontos</b></div>
       </div>
       <div class="muted" style="margin-top:12px">Limites diários: 100 questões, 30 revisões, 10 flashcards criados, 40 revisões de flashcards e 8 Pomodoros pontuados.</div>
+    </div></div></div>
     </div>
   </div>
   <div class="screen" id="screen-flash">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="flash_titulo">Flashcards</h2><div class="sub" data-i18n="flash_sub">Pergunta na frente, resposta no verso</div></div></div>
     <div id="pastasBarFlash"></div>
+    <div class="btn-novo-wrap"><button type="button" class="btn" onclick="alternarNovoForm('formFlash',this)">➕ Novo</button></div>
+    <div id="formFlash" style="display:none">
     <div class="card">
       <div class="field-label" style="margin-top:0;color:var(--gold)" data-i18n="flash_pergunta_label">❓ Pergunta (frente)</div>
       <textarea class="field" id="fPergunta" placeholder="Ex: O que é crase?" data-i18n-ph="ph_fpergunta"></textarea>
@@ -978,12 +1012,15 @@ Informática</textarea>
       <select class="field" id="fPastaSelect"></select>
       <button class="btn" onclick="addFlashcard()" data-i18n="flash_add_btn">➕ Adicionar flashcard</button>
     </div>
+    </div>
     <div class="flashwrap" id="listaFlash"></div>
   </div>
 
   <div class="screen" id="screen-resumos">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="resumos_titulo">Resumos</h2><div class="sub" data-i18n="resumos_sub">Seus resumos ficam salvos aqui</div></div></div>
     <div id="pastasBarResumos"></div>
+    <div class="btn-novo-wrap"><button type="button" class="btn" onclick="alternarNovoForm('formResumos',this)">➕ Novo</button></div>
+    <div id="formResumos" style="display:none">
     <div class="card" style="border-color:var(--teal)">
       <h4>📚 Resumir um PDF inteiro</h4>
       <div class="muted" style="margin:6px 0 10px">Envie o PDF completo (pode ter 250 páginas): o aplicativo lê <b>todas as páginas</b> e faz um resumo eficaz do assunto todo, parte a parte, com visão geral e mapa mental.</div>
@@ -998,6 +1035,7 @@ Informática</textarea>
       <select class="field" id="rPastaSelect"></select>
       <button class="btn" onclick="addResumo()" data-i18n="resumos_salvar_btn">➕ Salvar resumo</button>
     </div>
+    </div>
     <div id="listaResumos"></div>
   </div>
 
@@ -1009,6 +1047,8 @@ Informática</textarea>
   <div class="screen" id="screen-erros">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="erros_titulo">Caderno de erros</h2><div class="sub" data-i18n="erros_sub">Anote e revise o que você errou</div></div></div>
     <div id="pastasBarErros"></div>
+    <div class="btn-novo-wrap"><button type="button" class="btn" onclick="alternarNovoForm('formErros',this)">➕ Novo</button></div>
+    <div id="formErros" style="display:none">
     <div class="card">
       <input class="field" id="eMateria" placeholder="Matéria ex: Direito Constitucional" data-i18n-ph="ph_ematerial">
       <textarea class="field" id="eTexto" style="margin-top:8px" placeholder="O que você errou e por quê?" data-i18n-ph="ph_etexto"></textarea>
@@ -1018,20 +1058,12 @@ Informática</textarea>
       <select class="field" id="ePastaSelect"></select>
       <button class="btn danger" onclick="addErro()" data-i18n="erros_add_btn">➕ Adicionar erro</button>
     </div>
+    </div>
     <div id="listaErros"></div>
   </div>
 
   <div class="screen" id="screen-tradutor">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="trad_titulo">Tradutor</h2><div class="sub">Português · English · Español</div></div></div>
-    <div class="card" style="border-color:#2A3A46;background:linear-gradient(120deg,#132430,#1B1C24)">
-      <h4 data-i18n="app_idioma_h">🌍 Idioma do aplicativo</h4>
-      <div class="muted" data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</div>
-      <div class="pillrow" id="appLangRow" style="margin-top:10px">
-        <span class="pill on" id="appLang-pt" onclick="setIdiomaApp('pt')">🇧🇷 Português</span>
-        <span class="pill" id="appLang-en" onclick="setIdiomaApp('en')">🇺🇸 English</span>
-        <span class="pill" id="appLang-es" onclick="setIdiomaApp('es')">🇪🇸 Español</span>
-      </div>
-    </div>
     <div class="card">
       <h4 data-i18n="trad_texto_h">✍️ Tradutor de texto</h4>
       <div class="field-label" style="margin-top:8px" data-i18n="trad_de">De</div>
@@ -1072,8 +1104,7 @@ Informática</textarea>
       <div class="progress-outer"><div class="progress-inner" id="seqBarra" style="width:0%"></div></div>
       <div class="muted" style="margin-top:8px" id="seqFalta">Faltam 7 dias para o troféu da semana</div>
     </div>
-    <div class="card" id="lembreteCard">
-      <h4>🔔 Lembrete para manter a sequência</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔔</span><span class="q-acc-txt"><b>Lembrete</b><span>Aviso diário para manter a sequência</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="lembreteCard"><h4>🔔 Lembrete para manter a sequência</h4>
       <div class="muted">Um aviso por dia, só se você ainda não tiver estudado.</div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
         <span class="pill" id="lembreteToggle" onclick="toggleLembrete()" style="flex:1;text-align:center">🔕 Desativado</span>
@@ -1081,13 +1112,13 @@ Informática</textarea>
       </div>
       <div class="muted" id="lembreteStatus" style="margin-top:10px"></div>
       <button class="btn ghost" onclick="testarLembrete()">🔔 Enviar notificação de teste</button>
-    </div>
-    <div class="card" id="metaDiariaCard"><h4>🎯 Meta diária</h4><div id="metaDiariaConteudo" class="muted"></div></div>
-    <div class="card" id="estatisticasCard"><h4>📊 Estatísticas de estudo</h4><div id="estatisticasConteudo" class="muted">Conclua tarefas do cronograma para ver suas horas aqui.</div></div>
-    <div class="section-label"><h3 data-i18n="seq_14dias">ÚLTIMOS 14 DIAS</h3></div>
+    </div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Meta diária</b><span>Minutos de estudo por dia</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="metaDiariaCard"><h4>🎯 Meta diária</h4><div id="metaDiariaConteudo" class="muted"></div></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📊</span><span class="q-acc-txt"><b>Estatísticas de estudo</b><span>Suas horas de estudo</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="estatisticasCard"><h4>📊 Estatísticas de estudo</h4><div id="estatisticasConteudo" class="muted">Conclua tarefas do cronograma para ver suas horas aqui.</div></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗓️</span><span class="q-acc-txt"><b>Outras visões</b><span>Últimos 14 dias e mapa de 30 dias</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="section-label"><h3 data-i18n="seq_14dias">ÚLTIMOS 14 DIAS</h3></div>
     <div class="cal-row" id="seqCal14"></div>
     <div class="section-label"><h3 data-i18n="seq_30dias">MAPA DE 30 DIAS</h3></div>
-    <div class="heat" id="seqHeat30"></div>
+    <div class="heat" id="seqHeat30"></div></div></div>
     <div class="section-label"><h3>📅 CALENDÁRIO DO MÊS</h3></div>
     <div class="card"><div id="seqCalendarioMes"></div></div>
     <div class="section-label"><h3 data-i18n="seq_trofeus">TROFÉUS SEMANAIS</h3></div>
@@ -1140,16 +1171,34 @@ Informática</textarea>
       <h3 style="margin-top:12px" id="perfilNome">—</h3>
       <div class="muted" id="perfilEmail">—</div>
     </div>
+    <div class="perfil-grupo">CONTA</div>
     <div class="card">
       <button class="btn ghost" onclick="navigate('screen-gerar')" data-i18n="perfil_novo_crono">➕ Novo cronograma</button>
       <button class="btn ghost" onclick="navigate('screen-premium')">👑 Premium — sem anúncios</button>
+      <button class="btn ghost" onclick="confirmarAcao(T('modal_sair_titulo'),T('modal_sair_msg'),sair)" data-i18n="perfil_sair">🚪 Sair da conta</button>
+    </div>
+    <div class="perfil-grupo">APP</div>
+    <div class="card">
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-      <button class="btn ghost" onclick="navigate('screen-tradutor')" data-i18n="perfil_idioma">🌍 Idioma do aplicativo</button>
+    </div>
+    <div class="card" style="border-color:#2A3A46;background:linear-gradient(120deg,#132430,#1B1C24)">
+      <h4 data-i18n="app_idioma_h">🌍 Idioma do aplicativo</h4>
+      <div class="muted" data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</div>
+      <div class="pillrow" id="appLangRow" style="margin-top:10px">
+        <span class="pill on" id="appLang-pt" onclick="setIdiomaApp('pt')">🇧🇷 Português</span>
+        <span class="pill" id="appLang-en" onclick="setIdiomaApp('en')">🇺🇸 English</span>
+        <span class="pill" id="appLang-es" onclick="setIdiomaApp('es')">🇪🇸 Español</span>
+      </div>
+    </div>
+    <div class="perfil-grupo">LEGAL</div>
+    <div class="card">
       <button class="btn ghost" onclick="abrirLegal('privacidade')" data-i18n="perfil_privacidade">📄 Política de Privacidade</button>
       <button class="btn ghost" onclick="abrirLegal('termos')" data-i18n="perfil_termos">📃 Termos de Uso</button>
+    </div>
+    <div class="perfil-grupo">⚠️ PERIGOSO</div>
+    <div class="card card-perigo">
       <button class="btn danger" onclick="confirmarAcao(T('modal_apagar_titulo'),T('modal_apagar_msg'),apagarTudo,true)" data-i18n="perfil_apagar">🗑️ Apagar todos os dados</button>
-      <button class="btn ghost" onclick="confirmarAcao(T('modal_sair_titulo'),T('modal_sair_msg'),sair)" data-i18n="perfil_sair">🚪 Sair da conta</button>
       <button class="btn ghost" style="color:#ff6b6b" onclick="window.open('delete.html','_blank')">🗑️ Excluir minha conta e meus dados</button>
     </div>
   </div>
@@ -1160,7 +1209,8 @@ Informática</textarea>
     <div class="card">
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span id="leitorPdfLabel">📄 Abrir PDF do aparelho</span><input type="file" id="leitorPdfUpload" accept=".pdf,application/pdf" onchange="abrirPdfLeitor(event)"></div>
       <div class="muted" id="leitorPdfNome" style="margin-top:8px">Nenhum PDF aberto. As marcações ficam salvas na sua conta e voltam quando você abrir o mesmo PDF.</div>
-      <div class="row" style="align-items:center;margin-top:10px;gap:8px">
+      <div class="pdf-toolbar">
+      <div class="row" style="align-items:center;gap:8px">
         <button class="btn sm ghost" onclick="pdfPaginaAnterior()">◀ Anterior</button>
         <input class="field" id="pdfPaginaInput" type="number" min="1" value="1" style="width:70px;text-align:center;flex:0 0 70px">
         <button class="btn sm ghost" onclick="pdfIrPagina()">Ir</button>
@@ -1178,30 +1228,27 @@ Informática</textarea>
         <span class="pill" onclick="toggleMarcadorPdf()">🔖 Marcar página</span>
         <span class="pill" onclick="toggleIndicePdf()">📑 Sumário</span>
       </div>
-      <div class="pdf-canvas-wrap" id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas></div>
+      </div>
+      <div class="pdf-canvas-wrap" id="pdfCanvasWrap" style="margin-top:10px"><canvas id="pdfCanvas"></canvas></div>
       <button class="btn" style="margin-top:12px" onclick="abrirOpcoesTrechoPdf()">✂️ Marcar trecho desta página</button>
       <div class="muted" style="margin-top:6px">Toque no botão e escolha: marcar com cor, mapa mental, flashcards, questões ou resumo.</div>
     </div>
-    <div class="card" id="pdfIndiceCard" style="display:none">
-      <h4>📑 Sumário do PDF</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfIndice"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📑</span><span class="q-acc-txt"><b>Sumário do PDF</b><span>Capítulos para ir direto à página</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="pdfIndiceCard"><h4>📑 Sumário do PDF</h4>
       <div class="muted">Toque num capítulo para ir direto à página.</div>
       <div id="pdfIndiceLista" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="pdfMarcadoresCard" style="display:none">
-      <h4>🔖 Páginas marcadas</h4>
+    </div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfMarcadores"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔖</span><span class="q-acc-txt"><b>Páginas marcadas</b><span>Suas páginas favoritas deste PDF</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="pdfMarcadoresCard"><h4>🔖 Páginas marcadas</h4>
       <div class="muted">Suas páginas favoritas deste PDF, para voltar rapidinho.</div>
       <div id="pdfMarcadoresLista" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h4>🔎 Buscar no PDF</h4>
+    </div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfBusca"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔎</span><span class="q-acc-txt"><b>Buscar no PDF</b><span>Palavra ou frase em todas as páginas</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🔎 Buscar no PDF</h4>
       <div class="row" style="gap:8px;margin-top:8px">
         <input class="field" id="pdfBuscaInput" placeholder="Palavra ou frase para buscar" style="flex:1">
         <button class="btn sm" style="flex:0 0 auto" onclick="buscarNoPdf()">Buscar</button>
       </div>
       <div id="pdfBuscaResultado"></div>
-    </div>
-    <div class="card" id="pdfOpcoesTrecho" style="display:none">
-      <h4>✂️ Trecho da página</h4>
+    </div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfTrecho"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">✂️</span><span class="q-acc-txt"><b>Trecho da página</b><span>Marcar com cor ou transformar em estudo</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="pdfOpcoesTrecho"><h4>✂️ Trecho da página</h4>
       <div class="muted">Selecione um trecho do texto abaixo (toque e segure) ou cole o trecho no campo. Depois marque com uma cor ou transforme em estudo.</div>
       <div class="pdf-texto" id="pdfTextoPagina" style="margin-top:10px">Abra um PDF para ver o texto da página aqui.</div>
       <label class="field-label" for="pdfTrechoInput">Trecho selecionado / colado</label>
@@ -1224,12 +1271,11 @@ Informática</textarea>
         <span class="pill" onclick="trechoParaResumo()">📄 Resumo</span>
       </div>
       <div id="pdfTrechoResultado"></div>
-    </div>
-    <div class="card">
-      <h4>📌 Minhas marcações</h4>
+    </div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfMarcacoes"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📌</span><span class="q-acc-txt"><b>Minhas marcações</b><span>Trechos marcados, com revisão em 1, 7 e 21 dias</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>📌 Minhas marcações</h4>
       <div class="muted">Toque numa marcação para voltar à página dela. Elas entram na revisão inteligente em 1, 7 e 21 dias.</div>
       <div id="listaMarcacoesPdf"></div>
-    </div>
+    </div></div></div>
   </div>
 
   <div class="screen" id="screen-mapas">
@@ -1256,6 +1302,8 @@ Informática</textarea>
 
   <div class="screen" id="screen-vademecum">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>⚖️ Vade Mecum</h2><div class="sub">Procure leis, códigos e artigos — textos oficiais do Planalto, sempre atualizados</div></div></div>
+    <div class="lx-tabs"><button type="button" class="lx-tab on" id="vadeTab-leis" onclick="vadeAba('leis')">⚖️ Leis</button><button type="button" class="lx-tab" id="vadeTab-favoritos" onclick="vadeAba('favoritos')">⭐ Favoritos</button><button type="button" class="lx-tab" id="vadeTab-marcacoes" onclick="vadeAba('marcacoes')">🖍️ Marcações</button></div>
+    <div id="vadeAba-leis">
     <div class="card">
       <h4>🔎 Procurar no Vade Mecum</h4>
       <input class="field" id="vadeBusca" style="margin-top:8px" placeholder="Ex.: Constituição, Código Penal, artigo 5, licitação..." oninput="renderVadeMecum()">
@@ -1264,10 +1312,11 @@ Informática</textarea>
     </div>
     <div class="card"><h4>📂 Categorias</h4><div class="pillrow" id="vadeCats" style="margin-top:8px"></div><div class="muted" id="vadeContador" style="margin-top:8px"></div></div>
     <div id="vadeHistorico"></div>
-    <div id="vadeMarcacoes"></div>
-    <div id="vadeFavoritos"></div>
     <div id="vadeLista"></div>
     <div class="card"><div class="muted">📌 Toque numa lei para ler aqui dentro do app, artigo por artigo: grife trechos em cores, anote, ouça e resuma. Toque na ⭐ para favoritar.</div></div>
+    </div>
+    <div id="vadeAba-favoritos" style="display:none"><div id="vadeFavoritos"></div></div>
+    <div id="vadeAba-marcacoes" style="display:none"><div id="vadeMarcacoes"></div></div>
   </div>
 
   <div class="screen" id="screen-vade-leitura">
@@ -1396,7 +1445,7 @@ var I18N = {
   btn_enviar_pdf:'📄 Enviar PDF do edital', ph_edital:'...ou cole o texto do edital aqui',
   btn_ver_exemplo:'👁️ Ver exemplo', btn_limpar:'🗑️ Limpar', btn_detectar:'🔍 Detectar matérias e tópicos',
   crono_titulo:'Meu cronograma', crono_planos_h:'📚 Meus planos', btn_novo:'➕ Novo',
-  quest_titulo:'Questões', quest_sub:'Gere questões com IA e acompanhe seu desempenho',
+  quest_titulo:'Questões', quest_sub:'Banco real, IA, foto e seu desempenho — abra um card de cada vez',
   quest_tab_desempenho:'📊 Meu desempenho', quest_tab_gerador:'🤖 Gerar questões',
   quest_hoje:'HOJE', quest_sempre:'DESDE SEMPRE', quest_stat_questoes_hoje:'questões hoje', quest_stat_acerto_hoje:'acerto hoje',
   quest_stat_feitas:'questões feitas', quest_stat_acerto:'de acerto', quest_stat_acertos:'acertos', quest_stat_erros:'erros',
@@ -1456,7 +1505,7 @@ var I18N = {
   btn_enviar_pdf:'📄 Upload syllabus PDF', ph_edital:'...or paste the syllabus text here',
   btn_ver_exemplo:'👁️ See example', btn_limpar:'🗑️ Clear', btn_detectar:'🔍 Detect subjects and topics',
   crono_titulo:'My schedule', crono_planos_h:'📚 My plans', btn_novo:'➕ New',
-  quest_titulo:'Questions', quest_sub:'Generate questions with AI and track your performance',
+  quest_titulo:'Questions', quest_sub:'Real bank, AI, photo and your performance — open one card at a time',
   quest_tab_desempenho:'📊 My performance', quest_tab_gerador:'🤖 Generate questions',
   quest_hoje:'TODAY', quest_sempre:'ALL TIME', quest_stat_questoes_hoje:'questions today', quest_stat_acerto_hoje:'accuracy today',
   quest_stat_feitas:'questions done', quest_stat_acerto:'accuracy', quest_stat_acertos:'correct', quest_stat_erros:'wrong',
@@ -1516,7 +1565,7 @@ var I18N = {
   btn_enviar_pdf:'📄 Subir PDF del temario', ph_edital:'...o pega aquí el texto del temario',
   btn_ver_exemplo:'👁️ Ver ejemplo', btn_limpar:'🗑️ Borrar', btn_detectar:'🔍 Detectar materias y temas',
   crono_titulo:'Mi cronograma', crono_planos_h:'📚 Mis planes', btn_novo:'➕ Nuevo',
-  quest_titulo:'Preguntas', quest_sub:'Genera preguntas con IA y sigue tu rendimiento',
+  quest_titulo:'Preguntas', quest_sub:'Banco real, IA, foto y tu rendimiento — abre una tarjeta a la vez',
   quest_tab_desempenho:'📊 Mi rendimiento', quest_tab_gerador:'🤖 Generar preguntas',
   quest_hoje:'HOY', quest_sempre:'DESDE SIEMPRE', quest_stat_questoes_hoje:'preguntas hoy', quest_stat_acerto_hoje:'acierto hoy',
   quest_stat_feitas:'preguntas hechas', quest_stat_acerto:'de acierto', quest_stat_acertos:'aciertos', quest_stat_erros:'errores',
@@ -1602,25 +1651,50 @@ var TRAD_AUTO={
   'Temas do app':'Temas de la app','Aplicado':'Aplicado','Salvar':'Guardar','Excluir':'Eliminar','Editar':'Editar','Cancelar':'Cancelar','Voltar':'Volver','Início':'Inicio','Perfil':'Perfil','Revisão':'Revisión','Sequência':'Racha','Crono':'Cronograma'
  }
 };
-var _traduzindo=false;
+var _traduzindo=false, _tradTimer=null, _tradObserver=null;
 function traduzirTelaAuto(){
   var lang=DB.idiomaApp||'pt'; if(lang==='pt'||_traduzindo) return;
   var dic=TRAD_AUTO[lang]; if(!dic) return;
   _traduzindo=true;
+  if(_tradObserver) _tradObserver.disconnect();
   try{
-    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-    var nos=[]; while(walker.nextNode()) nos.push(walker.currentNode);
-    nos.forEach(function(no){
-      var txt=no.nodeValue, chave=txt.trim();
-      if(dic[chave]) no.nodeValue=txt.replace(chave,dic[chave]);
-    });
-    document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(function(el){
-      if(dic[el.placeholder]) el.placeholder=dic[el.placeholder];
+    /* Só o que está visível: login OU tela ativa + cabeçalho + menu.
+       Nunca varre script/style nem as telas escondidas. */
+    var raizes=[];
+    var login=document.getElementById('login');
+    if(login && login.style.display!=='none' && !document.getElementById('shell').offsetParent) raizes.push(login);
+    var ativa=document.querySelector('.screen.active'); if(ativa) raizes.push(ativa);
+    var cab=document.querySelector('.app-header'); if(cab) raizes.push(cab);
+    var nav=document.querySelector('.nav'); if(nav) raizes.push(nav);
+    raizes.forEach(function(raiz){
+      var walker=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT,{acceptNode:function(no){
+        var p=no.parentNode; if(!p) return NodeFilter.FILTER_REJECT;
+        var tag=p.nodeName; if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA') return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }});
+      var nos=[]; while(walker.nextNode()) nos.push(walker.currentNode);
+      nos.forEach(function(no){
+        var txt=no.nodeValue, chave=txt.trim();
+        if(dic[chave]) no.nodeValue=txt.replace(chave,dic[chave]);
+      });
+      raiz.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(function(el){
+        if(dic[el.placeholder]) el.placeholder=dic[el.placeholder];
+      });
     });
   }catch(e){}
   _traduzindo=false;
+  ligarObserverTraducao();
 }
-setInterval(traduzirTelaAuto,1200);
+function agendarTraducaoAuto(){
+  if((DB.idiomaApp||'pt')==='pt') return;
+  clearTimeout(_tradTimer); _tradTimer=setTimeout(traduzirTelaAuto,350);
+}
+function ligarObserverTraducao(){
+  if((DB.idiomaApp||'pt')==='pt' || !window.MutationObserver || !document.body) return;
+  if(!_tradObserver) _tradObserver=new MutationObserver(function(){ agendarTraducaoAuto(); });
+  _tradObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+ligarObserverTraducao();
 
 function setIdiomaApp(lang){
   if(!I18N[lang]) return;
@@ -1799,7 +1873,6 @@ function fecharLegal(){ document.getElementById('legalScreen').style.display='no
 function atualizarBotoesLogin(){
   var aceite=document.getElementById('aceiteTermos').checked;
   document.getElementById('btnGoogle').disabled=!aceite;
-  document.getElementById('btnApple').disabled=!aceite;
   document.getElementById('btnEmailToggle').disabled=false;
   var nomeOk=document.getElementById('loginNome').value.trim().length>0;
   document.getElementById('btnEntrarEmail').disabled=false;
@@ -2041,10 +2114,16 @@ function renderToolGrid(){
       '<div><span class="label">'+label+'</span>'+(sub?'<br><small>'+sub+'</small>':'')+'</div>'+
     '</div>';
   }
-  el.innerHTML=grupos.map(function(g){
+  el.innerHTML=grupos.map(function(g,gi){
     var itens=g.ids.map(function(id){ return TOOLS.find(function(t){return t.id===id;}); }).filter(Boolean);
     if(!itens.length) return '';
-    return '<div style="grid-column:span 2;margin-top:10px;font-weight:800;font-size:14px">'+g.nome+'</div>'+itens.map(card).join('');
+    var aberta=(typeof _grupoFerramentasAberto!=='undefined' && _grupoFerramentasAberto===gi);
+    var partes=g.nome.split(' '), ico=partes[0], nome=partes.slice(1).join(' ');
+    return '<div class="card q-acc lx-acc tool-grupo'+(aberta?' aberta':'')+'">'+
+      '<button type="button" class="q-acc-head" aria-expanded="'+(aberta?'true':'false')+'" onclick="alternarGrupoFerramentas('+gi+')">'+
+      '<span class="q-acc-ico">'+ico+'</span><span class="q-acc-txt"><b>'+nome+'</b><span>'+itens.length+' ferramentas</span></span>'+
+      '<span class="q-acc-seta" aria-hidden="true">⌄</span></button>'+
+      '<div class="q-acc-body"><div class="tool-grid-inner">'+itens.map(card).join('')+'</div></div></div>';
   }).join('');
 }
 function navigate(id){
@@ -2073,6 +2152,8 @@ function navigate(id){
   if(id==='screen-pdf') renderMarcacoesPdf();
   if(id==='screen-vademecum') renderVadeMecum();
   if(id==='screen-mapas') renderMapasMentais();
+  if(id==='screen-gerar' && typeof irPassoGerar==='function') irPassoGerar(1);
+  if(typeof agendarTraducaoAuto==='function') agendarTraducaoAuto();
   window.scrollTo(0,0);
   if(!_fromPop && id!=='screen-home' && window.history && history.pushState){
     try{
@@ -2147,7 +2228,6 @@ function renderHome(){
 function renderHeroTema(){
   var tm=temaAtual(), a=document.getElementById('heroFrase'), m=document.getElementById('heroMascote');
   if(a) a.textContent=tm.frase||''; if(m) m.innerHTML=tm.img?'<img src="'+tm.img+'" alt="" style="width:92px;height:92px;object-fit:cover;border-radius:24px;box-shadow:0 10px 24px rgba(0,0,0,.45)">':(tm.mascote||'');
-  var b=document.getElementById('premiumBanner'); if(b) b.style.display=isPremium()?'none':'flex';
   atualizarAnuncios();
 }
 function renderPerfil(){
@@ -3003,7 +3083,7 @@ function excluirQuestao(id){
 var qSecaoAberta=null;
 function qAtualizarSecoes(){
   document.querySelectorAll('#screen-quest .q-acc').forEach(function(card){
-    var aberta=card.id==='qAcc-'+qSecaoAberta;
+    var aberta=card.id==='qAcc-'+qSecaoAberta || (qSecaoAberta==='registro' && card.id==='qAcc-desempenho');
     card.classList.toggle('aberta',aberta);
     var head=card.querySelector('.q-acc-head');
     if(head) head.setAttribute('aria-expanded',aberta?'true':'false');
@@ -3019,7 +3099,7 @@ function qAbrirSecao(id,rolar){
   }
 }
 function qFecharSecao(id){
-  if(qSecaoAberta===id) qSecaoAberta=null;
+  if(qSecaoAberta===id) qSecaoAberta=(id==='registro'?'desempenho':null);
   qAtualizarSecoes();
 }
 function qAlternarSecao(id){
@@ -3027,7 +3107,7 @@ function qAlternarSecao(id){
   else qAbrirSecao(id);
 }
 function setQuestSubTab(tab){
-  qAbrirSecao(tab==='registro'?'desempenho':'ia',true);
+  qAbrirSecao(tab==='registro'?'registro':'ia',true);
 }
 
 var qgIdioma='pt', qgBanco=[], qgIdx=0, qgRespostas={}, qgTempos={}, qgTimerInt=null, qgSeg=0, qgPausado=false, qgTela='form';
@@ -4692,7 +4772,11 @@ function anuncioHTML(local){
 }
 function atualizarAnuncios(){
   var mostrar=APP_CONFIG.ANUNCIOS && !isPremium();
-  document.querySelectorAll('.ad-slot').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
+  document.querySelectorAll('.ad-slot:not(#adSlot)').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
+  /* Na tela inicial aparece só um: anúncio (se ligado) OU banner Premium. */
+  var ad=document.getElementById('adSlot'), banner=document.getElementById('premiumBanner');
+  if(ad) ad.style.display=mostrar?'flex':'none';
+  if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
 }
 function mostrarAnuncioQuestao(origem){
   var el=document.getElementById('qgAnuncio'); if(el) el.innerHTML=anuncioHTML(origem||'questoes-ia');
@@ -4715,7 +4799,6 @@ function renderPremium(){
     h+='<div class="card"><div class="muted">Modo de teste (desative em APP_CONFIG.PREMIUM.modoTeste antes de publicar)</div><button class="btn ghost" onclick="alternarPremiumTeste()">🧪 '+(isPremium()?'Desativar':'Ativar')+' Premium (teste)</button></div>';
   }
   el.innerHTML=h;
-  var b=document.getElementById('premiumBanner'); if(b) b.style.display=isPremium()?'none':'block';
   atualizarAnuncios();
 }
 function alternarPremiumTeste(){
@@ -5508,7 +5591,7 @@ function renderMarcadoresPdf(){
   if(!card||!el) return;
   var reg=leitorPdf.nome?garantirPdfLeitura()[leitorPdf.nome]:null;
   var lista=(reg&&Array.isArray(reg.marcadores))?reg.marcadores:[];
-  card.style.display=leitorPdf.doc?'block':'none';
+  /* card fechado (accordion): quem abre é a pessoa, tocando no título */
   if(!lista.length){ el.innerHTML='<div class="muted" style="margin-top:6px">Nenhuma página marcada ainda. Toque em “🔖 Marcar página” na página que quiser guardar.</div>'; return; }
   el.innerHTML=lista.map(function(n){
     return '<div class="list-item" style="cursor:pointer" onclick="irParaPaginaPdf('+n+')"><b>🔖 Página '+n+'</b><span class="mini danger" style="float:right" onclick="event.stopPropagation();excluirMarcadorPdf('+n+')">Excluir</span></div>';
@@ -5520,11 +5603,9 @@ function excluirMarcadorPdf(n){
   salvar(); renderMarcadoresPdf();
 }
 function toggleIndicePdf(){
-  var card=document.getElementById('pdfIndiceCard'); if(!card) return;
   if(!leitorPdf.doc){ toast('Abra um PDF primeiro'); return; }
-  var abrir=card.style.display==='none';
-  card.style.display=abrir?'block':'none';
-  if(abrir) card.scrollIntoView({behavior:'smooth',block:'start'});
+  lxAbrir('lxPdfIndice');
+  if(!leitorPdf.indiceMontado){ leitorPdf.indiceMontado=true; montarIndicePdf(); }
 }
 async function montarIndicePdf(){
   leitorPdf.indice=[];
@@ -5589,7 +5670,7 @@ async function abrirPdfLeitor(evt){
     if(paginaSalva>1){ atualizarPaginaAtualPdf(); toast('📖 Você parou na página '+paginaSalva+' — continue de onde parou'); }
     else toast('PDF aberto: '+leitorPdf.total+' página(s). Role para ler tudo 📖');
     renderMarcacoesPdf();
-    montarIndicePdf();
+    leitorPdf.indiceMontado=false; /* sumário só monta quando a pessoa abre (PDF grande não trava) */
   }catch(err){ console.error(err); toast(msgErroArquivo(err)); }
   label.textContent='📄 Abrir PDF do aparelho';
   evt.target.value='';
@@ -5638,29 +5719,72 @@ function renderTextoPaginaPdf(txt){
   el.innerHTML=html;
 }
 
-/* PDF inteiro em rolagem contínua, ajustado à largura do aparelho */
-async function renderTodasPaginasPdf(){
-  var wrap=document.getElementById('pdfCanvasWrap'); if(!wrap||!leitorPdf.doc) return;
-  wrap.innerHTML=''; wrap.style.maxHeight='72vh'; wrap.style.overflowY='auto'; wrap.style.overflowX='hidden'; wrap.style.padding='8px 2px';
-  var largura=Math.max(280,wrap.clientWidth-8);
-  for(var n=1;n<=leitorPdf.total;n++){
+/* PDF inteiro em rolagem contínua, renderizando SOB DEMANDA:
+   cria só os espaços das páginas e desenha a página quando ela
+   chega perto da rolagem (e apaga o desenho de páginas longe,
+   para PDF grande não travar nem estourar a memória). */
+async function renderizarPaginaLazyPdf(div){
+  if(!div || !leitorPdf.doc || div.dataset.renderizada || div.dataset.renderizando) return;
+  div.dataset.renderizando='1';
+  var n=Number(div.dataset.pagina);
+  try{
+    var wrap=document.getElementById('pdfCanvasWrap');
+    var largura=Math.max(280,(wrap?wrap.clientWidth:340)-8);
     var page=await leitorPdf.doc.getPage(n);
     var vp1=page.getViewport({scale:1});
     var escala=(largura/vp1.width)*leitorPdf.zoom;
     var vp=page.getViewport({scale:escala});
-    var div=document.createElement('div');
-    div.className='pdf-pagina'+(n===leitorPdf.pagina?' atual':'');
-    div.id='pdfPaginaDiv'+n;
-    div.style.width=Math.min(largura*leitorPdf.zoom, largura*3)+'px';
-    div.style.maxWidth='100%';
-    var cv=document.createElement('canvas');
+    var cv=div.querySelector('canvas');
     cv.width=Math.ceil(vp.width); cv.height=Math.ceil(vp.height);
     cv.style.width='100%'; cv.style.height='auto';
-    var num=document.createElement('div'); num.className='pdf-num'; num.textContent='Página '+n+' de '+leitorPdf.total;
-    div.appendChild(cv); div.appendChild(num);
-    (function(numPagina){ div.onclick=function(){ leitorPdf.pagina=numPagina; atualizarPaginaAtualPdf(); }; })(n);
-    wrap.appendChild(div);
+    var espera=div.querySelector('.pdf-pagina-vazia'); if(espera) espera.style.display='none';
+    div.style.minHeight='';
     await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    div.dataset.renderizada='1';
+    if(page.cleanup) page.cleanup();
+  }catch(e){ console.error(e); }
+  delete div.dataset.renderizando;
+}
+function apagarPaginaLongePdf(div){
+  if(!div || !div.dataset.renderizada) return;
+  var cv=div.querySelector('canvas');
+  div.style.minHeight=div.offsetHeight+'px'; /* mantém a altura: a rolagem não pula */
+  if(cv){ cv.width=0; cv.height=0; }
+  var espera=div.querySelector('.pdf-pagina-vazia'); if(espera) espera.style.display='flex';
+  delete div.dataset.renderizada;
+}
+async function renderTodasPaginasPdf(){
+  var wrap=document.getElementById('pdfCanvasWrap'); if(!wrap||!leitorPdf.doc) return;
+  if(leitorPdf._observerPdf){ leitorPdf._observerPdf.disconnect(); leitorPdf._observerPdf=null; }
+  wrap.innerHTML=''; wrap.style.maxHeight='72vh'; wrap.style.overflowY='auto'; wrap.style.overflowX='hidden'; wrap.style.padding='8px 2px';
+  var largura=Math.max(280,wrap.clientWidth-8);
+  var alturaEstimada=Math.round(largura*leitorPdf.zoom*1.414);
+  var frag=document.createDocumentFragment();
+  for(var n=1;n<=leitorPdf.total;n++){
+    var div=document.createElement('div');
+    div.className='pdf-pagina'+(n===leitorPdf.pagina?' atual':'');
+    div.id='pdfPaginaDiv'+n; div.dataset.pagina=n;
+    div.style.width=Math.min(largura*leitorPdf.zoom, largura*3)+'px';
+    div.style.maxWidth='100%'; div.style.minHeight=alturaEstimada+'px';
+    var espera=document.createElement('div'); espera.className='pdf-pagina-vazia';
+    espera.style.minHeight=(alturaEstimada-26)+'px'; espera.textContent='⏳ Página '+n;
+    var cv=document.createElement('canvas'); cv.style.width='100%'; cv.style.height='auto';
+    var num=document.createElement('div'); num.className='pdf-num'; num.textContent='Página '+n+' de '+leitorPdf.total;
+    div.appendChild(espera); div.appendChild(cv); div.appendChild(num);
+    (function(numPagina){ div.onclick=function(){ leitorPdf.pagina=numPagina; atualizarPaginaAtualPdf(); }; })(n);
+    frag.appendChild(div);
+  }
+  wrap.appendChild(frag);
+  if(window.IntersectionObserver){
+    leitorPdf._observerPdf=new IntersectionObserver(function(entradas){
+      entradas.forEach(function(en){
+        if(en.isIntersecting) renderizarPaginaLazyPdf(en.target);
+        else apagarPaginaLongePdf(en.target);
+      });
+    },{root:wrap,rootMargin:'900px 0px'});
+    wrap.querySelectorAll('.pdf-pagina').forEach(function(d){ leitorPdf._observerPdf.observe(d); });
+  }else{
+    renderizarPaginaLazyPdf(document.getElementById('pdfPaginaDiv'+leitorPdf.pagina));
   }
   aplicarModoPdf(); atualizarProgressoPdf();
   if(!wrap._scrollPdfLigado){
@@ -5668,14 +5792,15 @@ async function renderTodasPaginasPdf(){
     wrap.addEventListener('scroll',function(){
       clearTimeout(_t); _t=setTimeout(function(){
         if(!leitorPdf.doc) return;
-        var topo=wrap.getBoundingClientRect().top, melhor=leitorPdf.pagina, menor=1e9;
-        document.querySelectorAll('.pdf-pagina').forEach(function(d){
-          var dist=Math.abs(d.getBoundingClientRect().top-topo);
-          if(dist<menor){ menor=dist; melhor=Number(d.id.replace('pdfPaginaDiv',''))||melhor; }
-        });
+        var topo=wrap.getBoundingClientRect().top, melhor=leitorPdf.pagina;
+        var divs=wrap.querySelectorAll('.pdf-pagina');
+        for(var i=0;i<divs.length;i++){
+          var r=divs[i].getBoundingClientRect();
+          if(r.bottom>topo+10){ melhor=Number(divs[i].dataset.pagina)||melhor; break; }
+        }
         if(melhor!==leitorPdf.pagina){
           leitorPdf.pagina=melhor;
-          document.querySelectorAll('.pdf-pagina').forEach(function(d){ d.classList.toggle('atual',d.id==='pdfPaginaDiv'+melhor); });
+          divs.forEach(function(d){ d.classList.toggle('atual',d.id==='pdfPaginaDiv'+melhor); });
           document.getElementById('pdfPaginaInput').value=melhor;
           document.getElementById('pdfPaginaInfo').textContent='Página '+melhor+' de '+leitorPdf.total+' • role para ler o PDF inteiro';
           atualizarProgressoPdf(); salvarPosicaoPdf();
@@ -5686,6 +5811,9 @@ async function renderTodasPaginasPdf(){
   }
   document.getElementById('pdfPaginaInput').value=leitorPdf.pagina;
   document.getElementById('pdfPaginaInfo').textContent=leitorPdf.total+' página(s) • role para ler o PDF inteiro • zoom '+Math.round(leitorPdf.zoom*100)+'%';
+  var atual=document.getElementById('pdfPaginaDiv'+leitorPdf.pagina);
+  if(atual && leitorPdf.pagina>1) atual.scrollIntoView({block:'start'});
+  renderizarPaginaLazyPdf(atual);
   var txt=await textoDaPaginaPdf(leitorPdf.pagina);
   renderTextoPaginaPdf(txt);
 }
@@ -5722,6 +5850,7 @@ async function buscarNoPdf(){
   var achados=[];
   var termoMin=termo.toLowerCase();
   for(var p=1;p<=leitorPdf.total;p++){
+    if(p%20===0){ el.innerHTML='<div class="muted" style="margin-top:8px">⏳ Buscando... página '+p+' de '+leitorPdf.total+'</div>'; await new Promise(function(r){setTimeout(r,0);}); }
     var txt=await textoDaPaginaPdf(p);
     var idx=txt.toLowerCase().indexOf(termoMin);
     if(idx!==-1){
@@ -5744,15 +5873,10 @@ function irParaPaginaPdf(n){
 }
 
 function abrirOpcoesTrechoPdf(){
-  var card=document.getElementById('pdfOpcoesTrecho'); if(!card) return;
-  var abrir=card.style.display==='none';
-  card.style.display=abrir?'block':'none';
-  if(abrir){
-    var txt=document.getElementById('pdfTextoPagina');
-    var campo=document.getElementById('pdfTrechoInput');
-    if(txt&&campo&&!campo.value.trim()) campo.value=(txt.textContent||'').trim().slice(0,1200);
-    card.scrollIntoView({behavior:'smooth'});
-  }
+  var txt=document.getElementById('pdfTextoPagina');
+  var campo=document.getElementById('pdfTrechoInput');
+  if(txt&&campo&&!campo.value.trim()) campo.value=(txt.textContent||'').trim().slice(0,1200);
+  lxAbrir('lxPdfTrecho');
 }
 
 function trechoAtualPdf(){
@@ -7432,6 +7556,7 @@ var vadeCat='Todas';
 function vadeSetCat(c){ vadeCat=c; renderVadeMecum(); }
 function renderVadeMecum(){
   var el=document.getElementById('vadeLista'); if(!el) return;
+  if(typeof renderVadeFavoritos==='function') renderVadeFavoritos();
   if(typeof renderVadeExtras==='function') renderVadeExtras();
   var cats=document.getElementById('vadeCats');
   if(cats) cats.innerHTML=VADE_CATS.map(function(c){ return '<span class="pill'+(vadeCat===c?' on':'')+'" onclick="vadeSetCat(\''+c+'\')">'+c+'</span>'; }).join('');
@@ -7720,6 +7845,96 @@ function renderVadeExtras(){
       return '<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vadeAbrirPorNome(\''+it.lei.replace(/'/g,"\\'")+'\',\''+it.artigo+'\')"><b>'+escapeHtml(it.lei)+'</b><div class="muted">'+escapeHtml(it.rotulo)+'</div></div>';
     }).join('')+'</div>':'';
   }
+}
+
+/* ===== LOTE 1: limpeza visual — accordions, abas, passos, Novo ===== */
+function lxAlternar(btn){
+  var card=btn.closest('.lx-acc'); if(!card) return;
+  var grupo=card.getAttribute('data-lx-grupo');
+  var vaiAbrir=!card.classList.contains('aberta');
+  if(grupo) document.querySelectorAll('.lx-acc[data-lx-grupo="'+grupo+'"]').forEach(function(c){
+    c.classList.remove('aberta');
+    var h=c.querySelector('.q-acc-head'); if(h) h.setAttribute('aria-expanded','false');
+  });
+  card.classList.toggle('aberta',vaiAbrir);
+  btn.setAttribute('aria-expanded',vaiAbrir?'true':'false');
+}
+function lxAbrir(id){
+  var card=document.getElementById(id); if(!card) return;
+  var grupo=card.getAttribute('data-lx-grupo');
+  if(grupo) document.querySelectorAll('.lx-acc[data-lx-grupo="'+grupo+'"]').forEach(function(c){
+    if(c!==card){ c.classList.remove('aberta'); var h=c.querySelector('.q-acc-head'); if(h) h.setAttribute('aria-expanded','false'); }
+  });
+  card.classList.add('aberta');
+  var head=card.querySelector('.q-acc-head'); if(head) head.setAttribute('aria-expanded','true');
+  setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'start'}); },30);
+}
+var _grupoFerramentasAberto=null;
+function alternarGrupoFerramentas(i){
+  _grupoFerramentasAberto=(_grupoFerramentasAberto===i?null:i);
+  renderToolGrid();
+}
+function rkAba(nome){
+  ['posicao','ranking'].forEach(function(n){
+    var el=document.getElementById('rkAba-'+n); if(el) el.style.display=(n===nome?'block':'none');
+    var tab=document.getElementById('rkTab-'+n); if(tab) tab.classList.toggle('on',n===nome);
+  });
+  if(typeof agendarTraducaoAuto==='function') agendarTraducaoAuto();
+}
+function vadeAba(nome){
+  ['leis','favoritos','marcacoes'].forEach(function(n){
+    var el=document.getElementById('vadeAba-'+n); if(el) el.style.display=(n===nome?'block':'none');
+    var tab=document.getElementById('vadeTab-'+n); if(tab) tab.classList.toggle('on',n===nome);
+  });
+  if(nome==='favoritos' && typeof renderVadeFavoritos==='function') renderVadeFavoritos();
+  if(nome==='marcacoes' && typeof renderVadeExtras==='function') renderVadeExtras();
+}
+function renderVadeFavoritos(){
+  var el=document.getElementById('vadeFavoritos'); if(!el) return;
+  var favs=(typeof vadeFavoritos==='function')?vadeFavoritos():[];
+  var leis=VADE_LEIS.filter(function(l){ return favs.indexOf(l.nome)>=0; });
+  if(!leis.length){ el.innerHTML='<div class="card"><div class="empty"><span class="ic">⭐</span>Nenhuma lei favoritada ainda.<br><span class="muted">Na aba Leis, toque na ☆ de uma lei para ela aparecer aqui.</span></div></div>'; return; }
+  el.innerHTML=leis.map(function(l){ var idxLei=VADE_LEIS.indexOf(l);
+    return '<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="vadeAbrirLei('+idxLei+')">'+
+      '<div style="font-size:26px">⭐</div><div style="flex:1;min-width:0"><b>'+escapeHtml(l.nome)+'</b><div class="muted">'+escapeHtml(l.area)+' • '+escapeHtml(l.desc)+'</div></div>'+
+      '<span style="font-size:20px;padding:6px" title="Desfavoritar" onclick="event.stopPropagation();vadeToggleFav(\''+l.nome.replace(/'/g,"\\'")+'\')">⭐</span>'+
+      '<div style="font-size:18px">›</div></div>';
+  }).join('');
+}
+function alternarNovoForm(id,btn){
+  var el=document.getElementById(id); if(!el) return;
+  var abrir=el.style.display==='none';
+  el.style.display=abrir?'block':'none';
+  if(btn) btn.textContent=abrir?'✕ Fechar':'➕ Novo';
+  if(abrir){ var campo=el.querySelector('textarea,input'); if(campo) setTimeout(function(){ campo.focus(); },60); }
+}
+function irPassoGerar(n){
+  [1,2,3].forEach(function(i){
+    var el=document.getElementById('gerarPasso'+i); if(el) el.style.display=(i===n?'block':'none');
+    var b=document.getElementById('gerarPassoBtn'+i); if(b) b.classList.toggle('on',i===n);
+  });
+  if(n===3){
+    var resumo=document.getElementById('gerarConferirResumo');
+    if(resumo){
+      var cargo=(document.getElementById('cargoPretendido')||{}).value||'';
+      var edital=(document.getElementById('editalInput')||{}).value||'';
+      var horas=(document.getElementById('horasPorDia')||{}).value||'';
+      var inicio=(document.getElementById('dataInicioCrono')||{}).value||'';
+      var prova=(document.getElementById('dataProvaCrono')||{}).value||'';
+      var mats=((document.getElementById('matsInput')||{}).value||'').split('\n').filter(function(x){return x.trim();});
+      var estiloEl=document.querySelector('#screen-gerar .pill.on[id^="estilo-"]');
+      resumo.innerHTML=
+        '📅 <b>'+escapeHtml(String(DB.config.dias||30))+' dias</b> de plano'+(horas?' · ⏰ '+escapeHtml(horas)+'h/dia':'')+
+        (estiloEl?' · '+escapeHtml(estiloEl.textContent.trim()):'')+'<br>'+
+        (inicio?'▶️ Começa em '+escapeHtml(inicio.split('-').reverse().join('/'))+'<br>':'')+
+        (prova?'🎯 Prova em '+escapeHtml(prova.split('-').reverse().join('/'))+'<br>':'')+
+        '🎯 Cargo: '+(cargo.trim()?'<b>'+escapeHtml(cargo.trim())+'</b>':'<b style="color:var(--danger)">faltou informar (passo 2)</b>')+'<br>'+
+        '📋 Edital: '+(edital.trim()?escapeHtml(String(edital.trim().length))+' caracteres colados':'<b style="color:var(--danger)">faltou colar/enviar (passo 2)</b>')+'<br>'+
+        '📖 Matérias: '+mats.length+(mats.length?' ('+escapeHtml(mats.slice(0,4).join(', '))+(mats.length>4?'…':'')+')':'');
+    }
+  }
+  window.scrollTo(0,0);
+  if(typeof agendarTraducaoAuto==='function') agendarTraducaoAuto();
 }
 
 </script>
