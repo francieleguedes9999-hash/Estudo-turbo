@@ -463,6 +463,18 @@ Informática</textarea>
     </div>
 
     <div id="questGerador" style="display:none">
+      <div class="card" id="qBancoRealCard">
+        <h4>🏛️ Banco de questões reais</h4>
+        <div class="muted">Questões que já caíram em concurso (2018–2026), com banca e ano. Escolha cargo, matéria e assunto.</div>
+        <div class="field-label" style="margin-top:12px">Cargo</div>
+        <select class="field" id="qbCargo"><option value="">Todos os cargos</option></select>
+        <div class="row">
+          <div><div class="field-label">Matéria</div><select class="field" id="qbMateria"><option value="">Todas</option></select></div>
+          <div><div class="field-label">Assunto</div><select class="field" id="qbAssunto"><option value="">Todos</option></select></div>
+        </div>
+        <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
+        <div class="muted" id="qbStatus" style="margin-top:8px"></div>
+      </div>
       <div id="qgTelaForm" class="card">
         <h4 data-i18n="qg_form_h">🤖 Gerador de questões com IA</h4>
         <div class="muted" data-i18n="qg_form_sub">Escolha matéria, assunto e banca — gere até 20 questões inéditas</div>
@@ -1780,7 +1792,7 @@ function navigate(id){
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
-  if(id==='screen-quest'){ if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); }
+  if(id==='screen-quest'){ if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); }
   if(id==='screen-flash') renderFlashcards();
   if(id==='screen-redacao') renderRedacao();
   if(id==='screen-premium') renderPremium();
@@ -2845,6 +2857,56 @@ function qgQuestoesDoBanco(mat,qtd,tipoQ){
     }
     return {id:i,materia:q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao,fonte:q.fonte||''};
   });
+}
+
+/* ===== Banco de questões reais no Supabase (cargo/matéria/assunto) ===== */
+var qbOpcoesCarregadas=false;
+function qbUrl(params){ return APP_CONFIG.SUPABASE_URL+'/rest/v1/questoes_banco?'+params; }
+async function qbFetch(params){
+  var r=await fetch(qbUrl(params),{headers:{'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+APP_CONFIG.SUPABASE_ANON_KEY}});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function qbCarregarOpcoes(){
+  if(qbOpcoesCarregadas) return; qbOpcoesCarregadas=true;
+  try{
+    var rows=await qbFetch('select=cargo,materia,assunto&limit=2000');
+    [['qbCargo','cargo'],['qbMateria','materia'],['qbAssunto','assunto']].forEach(function(par){
+      var sel=document.getElementById(par[0]); if(!sel) return;
+      var vals=[...new Set(rows.map(function(x){return x[par[1]];}).filter(Boolean))].sort();
+      vals.forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
+    });
+    var st=document.getElementById('qbStatus'); if(st&&rows.length) st.textContent=rows.length+' questões reais no banco online.';
+  }catch(e){ /* servidor fora: busca cai para o banco local */ }
+}
+async function qbBuscar(){
+  var cargo=document.getElementById('qbCargo').value, mat=document.getElementById('qbMateria').value, ass=document.getElementById('qbAssunto').value;
+  var qtd=parseInt((document.getElementById('qgQtd')||{}).value,10)||10;
+  var st=document.getElementById('qbStatus'); if(st) st.textContent='Buscando no banco online…';
+  try{
+    var params='select=*&limit=200';
+    if(cargo) params+='&cargo=eq.'+encodeURIComponent(cargo);
+    if(mat) params+='&materia=eq.'+encodeURIComponent(mat);
+    if(ass) params+='&assunto=eq.'+encodeURIComponent(ass);
+    var rows=await qbFetch(params);
+    if(!rows.length) throw new Error('vazio');
+    rows.sort(function(){return Math.random()-0.5;});
+    qgBanco=rows.slice(0,qtd).map(function(q,i){
+      var ops=q.alternativas||{};
+      if(q.tipo==='certo_errado'&&!ops.Certo) ops={Certo:'Certo',Errado:'Errado'};
+      var correta=q.gabarito;
+      if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
+      return {id:i,materia:q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:q.explicacao||'',fonte:[q.banca,q.orgao,q.cargo,q.ano].filter(Boolean).join(' · ')};
+    });
+    if(st) st.textContent=qgBanco.length+' questões reais encontradas ✅';
+  }catch(e){
+    var locais=(typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]).filter(function(q){return q.fonte&&(!mat||q.materia===mat);});
+    if(!locais.length) locais=(typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]);
+    locais=locais.slice().sort(function(){return Math.random()-0.5;});
+    qgBanco=locais.slice(0,qtd).map(function(q,i){return {id:i,materia:q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao,fonte:q.fonte||''};});
+    if(st) st.textContent='Banco online indisponível agora — usando as questões salvas no app.';
+  }
+  qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva();
 }
 function qgGerarLocal(){
   var mat=document.getElementById('qgMateria').value.trim()||'Geral';
