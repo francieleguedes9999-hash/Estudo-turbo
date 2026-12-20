@@ -727,11 +727,16 @@ Informática</textarea>
         </button>
         <div class="q-acc-body" id="qAccBody-prova">
       <div id="pcCard">
-        <div class="muted" style="margin-top:10px">Escolha o <b>cargo que você almeja</b> e faça a <b>prova inteira desse cargo</b> que está no banco, na ordem e com cronômetro — como no dia do concurso.</div>
+        <div class="muted" style="margin-top:10px">Só entram aqui as <b>provas reais que já foram coletadas</b> para o banco — por exemplo INSS 2018 ou Banco do Brasil de um ano, quando essas questões já estiverem no banco. Escolha o <b>cargo que você almeja</b> e faça a <b>prova inteira desse cargo</b> que está no banco, na ordem e com cronômetro — como no dia do concurso. Conforme novas questões reais entram, novas provas aparecem aqui sozinhas.</div>
         <div class="field-label" style="margin-top:12px">🎯 Cargo que você almeja</div>
         <select class="field" id="pcCargo" onchange="pcFiltrarProvas()"><option value="">Todos os cargos</option></select>
-        <div class="field-label">Prova inteira desse cargo · banca · concurso · ano</div>
+        <div class="row">
+          <div><div class="field-label">🔎 Buscar concurso ou cargo</div><input class="field" id="pcBusca" placeholder="Ex.: INSS, Banco do Brasil, IBGE…" oninput="pcFiltrarProvas()"></div>
+          <div><div class="field-label">Nível</div><select class="field" id="pcNivel" onchange="pcFiltrarProvas()"><option value="">Todos os níveis</option><option value="fundamental">Fundamental</option><option value="medio">Médio</option><option value="superior">Superior</option></select></div>
+        </div>
+        <div class="field-label">Provas já coletadas · banca · concurso · cargo · ano · nível</div>
         <select class="field" id="pcProva" onchange="pcAtualizarInfo()"><option value="">Carregando provas…</option></select>
+        <div class="muted" id="pcContagem" aria-live="polite" style="margin-top:6px"></div>
         <div class="muted" id="pcInfo" style="margin-top:8px"></div>
         <button class="btn" style="margin-top:12px" onclick="pcIniciar()">⏱️ Começar prova completa</button>
         <button class="btn ghost" style="margin-top:8px" onclick="pcCarregarOpcoes(true)">🔄 Atualizar lista de provas</button>
@@ -3613,7 +3618,16 @@ function pcNormalizar(q,origem){
     correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
   }
   var oc=qbSepararOrgaoCargo(q.orgao||'',q.cargo||'');
-  return {materia:q.materia||'',assunto:q.assunto||'',cargo:oc.cargo,banca:q.banca||'',orgao:oc.orgao,ano:q.ano||'',pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+  var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
+  return {materia:q.materia||'',assunto:q.assunto||'',cargo:oc.cargo,banca:q.banca||'',orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+}
+function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
+function pcExtrairArea(cargo){
+  var txt=String(cargo||'');
+  var m=txt.match(/(?:área|area)\s*[:\-–]?\s*([^·|]+)$/i)||txt.match(/especialidade\s*:\s*([^·|]+)$/i);
+  if(!m) return '';
+  var area=m[1].trim().replace(/[\s\-–]+$/,'');
+  return area&&area.length<=60?area:'';
 }
 function pcLocaisReais(){
   return (typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]).filter(function(q){return q.fonte;}).map(function(q){
@@ -3643,8 +3657,11 @@ async function pcCarregarOpcoes(forcar){
   var grupos={};
   Object.keys(mapa).forEach(function(k){
     var q=mapa[k];
-    var chave=[q.banca||'Banca não informada',q.orgao||'Concurso não informado',q.cargo||'Cargo não informado',q.ano||'ano não informado'].join('|');
-    if(!grupos[chave]) grupos[chave]={chave:chave,banca:q.banca,orgao:q.orgao,cargo:q.cargo,ano:q.ano,questoes:[]};
+    var chave=[q.banca||'Banca não informada',q.concurso||q.orgao||'Concurso não informado',q.cargo||'Cargo não informado',q.ano||'ano não informado',q.nivel||'',q.area||'',q.regiao||''].join('|');
+    if(!grupos[chave]) grupos[chave]={chave:chave,banca:q.banca,orgao:q.orgao,concurso:q.concurso||q.orgao,cargo:q.cargo,ano:q.ano,nivel:q.nivel||'',area:q.area||'',regiao:q.regiao||'',questoes:[]};
+    if(!grupos[chave].nivel&&q.nivel) grupos[chave].nivel=q.nivel;
+    if(!grupos[chave].area&&q.area) grupos[chave].area=q.area;
+    if(!grupos[chave].regiao&&q.regiao) grupos[chave].regiao=q.regiao;
     grupos[chave].questoes.push(q);
   });
   pcProvas=Object.keys(grupos).map(function(k){return grupos[k];});
@@ -3660,10 +3677,20 @@ async function pcCarregarOpcoes(forcar){
   pcCarregando=false;
   pcAtualizarInfo(online.length?'':'Banco online indisponível agora — mostrando as provas reais salvas no app. ');
 }
+function pcRotuloProva(p){
+  var partes=[p.banca,p.concurso||p.orgao,p.cargo,p.ano];
+  if(p.nivel) partes.push('Nível '+pcNivelRotulo(p.nivel).toLowerCase());
+  if(p.area&&pcNormQ(p.cargo).indexOf(pcNormQ(p.area))<0) partes.push('Área: '+p.area);
+  if(p.regiao) partes.push('📍 '+p.regiao);
+  partes.push(p.questoes.length+' questão(ões) no banco');
+  return partes.filter(Boolean).join(' · ');
+}
 function pcRenderOpcoesProvas(){
   var sel=document.getElementById('pcProva'),cargoSel=document.getElementById('pcCargo');
   if(!sel) return;
   var cargo=cargoSel?cargoSel.value:'';
+  var nivelSel=document.getElementById('pcNivel'),nivel=nivelSel?nivelSel.value:'';
+  var buscaEl=document.getElementById('pcBusca'),busca=pcNormQ(buscaEl?buscaEl.value:'');
   var anterior=sel.value;
   var cargos=[...new Set(pcProvas.map(function(p){return p.cargo;}).filter(Boolean))]
     .sort(function(a,b){return a.localeCompare(b,'pt-BR');});
@@ -3674,20 +3701,27 @@ function pcRenderOpcoesProvas(){
     cargoSel.value=cargos.indexOf(cargo)>=0?cargo:'';
     cargo=cargoSel.value;
   }
-  var grupos={},ordem=[];
+  var grupos={},ordem=[],visiveis=0;
   pcProvas.forEach(function(p,i){
     if(cargo&&p.cargo!==cargo) return;
-    var c=p.cargo||'Cargo não informado';
-    if(!grupos[c]){ grupos[c]=[]; ordem.push(c); }
-    grupos[c].push({p:p,i:i});
+    if(nivel&&p.nivel!==nivel) return;
+    if(busca){
+      var alvo=pcNormQ([p.banca,p.concurso,p.orgao,p.cargo,p.ano,pcNivelRotulo(p.nivel),p.area,p.regiao].filter(Boolean).join(' '));
+      if(alvo.indexOf(busca)<0) return;
+    }
+    visiveis++;
+    var g='🎯 '+(p.cargo||'Cargo não informado')+' · '+(p.concurso||p.orgao||'Concurso não informado');
+    if(!grupos[g]){ grupos[g]=[]; ordem.push(g); }
+    grupos[g].push({p:p,i:i});
   });
-  sel.innerHTML=ordem.length?ordem.map(function(c){
-    return '<optgroup label="🎯 '+escapeHtml(c)+'">'+grupos[c].map(function(x){
-      var p=x.p;
-      return '<option value="'+x.i+'">'+escapeHtml([p.banca,p.orgao,p.ano].filter(Boolean).join(' · '))+' — '+p.questoes.length+' questão(ões)</option>';
+  sel.innerHTML=ordem.length?ordem.map(function(g){
+    return '<optgroup label="'+escapeHtml(g)+'">'+grupos[g].map(function(x){
+      return '<option value="'+x.i+'">'+escapeHtml(pcRotuloProva(x.p))+'</option>';
     }).join('')+'</optgroup>';
-  }).join(''):'<option value="">Nenhuma prova real disponível agora</option>';
+  }).join(''):'<option value="">Nenhuma prova já coletada bate com esses filtros</option>';
   if(anterior!==''&&sel.querySelector('option[value="'+anterior+'"]')) sel.value=anterior;
+  var cont=document.getElementById('pcContagem');
+  if(cont) cont.textContent=pcProvas.length?('📚 '+visiveis+' de '+pcProvas.length+' prova(s) real(is) já coletada(s) no banco'+((cargo||nivel||busca)?' com esses filtros':'')+'.'):'';
 }
 function pcFiltrarProvas(){ pcRenderOpcoesProvas(); pcAtualizarInfo(); }
 function pcSelecionada(){
@@ -3701,8 +3735,12 @@ function pcAtualizarInfo(prefixo){
   var almejado=!!(cargoSel&&cargoSel.value);
   var cargo=(almejado?cargoSel.value:p.cargo)||'não informado';
   var n=p.questoes.length,min=n*3;
-  info.innerHTML=escapeHtml(prefixo||'')+'🎯 '+(almejado?'Cargo que você almeja':'Cargo desta prova')+': <b>'+escapeHtml(cargo)+'</b>. '+
-    'Você fará a <b>prova inteira desse cargo</b> que está no banco: <b>'+n+' questão(ões)</b>, na ordem, com cronômetro de <b>'+min+' min</b> (3 min por questão).'+
+  var detalhes=[p.banca,p.concurso||p.orgao,p.ano].filter(Boolean).join(' · ');
+  if(p.nivel) detalhes+=(detalhes?' · ':'')+'Nível '+pcNivelRotulo(p.nivel).toLowerCase();
+  if(p.area) detalhes+=' · Área: '+p.area;
+  if(p.regiao) detalhes+=' · 📍 '+p.regiao;
+  info.innerHTML=escapeHtml(prefixo||'')+'🎯 '+(almejado?'Cargo que você almeja':'Cargo desta prova')+': <b>'+escapeHtml(cargo)+'</b>'+(detalhes?' — '+escapeHtml(detalhes):'')+'. '+
+    'Você fará a <b>prova inteira desse cargo</b> que já foi coletada para o banco: <b>'+n+' questão(ões)</b>, na ordem, com cronômetro de <b>'+min+' min</b> (3 min por questão).'+
     (n<10?' <b>Atenção:</b> são poucas questões desta prova no banco por enquanto — fazemos só com as que existem, sem inventar questão.':'');
 }
 function pcFmt(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
@@ -3731,7 +3769,7 @@ function pcStartTimer(){
 function pcPausar(){pcPausado=!pcPausado;pcRenderQuestao();}
 function pcTitulo(p){
   var partes=[];
-  [p.banca,p.orgao,p.cargo,p.ano].forEach(function(x){
+  [p.banca,p.concurso||p.orgao,p.cargo,p.ano,p.nivel?('Nível '+pcNivelRotulo(p.nivel).toLowerCase()):'',p.regiao?('📍 '+p.regiao):''].forEach(function(x){
     x=String(x||'').trim();
     if(!x) return;
     var nx=qbNormTxt(x);
