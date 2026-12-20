@@ -641,6 +641,33 @@ Informática</textarea>
       <button class="btn" onclick="rkSalvarPerfil()">💾 Salvar nome</button>
     </div>
     <div id="rkMeuResumo" class="card"><div class="muted">Carregue a competição para ver seus pontos.</div></div>
+
+    <div class="card">
+      <h4>👀 De olho na vaga</h4>
+      <div class="muted">Cadastre o cargo e as vagas para acompanhar se você está dentro ou fora, e quantos pontos/questões faltam.</div>
+      <input class="field" id="rkVagaCargo" maxlength="80" placeholder="Cargo que você quer (ex.: Técnico do INSS)" style="margin-top:10px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <label class="muted">Nº de vagas<input class="field" id="rkVagaQtd" type="number" min="1" max="100000" placeholder="Ex.: 50" style="margin-top:4px"></label>
+        <label class="muted">Acertos da última vaga (opcional)<input class="field" id="rkVagaCorte" type="number" min="0" max="500" placeholder="Ex.: 38" style="margin-top:4px"></label>
+      </div>
+      <button class="btn" onclick="rkSalvarVaga()">🎯 Salvar e acompanhar minha vaga</button>
+      <div id="rkVagaStatus" style="margin-top:10px"><div class="muted">Salve o cargo e as vagas para ver sua situação.</div></div>
+    </div>
+    <div class="card">
+      <h4>📝 Gabarito e leitura da prova</h4>
+      <div class="muted">Cole o gabarito oficial, marque o que você respondeu na folha e confira quantas acertou, errou e deixou em branco.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <label class="muted">Tipo de prova<select class="field" id="rkGabTipo" style="margin-top:4px"><option value="AE">Alternativas A–E</option><option value="CE">Certo / Errado</option></select></label>
+        <label class="muted">Nº de questões<input class="field" id="rkGabQtd" type="number" min="1" max="300" value="50" style="margin-top:4px"></label>
+      </div>
+      <label class="muted" style="display:block;margin-top:10px">Gabarito oficial<textarea class="field" id="rkGabarito" rows="3" placeholder="Ex.: ABCDEABCDE... ou 1-A 2-B 3-C" style="margin-top:4px"></textarea></label>
+      <label class="muted" style="display:block;margin-top:8px">Suas respostas (opcional, para preencher a folha)<textarea class="field" id="rkMinhasRespostas" rows="2" placeholder="Ex.: ABCDA... use - ou X para em branco" style="margin-top:4px"></textarea></label>
+      <button class="btn ghost" onclick="rkGerarFolha()">🧾 Gerar folha de respostas</button>
+      <div id="rkFolha" style="margin-top:10px"></div>
+      <button class="btn" onclick="rkConferirGabarito()">✅ Conferir com o gabarito</button>
+      <div id="rkGabResultado" style="margin-top:10px"></div>
+      <div id="rkGabHistorico" style="margin-top:12px"></div>
+    </div>
     <div class="card">
       <div class="row" style="align-items:center;justify-content:space-between"><h4 style="margin:0">🥇 Ranking geral</h4><button class="pill" onclick="rkCarregarCompeticao()">🔄 Atualizar</button></div>
       <div class="muted" style="margin-top:8px">A pontuação é acumulada por atividades reais de estudo. Há limites diários para manter a competição equilibrada.</div>
@@ -5615,7 +5642,7 @@ async function rkCarregarCompeticao(){
     var r=await rankingApi({action:'ranking',nome_exibicao:nome||undefined});
     var me=r.meu_resumo||{};if(document.getElementById('rkNomeCandidato') && !document.getElementById('rkNomeCandidato').value)document.getElementById('rkNomeCandidato').value=me.nome_exibicao||'';
     if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<h4>🎯 Sua classificação</h4><div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>PARTICIPANTES</small></div></div><div class="muted" style="margin-top:8px">Questões: '+Number(me.questoes||0)+' · Revisões: '+Number(me.revisoes||0)+' · Flashcards: '+Number(me.flashcards||0)+' · Pomodoros: '+Number(me.pomodoros||0)+'</div>';
-    var rows=r.ranking||[];
+    var rows=r.ranking||[];window._rkMeuResumo=me;window._rkRankingRows=rows;if(typeof rkRenderVagaStatus==='function')rkRenderVagaStatus();
     if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=x.posicao||i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=me.posicao===pos && me.nome_exibicao===x.nome_exibicao;return '<div class="rd-item" style="'+(mine?'border:1px solid var(--teal);':'')+'"><div style="display:flex;gap:10px;align-items:center"><b style="min-width:42px">'+medal+'</b><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+'</b><div class="muted">'+Number(x.questoes||0)+' atividades de questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><b>'+Number(x.pontos||0)+' pts</b></div></div>';}).join(''):'<div class="empty"><span class="ic">🏆</span>A competição ainda está começando.<br><span class="muted">Faça atividades de estudo para conquistar os primeiros pontos!</span></div>';
   }catch(e){if(lista)lista.innerHTML='<div class="muted">'+(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para participar da competição.':'Não consegui carregar o ranking agora. Tente novamente.')+'</div>';}
 }
@@ -5632,7 +5659,147 @@ function rkNivelHTML(pontos){
     '<div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div>'+
     '<div class="muted" style="margin-top:4px">'+(n.proximo?('Faltam '+(n.proximo[0]-pontos)+' XP para '+n.proximo[1]):'Nível máximo! 👑')+'</div></div>';
 }
-function renderRanking(){rkCarregarCompeticao();}
+
+/* ===== De olho na vaga + gabarito (cálculo local) ===== */
+function rkParseRespostas(texto,tipo,qtd){
+  var t=String(texto||'').toUpperCase(), validas=(tipo==='CE'?'CE':'ABCDE'), out=[];
+  var pares=t.match(/\d+\s*[-–.):]?\s*([A-ECE\-X])/g);
+  // Formato numerado (1-A 2-B) só quando cobre boa parte do texto
+  if(pares && pares.length>=Math.max(3,Math.floor((qtd||0)*0.5))){
+    var mapa={};
+    pares.forEach(function(par){var m=par.match(/(\d+)\s*[-–.):]?\s*([A-E\-X])/); if(m) mapa[Number(m[1])]=m[2];});
+    for(var i=1;i<=(qtd||pares.length);i++){var v=mapa[i]||''; out.push(validas.indexOf(v)>=0?v:'');}
+    return out;
+  }
+  for(var j=0;j<t.length;j++){
+    var c=t[j];
+    if(validas.indexOf(c)>=0) out.push(c);
+    else if(c==='-'||c==='X'||c==='*') out.push('');
+    if(qtd && out.length>=qtd) break;
+  }
+  while(qtd && out.length<qtd) out.push('');
+  return qtd?out.slice(0,qtd):out;
+}
+function rkCalcularGabarito(gabarito,respostas){
+  var total=gabarito.length, acertos=0, erros=0, brancos=0, detalhe=[];
+  for(var i=0;i<total;i++){
+    var g=gabarito[i]||'', r=respostas[i]||'';
+    var st=!r?'branco':(r===g?'acerto':'erro');
+    if(st==='acerto')acertos++; else if(st==='erro')erros++; else brancos++;
+    detalhe.push({questao:i+1,gabarito:g,resposta:r,status:st});
+  }
+  return {total:total,acertos:acertos,erros:erros,brancos:brancos,
+    nota:total?Math.round((acertos/total)*1000)/100:0,
+    percentual:total?Math.round((acertos/total)*1000)/10:0,detalhe:detalhe};
+}
+function rkEstimarVaga(acertos){
+  var vaga=DB.rankingVaga||{}, vagas=Number(vaga.vagas||0), corte=(vaga.corte===''||vaga.corte==null)?null:Number(vaga.corte);
+  var est={vagas:vagas,corte:corte,dentroProva:null,faltamQuestoes:null,dentroRanking:null,faltamPontosRanking:null,posicaoRanking:null};
+  if(corte!=null && !isNaN(corte) && acertos!=null){est.dentroProva=acertos>=corte; est.faltamQuestoes=Math.max(0,corte-acertos);}
+  var me=window._rkMeuResumo||{}, rows=window._rkRankingRows||[];
+  if(vagas>0 && me.posicao){est.posicaoRanking=Number(me.posicao); est.dentroRanking=est.posicaoRanking<=vagas;
+    if(!est.dentroRanking){var alvo=rows[vagas-1]; if(alvo) est.faltamPontosRanking=Math.max(0,Number(alvo.pontos||0)-Number(me.pontos||0)+1);}}
+  return est;
+}
+function rkUltimoResultado(){var h=Array.isArray(DB.rankings)?DB.rankings:[]; return h.length?h[h.length-1]:null;}
+function rkRenderVagaStatus(){
+  var el=document.getElementById('rkVagaStatus'); if(!el)return;
+  var vaga=DB.rankingVaga||{};
+  if(!vaga.cargo && !vaga.vagas){el.innerHTML='<div class="muted">Salve o cargo e as vagas para ver sua situação.</div>'; return;}
+  var ult=rkUltimoResultado(), est=rkEstimarVaga(ult?ult.acertos:null), linhas=[];
+  linhas.push('<b>🎯 '+escapeHtml(vaga.cargo||'Seu cargo')+'</b> · '+Number(vaga.vagas||0)+' vaga(s)');
+  if(ult){
+    linhas.push('Última prova conferida: <b>'+ult.acertos+'/'+ult.total+' acertos</b> · nota '+String(ult.nota).replace('.',','));
+    if(est.dentroProva===true) linhas.push('<span style="color:var(--teal)"><b>✅ Dentro das vagas</b> pela nota de corte informada.</span>');
+    else if(est.dentroProva===false) linhas.push('<span style="color:var(--danger)"><b>⚠️ Fora das vagas por enquanto:</b> faltam <b>'+est.faltamQuestoes+' questão(ões)</b> para alcançar os '+est.corte+' acertos da última vaga.</span>');
+    else linhas.push('<span class="muted">Informe os acertos da última vaga para saber quantas questões faltam.</span>');
+  } else linhas.push('<span class="muted">Confira um gabarito abaixo para ver sua nota em relação às vagas.</span>');
+  if(est.posicaoRanking){
+    if(est.dentroRanking) linhas.push('<span style="color:var(--teal)">🏆 No ranking do app você está em <b>#'+est.posicaoRanking+'</b>, dentro das '+est.vagas+' vagas.</span>');
+    else linhas.push('🏆 No ranking do app você está em <b>#'+est.posicaoRanking+'</b>, fora das '+est.vagas+' vagas'+(est.faltamPontosRanking!=null?' — faltam <b>'+est.faltamPontosRanking+' ponto(s)</b> para entrar.':'.'));
+  }
+  el.innerHTML='<div class="rd-item">'+linhas.join('<br>')+'</div>';
+}
+function rkSalvarVaga(){
+  var cargo=(document.getElementById('rkVagaCargo').value||'').trim();
+  var vagas=parseInt(document.getElementById('rkVagaQtd').value,10);
+  var corteRaw=document.getElementById('rkVagaCorte').value;
+  if(!cargo){toast('Digite o cargo que você quer');return;}
+  if(!vagas||vagas<1){toast('Digite o número de vagas');return;}
+  DB.rankingVaga={cargo:cargo,vagas:vagas,corte:corteRaw===''?null:parseInt(corteRaw,10)};
+  salvar(); rkRenderVagaStatus(); toast('👀 De olho na vaga ativado!');
+}
+function rkGerarFolha(){
+  var tipo=document.getElementById('rkGabTipo').value;
+  var qtd=Math.max(1,Math.min(300,parseInt(document.getElementById('rkGabQtd').value,10)||50));
+  var minhas=rkParseRespostas(document.getElementById('rkMinhasRespostas').value,tipo,qtd);
+  window._rkFolha={tipo:tipo,qtd:qtd,respostas:minhas};
+  rkRenderFolha();
+}
+function rkRenderFolha(){
+  var el=document.getElementById('rkFolha'), f=window._rkFolha; if(!el||!f)return;
+  var opts=f.tipo==='CE'?['C','E']:['A','B','C','D','E'];
+  var html='<div class="muted" style="margin-bottom:6px">Marque o que você respondeu em cada questão (toque de novo para deixar em branco):</div>';
+  for(var i=0;i<f.qtd;i++){
+    html+='<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)"><b style="min-width:34px">'+(i+1)+'</b>';
+    opts.forEach(function(o){
+      var on=f.respostas[i]===o;
+      html+='<button class="pill" style="flex:1;'+(on?'background:var(--teal);color:#10201d;font-weight:800;':'')+'" onclick="rkMarcarFolha('+i+',\''+o+'\')">'+(f.tipo==='CE'?(o==='C'?'Certo':'Errado'):o)+'</button>';
+    });
+    html+='</div>';
+  }
+  el.innerHTML=html;
+}
+function rkMarcarFolha(i,opt){
+  var f=window._rkFolha; if(!f)return;
+  f.respostas[i]=(f.respostas[i]===opt?'':opt);
+  rkRenderFolha();
+}
+function rkRenderHistoricoGabarito(){
+  var el=document.getElementById('rkGabHistorico'); if(!el)return;
+  var h=(Array.isArray(DB.rankings)?DB.rankings:[]).slice(-5).reverse();
+  if(!h.length){el.innerHTML='';return;}
+  el.innerHTML='<h4>🗂️ Histórico de provas</h4>'+h.map(function(x){
+    return '<div class="rd-item"><b>'+escapeHtml(x.cargo||'Prova')+'</b> · '+escapeHtml(x.data||'')+'<br><span class="muted">'+x.acertos+'/'+x.total+' acertos · '+x.erros+' erros · '+x.brancos+' em branco · nota '+String(x.nota).replace('.',',')+'</span></div>';
+  }).join('');
+}
+function rkConferirGabarito(){
+  var tipo=document.getElementById('rkGabTipo').value;
+  var qtd=Math.max(1,Math.min(300,parseInt(document.getElementById('rkGabQtd').value,10)||50));
+  var gab=rkParseRespostas(document.getElementById('rkGabarito').value,tipo,qtd);
+  if(!gab.some(function(x){return x;})){toast('Cole o gabarito oficial primeiro');return;}
+  if(!window._rkFolha || window._rkFolha.qtd!==qtd || window._rkFolha.tipo!==tipo) rkGerarFolha();
+  var res=rkCalcularGabarito(gab,window._rkFolha.respostas);
+  var vaga=DB.rankingVaga||{}, est=rkEstimarVaga(res.acertos);
+  var registro={id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:vaga.cargo||'Prova',
+    total:res.total,acertos:res.acertos,erros:res.erros,brancos:res.brancos,nota:res.nota,percentual:res.percentual};
+  if(!Array.isArray(DB.rankings))DB.rankings=[];
+  DB.rankings.push(registro); salvar();
+  var vagaTxt='';
+  if(est.dentroProva===true) vagaTxt='<div style="color:var(--teal)"><b>✅ Dentro das vagas</b> de '+escapeHtml(vaga.cargo||'seu cargo')+' pela nota de corte informada.</div>';
+  else if(est.dentroProva===false) vagaTxt='<div style="color:var(--danger)"><b>⚠️ Fora das vagas por enquanto:</b> faltam <b>'+est.faltamQuestoes+' questão(ões)</b> para os '+est.corte+' acertos da última vaga.</div>';
+  else if(vaga.vagas) vagaTxt='<div class="muted">Informe os acertos da última vaga em “De olho na vaga” para ver quantas questões faltam.</div>';
+  var erradas=res.detalhe.filter(function(d){return d.status!=='acerto';}).map(function(d){
+    return 'Q'+d.questao+': você '+(d.resposta||'—')+' · gabarito '+d.gabarito;
+  }).join('<br>');
+  document.getElementById('rkGabResultado').innerHTML=
+    '<div class="qg-statgrid"><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+res.acertos+'</b><small>ACERTOS</small></div>'+
+    '<div class="statbox"><b>'+res.erros+'</b><small>ERROS</small></div>'+
+    '<div class="statbox"><b>'+res.brancos+'</b><small>EM BRANCO</small></div></div>'+
+    '<div class="rd-item" style="margin-top:8px"><b>Nota '+String(res.nota).replace('.',',')+'</b> · '+String(res.percentual).replace('.',',')+'% de acertos ('+res.acertos+' de '+res.total+')'+vagaTxt+
+    (erradas?'<div class="muted" style="margin-top:8px"><b>Para revisar:</b><br>'+erradas+'</div>':'<div style="color:var(--teal);margin-top:8px"><b>🏆 Gabaritou!</b></div>')+'</div>';
+  rkRenderVagaStatus(); rkRenderHistoricoGabarito();
+  toast('✅ Gabarito conferido e salvo no histórico');
+}
+function rkInitVaga(){
+  var vaga=DB.rankingVaga||{};
+  var c=document.getElementById('rkVagaCargo'),q=document.getElementById('rkVagaQtd'),ct=document.getElementById('rkVagaCorte');
+  if(c&&vaga.cargo)c.value=vaga.cargo;
+  if(q&&vaga.vagas)q.value=vaga.vagas;
+  if(ct&&vaga.corte!=null)ct.value=vaga.corte;
+  rkRenderVagaStatus(); rkRenderHistoricoGabarito();
+}
+function renderRanking(){rkInitVaga();rkCarregarCompeticao();}
 function rkAbrir(){rkCarregarCompeticao();}
 var textoTimers={rd:{sec:0,on:false,t:null},cx:{sec:0,on:false,t:null}};
 function textoTimerFmt(s){var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
