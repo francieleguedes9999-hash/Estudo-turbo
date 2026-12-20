@@ -777,6 +777,7 @@ Informática</textarea>
       <button class="btn ghost" onclick="navigate('screen-gerar')" data-i18n="perfil_novo_crono">➕ Novo cronograma</button>
       <button class="btn ghost" onclick="navigate('screen-premium')">👑 Premium — sem anúncios</button>
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
+      <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
       <button class="btn ghost" onclick="navigate('screen-tradutor')" data-i18n="perfil_idioma">🌍 Idioma do aplicativo</button>
       <button class="btn ghost" onclick="abrirLegal('privacidade')" data-i18n="perfil_privacidade">📄 Política de Privacidade</button>
       <button class="btn ghost" onclick="abrirLegal('termos')" data-i18n="perfil_termos">📃 Termos de Uso</button>
@@ -3019,6 +3020,17 @@ function renderTemas(){
       (on?'<div class="tema-check">✓</div>':(trava?'<div class="tema-check">👑</div>':''))+
       '<div class="tema-nome">'+t.nome+'</div></div>';
   }).join('');
+}
+
+
+/* instalar como aplicativo (some a barra com o endereço da Vercel) */
+var _promptInstalar=null;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); _promptInstalar=e; });
+window.addEventListener('appinstalled',function(){ _promptInstalar=null; var b=document.getElementById('btnInstalarApp'); if(b) b.textContent='✅ App instalado na tela inicial'; toast('✅ Estudo Turbo instalado! Abra pelo ícone na tela inicial'); });
+async function instalarApp(){
+  if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches){ toast('✅ Você já está usando o app instalado, sem a barra do navegador'); return; }
+  if(_promptInstalar){ _promptInstalar.prompt(); try{ await _promptInstalar.userChoice; }catch(_){} _promptInstalar=null; return; }
+  toast('Toque nos ⋮ do navegador e escolha "Instalar app" ou "Adicionar à tela inicial" 📲');
 }
 
 /* =================== PREMIUM =================== */
