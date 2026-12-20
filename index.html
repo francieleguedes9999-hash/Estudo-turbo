@@ -1448,12 +1448,12 @@ function loginRapido(provider){
 async function reenviarConfirmacao(){
   var email=document.getElementById('loginEmail').value.trim();
   if(!email){ toast('Digite seu e-mail primeiro'); return; }
-  try{ await garantirIA(); }catch(e){ toast('Não consegui conectar agora'); return; }
+  try{ await Cloud.init(); if(!Cloud.client) throw 0; }catch(e){ toast('Não consegui conectar agora'); return; }
   var r=await Cloud.client.auth.resend({type:'signup',email:email,options:{emailRedirectTo:location.origin+location.pathname}});
   toast(r.error?'Não consegui reenviar: '+r.error.message:'E-mail de confirmação reenviado 📩 Confira a caixa de entrada e o spam.');
 }
 
-function loginComEmail(modo){
+async function loginComEmail(modo){
   var nome=document.getElementById('loginNome').value.trim();
   var email=document.getElementById('loginEmail').value.trim();
   if(!document.getElementById('aceiteTermos').checked){ toast('Aceite os Termos de Uso para continuar'); return; }
@@ -1461,7 +1461,10 @@ function loginComEmail(modo){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite um e-mail válido'); return; }
   var senha=document.getElementById('loginSenha').value;
   if(!senha || senha.length<6){ toast('A senha precisa ter pelo menos 6 caracteres'); return; }
-  if(Cloud.enabled){ Cloud.loginEmail(nome,email,senha,modo).then(function(ok){ if(ok){ salvar(); entrarNoApp(); } }); return; }
+  toast('Aguarde, conectando...');
+  try{ await Cloud.init(); }catch(e){}
+  if(Cloud.enabled && Cloud.client){ var ok=await Cloud.loginEmail(nome,email,senha,modo); if(ok){ salvar(); entrarNoApp(); } return; }
+  toast('Não consegui conectar ao servidor. Confira sua internet e tente de novo.'); return;
   DB.user={nome:nome, email:email||'sememail@estudoturbo.com', provider:'email'};
   salvar(); entrarNoApp();
 }
