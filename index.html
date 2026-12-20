@@ -1186,12 +1186,66 @@ function T(key){
   var dic=I18N[lang]||I18N.pt;
   return (dic && dic[key]!=null) ? dic[key] : (I18N.pt[key]!=null ? I18N.pt[key] : key);
 }
+
+/* Tradução automática das telas novas (PDF, Vade Mecum, Mapas, grupos) */
+var TRAD_AUTO={
+ en:{
+  '📅 Planejar meus estudos':'📅 Plan my studies','📚 Estudar o conteúdo':'📚 Study the content','📊 Praticar e testar':'📊 Practice and test','🔁 Revisar e corrigir':'🔁 Review and fix','✨ Mais ferramentas':'✨ More tools',
+  '📕 Leitor de PDF':'📕 PDF Reader','Leia, marque com cores e transforme trechos em estudo':'Read, highlight and turn excerpts into study material',
+  '📄 Abrir PDF do aparelho':'📄 Open PDF from device','◀ Anterior':'◀ Previous','Próxima ▶':'Next ▶','Ir':'Go','🔍− Zoom':'🔍− Zoom','🔍+ Zoom':'🔍+ Zoom',
+  '🔎 Buscar no PDF':'🔎 Search in PDF','Buscar':'Search','📝 Texto da página':'📝 Page text','Trecho selecionado / colado':'Selected / pasted excerpt','✂️ Usar seleção':'✂️ Use selection','Marcar com marca-texto':'Highlight','Amarelo':'Yellow','Verde':'Green','Rosa':'Pink','Azul':'Blue',
+  '🧠 Mapas Mentais':'🧠 Mind Maps','🔍 Ver mapa completo em tela cheia':'🔍 View full map in full screen','✕ Fechar':'✕ Close','⛶ Ajustar':'⛶ Fit',
+  '📚 Resumir um PDF inteiro':'📚 Summarize a whole PDF','📕 Enviar PDF para resumir tudo':'📕 Send PDF to summarize everything',
+  '⚖️ Vade Mecum':'⚖️ Law Library','Minhas marcações':'My highlights','Continuar lendo':'Continue reading','Favoritos':'Favorites','Todas':'All',
+  'Entrar com e-mail':'Sign in with email','✨ Criar conta nova com e-mail':'✨ Create new account with email','← Voltar':'← Back',
+  'Cronograma inteligente de estudos':'Smart study schedule','Bom dia,':'Good morning,','Boa tarde,':'Good afternoon,','Boa noite,':'Good evening,',
+  '📲 Instalar o app na tela inicial (sem a barra do navegador)':'📲 Install the app on your home screen (no browser bar)',
+  '🎯 Cargo pretendido (obrigatório)':'🎯 Target position (required)','📋 Conteúdo programático':'📋 Exam syllabus','📄 Enviar PDF do conteúdo':'📄 Send syllabus PDF',
+  '📚 Organizar tópicos e gerar cronograma':'📚 Organize topics and generate schedule','⚡ Gerar cronograma completo':'⚡ Generate full schedule',
+  'Salvar':'Save','Excluir':'Delete','Editar':'Edit','Cancelar':'Cancel','Voltar':'Back','Início':'Home','Perfil':'Profile','Revisão':'Review','Sequência':'Streak','Crono':'Schedule'
+ },
+ es:{
+  '📅 Planejar meus estudos':'📅 Planificar mis estudios','📚 Estudar o conteúdo':'📚 Estudiar el contenido','📊 Praticar e testar':'📊 Practicar y probar','🔁 Revisar e corrigir':'🔁 Revisar y corregir','✨ Mais ferramentas':'✨ Más herramientas',
+  '📕 Leitor de PDF':'📕 Lector de PDF','Leia, marque com cores e transforme trechos em estudo':'Lee, marca con colores y convierte fragmentos en estudio',
+  '📄 Abrir PDF do aparelho':'📄 Abrir PDF del dispositivo','◀ Anterior':'◀ Anterior','Próxima ▶':'Siguiente ▶','Ir':'Ir','🔍− Zoom':'🔍− Zoom','🔍+ Zoom':'🔍+ Zoom',
+  '🔎 Buscar no PDF':'🔎 Buscar en el PDF','Buscar':'Buscar','📝 Texto da página':'📝 Texto de la página','Trecho selecionado / colado':'Fragmento seleccionado / pegado','✂️ Usar seleção':'✂️ Usar selección','Marcar com marca-texto':'Marcar con resaltador','Amarelo':'Amarillo','Verde':'Verde','Rosa':'Rosa','Azul':'Azul',
+  '🧠 Mapas Mentais':'🧠 Mapas Mentales','🔍 Ver mapa completo em tela cheia':'🔍 Ver mapa completo en pantalla completa','✕ Fechar':'✕ Cerrar','⛶ Ajustar':'⛶ Ajustar',
+  '📚 Resumir um PDF inteiro':'📚 Resumir un PDF entero','📕 Enviar PDF para resumir tudo':'📕 Enviar PDF para resumir todo',
+  '⚖️ Vade Mecum':'⚖️ Biblioteca de Leyes','Minhas marcações':'Mis marcas','Continuar lendo':'Seguir leyendo','Favoritos':'Favoritos','Todas':'Todas',
+  'Entrar com e-mail':'Entrar con correo','✨ Criar conta nova com e-mail':'✨ Crear cuenta nueva con correo','← Voltar':'← Volver',
+  'Cronograma inteligente de estudos':'Cronograma inteligente de estudios','Bom dia,':'Buenos días,','Boa tarde,':'Buenas tardes,','Boa noite,':'Buenas noches,',
+  '📲 Instalar o app na tela inicial (sem a barra do navegador)':'📲 Instalar la app en la pantalla de inicio (sin la barra del navegador)',
+  '🎯 Cargo pretendido (obrigatório)':'🎯 Cargo deseado (obligatorio)','📋 Conteúdo programático':'📋 Temario del examen','📄 Enviar PDF do conteúdo':'📄 Enviar PDF del temario',
+  '📚 Organizar tópicos e gerar cronograma':'📚 Organizar temas y generar cronograma','⚡ Gerar cronograma completo':'⚡ Generar cronograma completo',
+  'Salvar':'Guardar','Excluir':'Eliminar','Editar':'Editar','Cancelar':'Cancelar','Voltar':'Volver','Início':'Inicio','Perfil':'Perfil','Revisão':'Revisión','Sequência':'Racha','Crono':'Cronograma'
+ }
+};
+var _traduzindo=false;
+function traduzirTelaAuto(){
+  var lang=DB.idiomaApp||'pt'; if(lang==='pt'||_traduzindo) return;
+  var dic=TRAD_AUTO[lang]; if(!dic) return;
+  _traduzindo=true;
+  try{
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    var nos=[]; while(walker.nextNode()) nos.push(walker.currentNode);
+    nos.forEach(function(no){
+      var txt=no.nodeValue, chave=txt.trim();
+      if(dic[chave]) no.nodeValue=txt.replace(chave,dic[chave]);
+    });
+    document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(function(el){
+      if(dic[el.placeholder]) el.placeholder=dic[el.placeholder];
+    });
+  }catch(e){}
+  _traduzindo=false;
+}
+setInterval(traduzirTelaAuto,1200);
+
 function setIdiomaApp(lang){
   if(!I18N[lang]) return;
   DB.idiomaApp=lang; salvar();
   document.querySelectorAll('#appLangRow .pill').forEach(function(p){ p.classList.remove('on'); });
   var btn=document.getElementById('appLang-'+lang); if(btn) btn.classList.add('on');
-  aplicarIdiomaNaTela();
+  aplicarIdiomaNaTela(); traduzirTelaAuto(); renderToolGrid(); traduzirTelaAuto();
   toast(lang==='pt'?'Idioma do app: Português':lang==='en'?'App language: English':'Idioma de la app: Español');
 }
 function aplicarIdiomaNaTela(){
