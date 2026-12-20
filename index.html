@@ -412,6 +412,21 @@ Informática</textarea>
       <span class="subtab" id="qtab-gerador" onclick="setQuestSubTab('gerador')" data-i18n="quest_tab_gerador">🤖 Gerar questões</span>
     </div>
 
+    <div class="card">
+      <h4>📸 Corrigir questão por foto</h4>
+      <div class="muted">Tire foto da questão da prova, diga a alternativa que você marcou e a IA diz se acertou, qual era a certa e por quê.</div>
+      <input type="file" id="qfFoto" accept="image/*" capture="environment" style="display:none" onchange="qfEscolherFoto(event)">
+      <button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('qfFoto').click()">📷 Tirar / escolher foto da questão</button>
+      <div id="qfPreview" style="margin-top:10px"></div>
+      <div class="field-label">Alternativa que você marcou</div>
+      <div class="pillrow" id="qfMarcadaRow">
+        <span class="pill" onclick="qfMarcar('A',this)">A</span><span class="pill" onclick="qfMarcar('B',this)">B</span><span class="pill" onclick="qfMarcar('C',this)">C</span><span class="pill" onclick="qfMarcar('D',this)">D</span><span class="pill" onclick="qfMarcar('E',this)">E</span><span class="pill" onclick="qfMarcar('Certo',this)">Certo</span><span class="pill" onclick="qfMarcar('Errado',this)">Errado</span>
+      </div>
+      <input class="field" id="qfMateria" placeholder="Matéria (opcional) ex: Direito Constitucional">
+      <button class="btn" style="margin-top:10px" onclick="qfCorrigir()">✅ Corrigir com a IA</button>
+      <div id="qfResultado" style="margin-top:10px"></div>
+    </div>
+
     <div id="questRegistro">
       <div class="card">
         <div class="muted" style="font-weight:700;color:var(--ink-dim);margin-bottom:2px" data-i18n="quest_hoje">HOJE</div>
@@ -5658,6 +5673,54 @@ function rkNivelHTML(pontos){
   return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">'+n.nome+'</b><span class="muted">'+pontos+' XP</span></div>'+
     '<div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div>'+
     '<div class="muted" style="margin-top:4px">'+(n.proximo?('Faltam '+(n.proximo[0]-pontos)+' XP para '+n.proximo[1]):'Nível máximo! 👑')+'</div></div>';
+}
+
+
+/* ===== Corrigir questão por foto ===== */
+var _qfFotoData=null,_qfMarcada='',_qfUltima=null;
+function qfMarcar(v,el){_qfMarcada=v;document.querySelectorAll('#qfMarcadaRow .pill').forEach(function(x){x.classList.toggle('on',x===el);});}
+async function qfEscolherFoto(evt){
+  var f=evt.target.files&&evt.target.files[0]; if(!f) return;
+  try{_qfFotoData=await comprimirImagem(f,1600);}catch(e){_qfFotoData=await arquivoParaDataUrl(f);}
+  document.getElementById('qfPreview').innerHTML='<img src="'+_qfFotoData+'" style="width:100%;border-radius:14px" alt="Foto da questão">';
+}
+async function qfCorrigir(){
+  var out=document.getElementById('qfResultado');
+  if(!_qfFotoData){toast('Tire ou escolha a foto da questão primeiro 📷');return;}
+  if(!_qfMarcada){toast('Diga a alternativa que você marcou');return;}
+  var materia=(document.getElementById('qfMateria')||{}).value||'';
+  out.innerHTML='<div class="muted">⏳ Lendo a foto e corrigindo com a IA...</div>';
+  var textoOCR='';
+  try{ textoOCR=await ocrArquivosLocais([await (await fetch(_qfFotoData)).blob()],function(m){out.innerHTML='<div class="muted">'+escapeHtml(m)+'</div>';}); }catch(e){}
+  var payload={acao:'corrigir_questao_foto',imagem:_qfFotoData,foto:_qfFotoData,texto:textoOCR,textoQuestao:textoOCR,questao:textoOCR,alternativaMarcada:_qfMarcada,marcada:_qfMarcada,respostaAluno:_qfMarcada,materia:materia,
+    instrucao:'Corrija esta questão de prova. A pessoa marcou a alternativa '+_qfMarcada+'. Diga se ela acertou ou errou, qual é a alternativa correta e explique por que a marcada está certa ou errada e por que a correta é a certa. Responda em JSON com os campos: acertou (true/false), alternativaCorreta, explicacao, enunciado.'};
+  var r=null,erro=null;
+  try{ r=await IA.chamar('ia-analisar-gabarito',payload); }
+  catch(e){ erro=e;
+    try{ r=await IA.chamar('ia-gerar-questoes',Object.assign({acao:'corrigir_questao',contexto:textoOCR+'\nA pessoa marcou: '+_qfMarcada+'. Diga se acertou, qual a alternativa correta e por quê.'},payload)); }
+    catch(e2){ erro=e2; }
+  }
+  if(!r){
+    var msg=(erro&&erro.message==='LOGIN_NECESSARIO')?'Para corrigir por foto precisa estar logado na conta. Entre e tente de novo.':'A IA não respondeu agora. Confira a internet e tente de novo em instantes.';
+    out.innerHTML='<div class="card" style="border-color:var(--danger)">⚠️ '+msg+'</div>'; return;
+  }
+  var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
+  var correta=String(d.alternativaCorreta||d.correta||d.gabarito||d.respostaCorreta||'').trim();
+  var explicacao=String(d.explicacao||d.explanation||d.comentario||d.analise||r.explicacao||r.texto||'').trim();
+  var enunciado=String(d.enunciado||d.pergunta||textoOCR||'Questão da foto').trim();
+  var acertou=(typeof d.acertou==='boolean')?d.acertou:(correta?correta.toLowerCase().indexOf(_qfMarcada.toLowerCase())===0:null);
+  _qfUltima={enunciado:enunciado,correta:correta,explicacao:explicacao,marcada:_qfMarcada,materia:materia,acertou:acertou};
+  var titulo=acertou===true?'✅ Você acertou!':(acertou===false?'❌ Você errou':'📝 Correção da questão');
+  out.innerHTML='<div class="card" style="border-color:'+(acertou?'var(--teal)':'var(--danger)')+'"><h4>'+titulo+'</h4>'
+    +'<div>Você marcou: <b>'+escapeHtml(_qfMarcada)+'</b>'+(correta?' · Alternativa certa: <b>'+escapeHtml(correta)+'</b>':'')+'</div>'
+    +(explicacao?'<div class="muted" style="margin-top:8px">'+escapeHtml(explicacao)+'</div>':'')
+    +(acertou===false?'<button class="btn ghost" style="margin-top:10px" onclick="qfSalvarErro()">🚨 Salvar no Caderno de Erros / revisão</button>':'')
+    +'</div>';
+}
+function qfSalvarErro(){
+  if(!_qfUltima) return;
+  DB.erros.unshift({id:Date.now(),materia:_qfUltima.materia||'Questão por foto',texto:_qfUltima.enunciado+'\n\nResposta correta: '+_qfUltima.correta+'\nVocê marcou: '+_qfUltima.marcada+(_qfUltima.explicacao?'\n\n'+_qfUltima.explicacao:''),pergunta:_qfUltima.enunciado,respostaCorreta:_qfUltima.correta,explicacao:_qfUltima.explicacao,origem:'foto',foto:_qfFotoData,data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO(),pastaId:null});
+  salvar(); toast('Salvo no Caderno de Erros 🚨 Vai entrar na revisão.');
 }
 
 /* ===== De olho na vaga + gabarito (cálculo local) ===== */
