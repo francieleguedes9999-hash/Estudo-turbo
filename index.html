@@ -236,7 +236,9 @@ textarea.field{min-height:88px;resize:vertical}
 .tema-frase{font-size:12.5px;color:var(--ink-dim);margin-top:8px;line-height:1.4;max-width:170px}
 .hero-mascote{position:absolute;right:16px;top:14px;font-size:54px;opacity:.9;z-index:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
 .premium-banner{display:flex;align-items:center;gap:12px;margin:14px 20px 0;cursor:pointer;border:1px solid var(--gold)}
-.ad-slot{margin:14px 20px 0;min-height:60px;border:1px dashed var(--line);border-radius:14px;align-items:center;justify-content:center;font-size:12px;color:var(--ink-faint)}
+.ad-slot{margin:14px 20px 0;min-height:60px;border:1px dashed var(--line);border-radius:14px;align-items:center;justify-content:center;font-size:12px;color:var(--ink-faint);cursor:pointer;text-align:center;padding:10px 12px;box-sizing:border-box}
+.ad-slot.inline{margin:12px 0 0;width:100%}
+.ad-slot small{display:block;margin-top:3px}
 #lembreteToggle.on{background:var(--teal-dim);color:var(--teal);border-color:var(--teal)}
 
 .app-header{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:10px;padding:12px 20px 10px;background:rgba(14,15,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -450,7 +452,7 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
     <div class="section-label"><h3 data-i18n="sec_ferramentas">FERRAMENTAS</h3></div>
     <div class="tool-grid" id="toolGrid"></div>
     <div class="card premium-banner" id="premiumBanner" onclick="navigate('screen-premium')"><div style="font-size:30px">👑</div><div style="flex:1"><b>Estudo Turbo Premium</b><div class="muted">Sem anúncios + temas exclusivos</div></div><div style="font-size:18px">›</div></div>
-    <div class="ad-slot" id="adSlot" style="display:none" onclick="navigate('screen-premium')">📢 Espaço de anúncio<br><small>Assine o Premium por R$ 6,99/mês e tire os anúncios 👑</small></div>
+    <div class="ad-slot" id="adSlot" data-anuncio="inicio" style="display:none" onclick="navigate('screen-premium')">📢 Espaço de anúncio<br><small>Assine o Premium por R$ 6,99/mês e tire os anúncios 👑</small></div>
     <div style="height:10px"></div>
   </div>
 
@@ -546,7 +548,7 @@ Informática</textarea>
     <div class="card q-acc" id="qAcc-foto">
       <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-foto" onclick="qAlternarSecao('foto')">
         <span class="q-acc-ico">📸</span>
-        <span class="q-acc-txt"><b>Corrigir questão por foto</b><span>Foto ou print da questão, com correção da IA</span></span>
+        <span class="q-acc-txt"><b>Correção de questão com IA</b><span>Foto ou print da questão, com correção da IA</span></span>
         <span class="q-acc-seta" aria-hidden="true">⌄</span>
       </button>
       <div class="q-acc-body" id="qAccBody-foto">
@@ -740,6 +742,7 @@ Informática</textarea>
             <button class="btn ghost sm" style="width:auto;padding:0 12px" onclick="qgPausarTimer()" id="qgBtnPausar" data-i18n="qg_pausar">Pausar</button>
           </div>
         </div>
+        <div id="qgAnuncio"></div>
         <div class="qg-pergunta" id="qgPergunta"></div>
         <div id="qgOpcoes"></div>
         <div id="qgAreaExpl" style="display:none"></div>
@@ -2138,7 +2141,7 @@ function renderHeroTema(){
   var tm=temaAtual(), a=document.getElementById('heroFrase'), m=document.getElementById('heroMascote');
   if(a) a.textContent=tm.frase||''; if(m) m.innerHTML=tm.img?'<img src="'+tm.img+'" alt="" style="width:92px;height:92px;object-fit:cover;border-radius:24px;box-shadow:0 10px 24px rgba(0,0,0,.45)">':(tm.mascote||'');
   var b=document.getElementById('premiumBanner'); if(b) b.style.display=isPremium()?'none':'flex';
-  var ad=document.getElementById('adSlot'); if(ad) ad.style.display=(APP_CONFIG.ANUNCIOS && !isPremium())?'flex':'none';
+  atualizarAnuncios();
 }
 function renderPerfil(){
   if(!DB.user) return;
@@ -2667,7 +2670,7 @@ function gerarCronograma(){
   document.getElementById('gerarResultado').innerHTML=
     '<div class="card" style="border-color:#2F4A3A;background:var(--teal-dim)">'+
     '<h4>✅ Cronograma gerado!</h4><div class="muted" style="margin-top:4px">'+diasArr.length+' dias • '+nomes.length+' matérias • estilo '+DB.config.estilo+'</div>'+
-    '<button class="btn" style="margin-top:12px" onclick="navigate(\'screen-crono\')">📅 Ver cronograma</button></div>';
+    '<button class="btn" style="margin-top:12px" onclick="navigate(\'screen-crono\')">📅 Ver cronograma</button></div>'+anuncioHTML('cronograma');
   toast('Cronograma criado com sucesso!');
 }
 
@@ -3022,7 +3025,8 @@ function qgStartTimer(){
   document.getElementById('qgTimer').textContent=qgFmt(0);
   qgTimerInt=setInterval(function(){ if(!qgPausado){ qgSeg++; document.getElementById('qgTimer').textContent=qgFmt(qgSeg); } },1000);
 }
-function qgIniciarProva(){
+function qgIniciarProva(origem){
+  mostrarAnuncioQuestao(origem);
   qAbrirSecao('ia',true);
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
@@ -3104,6 +3108,7 @@ async function qgGerar(){
       qgTela='prova';
       document.getElementById('qgTelaResult').style.display='none';
       document.getElementById('qgTelaProva').style.display='block';
+      mostrarAnuncioQuestao('questoes-ia');
       qgStartTimer(); qgRenderQuestao();
       return;
     }catch(e){
@@ -3183,7 +3188,7 @@ async function qbBuscar(){
     qgBanco=locais.slice(0,qtd).map(function(q,i){return {id:i,materia:q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao,fonte:q.fonte||''};});
     if(st) st.textContent='Banco online indisponível agora — usando as questões salvas no app.';
   }
-  qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva();
+  qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva('questoes-reais');
 }
 
 /* ===== Prova completa como simulado (questões reais por banca/concurso/cargo/ano) ===== */
@@ -3369,6 +3374,7 @@ function pcEntregar(tempoEsgotado){
     '<div class="statbox"><b>'+brancos+'</b><small>⚪ EM BRANCO</small></div></div>'+
     ((erros+brancos)?'<div class="muted" style="margin-top:10px;text-align:center">🔁 '+(erros+brancos)+' questão(ões) para revisar entraram no Caderno de Erros e na revisão espaçada (1, 7 e 21 dias).</div>':'<div class="muted" style="margin-top:10px;text-align:center">🏆 Gabaritou!</div>')+
     ((typeof rkDesempenhoHTML==='function')?rkDesempenhoHTML(pcResultado.materias):'')+
+    anuncioHTML('prova-completa-resultado')+
     '<button class="btn" style="margin-top:12px" onclick="pcEnviarPosicao()">👀 Mandar resultado para “De olho na minha posição”</button>'+
     '<button class="btn ghost" style="margin-top:8px" onclick="pcComentarIA()">🤖 Gabarito comentado pela IA</button>'+
     '<div id="pcComentarioIA" style="margin-top:10px"></div>'+
@@ -4322,7 +4328,8 @@ var APP_CONFIG={
   SUPABASE_URL:'https://lhndwituyzxuvubsxhck.supabase.co',          // ex: https://abcdxyz.supabase.co
   SUPABASE_ANON_KEY:'sb_publishable_VBaQWjz-A3C1K3DBYGSZbg_p8aU2UBm',     // chave "anon public" (Project Settings → API). NUNCA use a service_role aqui.
   VAPID_PUBLIC_KEY:'',      // chave pública VAPID (para notificações com o app fechado)
-  ANUNCIOS:true,           // true = mostra o espaço de anúncio na tela inicial para quem NÃO é Premium
+  ANUNCIOS:true,           // true = mostra espaços de anúncio para quem NÃO é Premium (Premium nunca vê)
+  ADMOB_BANNER_ID:'',      // futuro: ID do bloco de anúncio do AdMob — trocar só em anuncioHTML() quando conectar a rede real
   PREMIUM:{
     preco:'R$ 6,99',        // ← coloque o valor
     periodo:'/mês',         // '/mês', '/ano' ou 'pagamento único'
@@ -4481,6 +4488,22 @@ function isPremium(){
   if(p.ate && p.ate<todayISO()) return false;
   return true;
 }
+/* ===== Anúncios: PONTO ÚNICO =====
+   Hoje é só o espaço reservado (placeholder) — ainda NÃO há rede de anúncios
+   conectada, então não gera receita. Quando conectar o AdMob, trocar o
+   conteúdo retornado aqui (usando APP_CONFIG.ADMOB_BANNER_ID) e todos os
+   espaços do app passam a mostrar o anúncio de verdade. Premium nunca vê. */
+function anuncioHTML(local){
+  if(!APP_CONFIG.ANUNCIOS || isPremium()) return '';
+  return '<div class="ad-slot inline" data-anuncio="'+local+'" role="button" aria-label="Espaço de anúncio — assine o Premium para tirar os anúncios" style="display:flex;flex-direction:column" onclick="navigate(\'screen-premium\')">📢 Espaço de anúncio<small>Assine o Premium por '+escapeHtml(APP_CONFIG.PREMIUM.preco)+escapeHtml(APP_CONFIG.PREMIUM.periodo)+' e tire os anúncios 👑</small></div>';
+}
+function atualizarAnuncios(){
+  var mostrar=APP_CONFIG.ANUNCIOS && !isPremium();
+  document.querySelectorAll('.ad-slot').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
+}
+function mostrarAnuncioQuestao(origem){
+  var el=document.getElementById('qgAnuncio'); if(el) el.innerHTML=anuncioHTML(origem||'questoes-ia');
+}
 function renderPremium(){
   var el=document.getElementById('premiumConteudo'); if(!el) return;
   var cfg=APP_CONFIG.PREMIUM, h='';
@@ -4500,7 +4523,7 @@ function renderPremium(){
   }
   el.innerHTML=h;
   var b=document.getElementById('premiumBanner'); if(b) b.style.display=isPremium()?'none':'block';
-  var ad=document.getElementById('adSlot'); if(ad) ad.style.display=(APP_CONFIG.ANUNCIOS && !isPremium())?'flex':'none';
+  atualizarAnuncios();
 }
 function alternarPremiumTeste(){
   DB.premium={ativo:!isPremium(), ate:null}; salvar(); renderPremium(); renderTemas(); toast(isPremium()?'Premium ativado (teste)':'Premium desativado (teste)');
@@ -6076,7 +6099,7 @@ async function gerarCronogramaIA(){
     DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;
     if(materiasGeradas.length){document.getElementById('matsInput').value=materiasGeradas.join('\n');onMatsInput();}
     salvar();
-    document.getElementById('gerarResultado').innerHTML='<div class="card" style="border-color:#2F4A3A;background:var(--teal-dim)"><h4>✅ Conteúdo organizado e cronograma gerado!</h4><div class="muted" style="margin-top:4px">O sistema identificou as matérias e distribuiu os tópicos em '+diasArr.length+' dias.</div><button class="btn" style="margin-top:12px" onclick="navigate(\'screen-crono\')">📅 Ver cronograma</button></div>';
+    document.getElementById('gerarResultado').innerHTML='<div class="card" style="border-color:#2F4A3A;background:var(--teal-dim)"><h4>✅ Conteúdo organizado e cronograma gerado!</h4><div class="muted" style="margin-top:4px">O sistema identificou as matérias e distribuiu os tópicos em '+diasArr.length+' dias.</div><button class="btn" style="margin-top:12px" onclick="navigate(\'screen-crono\')">📅 Ver cronograma</button></div>'+anuncioHTML('cronograma');
     toast('Cronograma organizado e gerado!');
   }catch(e){console.error(e);toast(e.message==='IA_INDISPONIVEL'?'O serviço do Supabase está indisponível no momento.':(e.message||'Não consegui organizar o conteúdo agora. Tente novamente.'));}
   btn.textContent=orig;btn.disabled=false;
