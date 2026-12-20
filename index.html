@@ -2760,7 +2760,7 @@ function renderMapaMentalHTML(mapa){
     svg+='<path d="M'+cx+' '+cy+' C '+(cx+it.lado*110)+' '+cy+', '+(bx-it.lado*90)+' '+by+', '+bx+' '+by+'" fill="none" stroke="'+it.cor+'" stroke-width="5" stroke-linecap="round" opacity="0.9"/>';
     it.subs.forEach(function(sub,j){
       var sy=by-(it.subs.length-1)*27+j*54;
-      var sx=cx+it.lado*395;
+      var sx=cx+it.lado*300;
       svg+='<path d="M'+bx+' '+by+' C '+(bx+it.lado*80)+' '+by+', '+(sx-it.lado*70)+' '+sy+', '+sx+' '+sy+'" fill="none" stroke="'+it.cor+'" stroke-width="3" stroke-linecap="round" opacity="0.65"/>';
     });
   });
@@ -2768,9 +2768,9 @@ function renderMapaMentalHTML(mapa){
     var by=it.y+15;
     it.subs.forEach(function(sub,j){
       var sy=by-(it.subs.length-1)*27+j*54;
-      var sx=cx+it.lado*395;
+      var sx=cx+it.lado*300;
       var linhas=mapaQuebrar(sub,26);
-      var w=190,h=Math.max(40,linhas.length*17+16);
+      var w=185,h=Math.max(40,linhas.length*17+16);
       var x=it.lado>0?sx:sx-w;
       svg+='<g><rect x="'+x+'" y="'+(sy-h/2)+'" width="'+w+'" height="'+h+'" rx="14" fill="#1E2029" stroke="'+it.cor+'" stroke-width="2"/>';
       linhas.forEach(function(l,k){ svg+='<text x="'+(x+w/2)+'" y="'+(sy+(k-(linhas.length-1)/2)*17+5)+'" text-anchor="middle" font-size="13.5" fill="#F4F3F1" font-family="Inter,Arial,sans-serif">'+escapeHtml(l)+'</text>'; });
