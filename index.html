@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estudo Turbo IA — Cronograma Inteligente</title>
+<script>try{var _modoSalvo=localStorage.getItem('estudoturbo_modo');document.documentElement.classList.add(_modoSalvo==='claro'?'modo-claro':'modo-noturno');}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -274,8 +275,15 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
 .pdf-indice-item{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}.pdf-indice-item:active{background:var(--surface2)}
 .cor-dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(255,255,255,.25)}
 
+html.modo-claro{--bg:#F6F4EF !important;--surface:#FFFFFF !important;--surface2:#EFEBE2 !important;--surface3:#E4DECF !important;--line:#D8D2C2 !important;--ink:#1C1B17 !important;--ink-dim:#5C594F !important;--ink-faint:#8A867A !important;--coral-dim:#FFE3D3 !important;--teal-dim:#D3F2EC !important;--danger-dim:#FFE0E8 !important;color-scheme:light}
+html.modo-noturno{color-scheme:dark}
 html.modo-claro body{background:#F6F4EF;color:#1C1B17}
 html.modo-claro #shell,html.modo-claro #login{background:#F6F4EF}
+html.modo-claro .app-header{background:rgba(246,244,239,.95)}
+html.modo-claro .nav{background:rgba(255,255,255,.95)}
+html.modo-claro .nav button{color:#8A867A}
+html.modo-claro .nav button.on{color:var(--coral)}
+.modo-btn.on{outline:3px solid var(--gold);outline-offset:2px}
 html.modo-claro .hero{background:linear-gradient(150deg,#FFFFFF,#EFEBE2 60%)}
 html.modo-claro .tool-card.featured{background:linear-gradient(120deg,#FFF3E8,#FFFFFF)}
 html.modo-claro .flashfront{background:linear-gradient(135deg,#FFF3E8,#FFFFFF);border-color:#E4DECF}
@@ -1214,7 +1222,7 @@ Informática</textarea>
 
   <div class="screen" id="screen-temas">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="temas_titulo">Temas do app</h2><div class="sub" data-i18n="temas_sub">Personalize as cores do Estudo Turbo</div></div></div>
-    <div class="card" style="display:flex;gap:10px"><button class="btn" style="flex:1" onclick="setModoClaro(true)">☀️ Modo claro</button><button class="btn ghost" style="flex:1" onclick="setModoClaro(false)">🌙 Modo noturno</button></div><div class="tema-grid" id="temaGrid"></div>
+    <div class="card" style="display:flex;gap:10px"><button id="btnModoClaro" class="btn modo-btn" style="flex:1" aria-pressed="false" onclick="setModoClaro(true)">☀️ Modo claro</button><button id="btnModoNoturno" class="btn ghost modo-btn" style="flex:1" aria-pressed="false" onclick="setModoClaro(false)">🌙 Modo noturno</button></div><div class="tema-grid" id="temaGrid"></div>
     <div class="card" style="margin-top:16px">
       <div class="muted" data-i18n="temas_nota">O tema é só visual — muda as cores do app, sem afetar seus dados salvos.</div>
     </div>
@@ -5027,8 +5035,14 @@ function aplicarTema(id, silencioso){
 
 function aplicarModoClaro(){
   var root=document.documentElement;
-  var claro=!!DB.modoClaro;
+  /* A escolha salva neste aparelho manda: a sincronizacao com a nuvem
+     nao pode reverter o modo claro/noturno escolhido aqui. */
+  var claro;
+  try{ var m=localStorage.getItem('estudoturbo_modo'); claro=m?(m==='claro'):!!DB.modoClaro; }
+  catch(e){ claro=!!DB.modoClaro; }
+  DB.modoClaro=claro;
   root.classList.toggle('modo-claro',claro);
+  root.classList.toggle('modo-noturno',!claro);
   root.style.colorScheme=claro?'light':'dark';
   if(claro){
     root.style.setProperty('--bg','#F6F4EF'); root.style.setProperty('--surface','#FFFFFF');
@@ -5037,14 +5051,27 @@ function aplicarModoClaro(){
     root.style.setProperty('--ink-dim','#5C594F'); root.style.setProperty('--ink-faint','#8A867A');
     root.style.setProperty('--coral-dim','#FFE3D3'); root.style.setProperty('--teal-dim','#D3F2EC');
     root.style.setProperty('--danger-dim','#FFE0E8');
+  }else{
+    /* Volta as cores do tema escolhido (sem depender de aplicarTema). */
+    try{ var t=(typeof temaAtual==='function')?temaAtual():null;
+      if(t&&t.vars) Object.keys(t.vars).forEach(function(k){ root.style.setProperty(k,t.vars[k]); });
+    }catch(e){}
   }
   try{ localStorage.setItem('estudoturbo_modo', claro?'claro':'noturno'); }catch(e){}
   var meta=document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content', claro?'#F6F4EF':'#0E0F13');
+  var bc=document.getElementById('btnModoClaro'), bn=document.getElementById('btnModoNoturno');
+  if(bc){ bc.classList.toggle('on',claro); bc.setAttribute('aria-pressed',claro?'true':'false'); bc.textContent=claro?'✓ ☀️ Modo claro':'☀️ Modo claro'; }
+  if(bn){ bn.classList.toggle('on',!claro); bn.setAttribute('aria-pressed',!claro?'true':'false'); bn.textContent=!claro?'✓ 🌙 Modo noturno':'🌙 Modo noturno'; }
 }
 function setModoClaro(claro){
-  DB.modoClaro=!!claro; salvar();
-  aplicarTema(DB.tema||'padrao', true);
+  claro=!!claro;
+  try{ localStorage.setItem('estudoturbo_modo', claro?'claro':'noturno'); }catch(e){}
+  DB.modoClaro=claro;
+  aplicarModoClaro(); /* muda na hora, sem depender de tema/render */
+  try{ salvar(); }catch(e){}
+  try{ aplicarTema(DB.tema||'padrao', true); }catch(e){}
+  aplicarModoClaro();
   toast(claro?'☀️ Modo claro ligado':'🌙 Modo noturno ligado');
 }
 function renderTemas(){
@@ -5415,7 +5442,9 @@ var Cloud={
         var keep={user:DB.user, premium:DB.premium};
         Object.keys(r.data.data).forEach(function(k){ if(k!=='user'&&k!=='premium'&&k!=='_syncedAt') DB[k]=r.data.data[k]; });
         DB.user=keep.user; DB.premium=keep.premium; DB._syncedAt=tRemoto;
+        try{ var _mm=localStorage.getItem('estudoturbo_modo'); if(_mm) DB.modoClaro=(_mm==='claro'); }catch(e){}
         salvar(); Cloud._pulling=false;
+        if(typeof aplicarModoClaro==='function') aplicarModoClaro();
       } else { Cloud.agendarPush(); }
     } else { Cloud.agendarPush(); }
   },
@@ -7814,6 +7843,7 @@ document.addEventListener('DOMContentLoaded', function(){
   var tInicial=DB.tema||'padrao'; var tObj=THEMES.find(function(t){return t.id===tInicial;});
   if(!tObj || (tObj.premium && !isPremium())) tInicial='padrao';
   aplicarTema(tInicial,true);
+  aplicarModoClaro();
   aplicarIdiomaNaTela();
   if(DB.user){ entrarNoApp(); } else { renderToolGrid(); }
   renderPremium();
