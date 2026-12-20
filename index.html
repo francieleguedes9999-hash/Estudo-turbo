@@ -1202,7 +1202,7 @@ var PASTA_CONFIG={
   erros:{pastas:'pastasErros', itens:'erros', selectId:'ePastaSelect', barId:'pastasBarErros', render:function(){renderErros();}}
 };
 
-function garantirColecoes(){ if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; }
+function garantirColecoes(){ if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; if(!DB.comentariosQuestoes||typeof DB.comentariosQuestoes!=='object'||Array.isArray(DB.comentariosQuestoes)) DB.comentariosQuestoes={}; }
 function salvar(){ garantirColecoes(); localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
 function carregar(){
   try{ var m=localStorage.getItem('estudoturbo_modo'); if(m) DB.modoClaro=(m==='claro'); }catch(e){}
@@ -3040,7 +3040,7 @@ function qgRenderQuestao(){
   var btn=document.getElementById('qgBtnConfProx');
   if(mostrando){
     expl.style.display='block';
-    expl.innerHTML='<div class="qg-expl"><div style="font-weight:800;margin-bottom:6px;color:'+(r.correta?'var(--teal)':'var(--danger)')+'">'+(r.correta?T('qg_acertou'):T('qg_errou'))+' '+T('qg_correta')+': '+escapeHtml(q.correta)+'</div><div><b>'+T('qg_explicacao')+'</b> '+escapeHtml(q.explicacao)+'</div></div>';
+    expl.innerHTML='<div class="qg-expl"><div style="font-weight:800;margin-bottom:6px;color:'+(r.correta?'var(--teal)':'var(--danger)')+'">'+(r.correta?T('qg_acertou'):T('qg_errou'))+' '+T('qg_correta')+': '+escapeHtml(q.correta)+'</div><div><b>'+T('qg_explicacao')+'</b> '+escapeHtml(q.explicacao)+'</div></div>'+qcBotoesHTML(qgIdx,'prova');
     btn.textContent=(qgIdx===qgBanco.length-1)?T('qg_verresultado'):T('qg_proxima');
     btn.disabled=false;
   } else {
@@ -3097,6 +3097,7 @@ function qgMostrarResultado(){
     if(!ok){
       lista+='<div style="margin-top:8px;font-size:12.5px;line-height:1.5"><div><b>'+T('qg_correta')+':</b> '+escapeHtml(q.correta)+' — '+escapeHtml(q.ops[q.correta])+'</div><div style="margin-top:6px"><b>'+T('qg_explicacao')+'</b> '+escapeHtml(q.explicacao)+'</div></div>';
     }
+    lista+=qcBotoesHTML(i,'res'+i);
     lista+='</div>';
   });
   document.getElementById('qgResLista').innerHTML=lista;
@@ -5824,6 +5825,120 @@ function rkNivelHTML(pontos){
     '<div class="muted" style="margin-top:4px">'+(n.proximo?('Faltam '+(n.proximo[0]-pontos)+' XP para '+n.proximo[1]):'Nível máximo! 👑')+'</div></div>';
 }
 
+
+
+/* ===== Comentários nas questões (alunos + IA) =====
+   Sem material comentado de cursinho: só a questão. Quem quiser comentário
+   pede o da IA, e os alunos podem deixar os comentários deles.
+   Online: tabela comentarios_questoes no Supabase (ver supabase-comentarios.sql).
+   Se a tabela ainda não existir, guarda neste aparelho e avisa, sem travar. */
+function qcChave(q){
+  var base=String((q&&q.pergunta)||'')+'|'+String((q&&q.fonte)||'');
+  var h1=5381,h2=52711;
+  for(var i=0;i<base.length;i++){ var c=base.charCodeAt(i); h1=((h1<<5)+h1+c)>>>0; h2=((h2<<5)+h2+c)>>>0; }
+  return 'q'+h1.toString(36)+h2.toString(36);
+}
+function qcAutor(){ return (DB.user&&DB.user.nome)?DB.user.nome:'Aluno'; }
+function qcLocais(chave){ garantirColecoes(); return Array.isArray(DB.comentariosQuestoes[chave])?DB.comentariosQuestoes[chave]:[]; }
+function qcBotoesHTML(idx,area){
+  return '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+    +'<button class="btn ghost sm" style="flex:1;min-width:140px" onclick="qcToggle('+idx+',\''+area+'\')">💬 Comentários</button>'
+    +'<button class="btn ghost sm" style="flex:1;min-width:170px" onclick="qcPedirIA('+idx+',\''+area+'\')">🤖 Pedir comentário da IA</button></div>'
+    +'<div id="qcArea-'+area+'" style="display:none;margin-top:10px"></div>';
+}
+function qcAreaEl(area){ return document.getElementById('qcArea-'+area); }
+function qcToggle(idx,area){
+  var el=qcAreaEl(area); if(!el) return;
+  if(el.style.display!=='none' && el.dataset.aberto==='comentarios'){ el.style.display='none'; el.dataset.aberto=''; return; }
+  el.style.display='block'; el.dataset.aberto='comentarios';
+  qcRender(idx,area,'<div class="muted">Carregando comentários…</div>');
+  qcCarregar(idx,area);
+}
+function qcRender(idx,area,listaHTML,aviso){
+  var el=qcAreaEl(area); if(!el) return;
+  el.innerHTML='<div style="border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface2)">'
+    +'<div style="font-weight:800;margin-bottom:8px">💬 Comentários dos alunos</div>'
+    +(aviso?'<div class="muted" style="margin-bottom:8px">⚠️ '+escapeHtml(aviso)+'</div>':'')
+    +'<div id="qcLista-'+area+'">'+listaHTML+'</div>'
+    +'<textarea class="field" id="qcTexto-'+area+'" maxlength="1000" placeholder="Escreva seu comentário sobre esta questão…" style="min-height:70px;margin-top:10px"></textarea>'
+    +'<button class="btn" style="margin-top:8px" onclick="qcEnviar('+idx+',\''+area+'\')">Enviar comentário</button>'
+    +'<div class="muted" style="margin-top:6px">Você comenta como <b>'+escapeHtml(qcAutor())+'</b>.</div></div>';
+}
+function qcListaHTML(comentarios){
+  if(!comentarios.length) return '<div class="muted">Ainda sem comentários. Seja a primeira pessoa a comentar 🙂</div>';
+  return comentarios.map(function(c){
+    var quando=c.created_at?new Date(c.created_at).toLocaleDateString('pt-BR'):(c.data||'');
+    return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="font-weight:700;font-size:13px">'+escapeHtml(c.autor||'Aluno')+(quando?' <span class="muted" style="font-weight:400">· '+escapeHtml(quando)+'</span>':'')+'</div>'
+      +'<div style="font-size:13.5px;line-height:1.5;margin-top:2px">'+escapeHtml(c.texto||'')+'</div></div>';
+  }).join('');
+}
+function qcHeaders(){
+  var token=(typeof Cloud!=='undefined'&&Cloud.session&&Cloud.session.access_token)?Cloud.session.access_token:APP_CONFIG.SUPABASE_ANON_KEY;
+  return {'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'};
+}
+async function qcCarregar(idx,area){
+  var q=qgBanco[idx]; if(!q) return;
+  var chave=qcChave(q);
+  try{
+    var r=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/comentarios_questoes?questao_chave=eq.'+encodeURIComponent(chave)+'&select=autor,texto,created_at&order=created_at.asc&limit=100',{headers:qcHeaders()});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var rows=await r.json();
+    qcRender(idx,area,qcListaHTML(rows.concat(qcLocais(chave))));
+  }catch(e){
+    qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Comentários online ainda não ativados. Seu comentário fica salvo neste aparelho por enquanto.');
+  }
+}
+async function qcEnviar(idx,area){
+  var q=qgBanco[idx]; if(!q) return;
+  var campo=document.getElementById('qcTexto-'+area);
+  var texto=campo?campo.value.trim():'';
+  if(!texto){ toast('Escreva seu comentário primeiro 💬'); return; }
+  var chave=qcChave(q), autor=qcAutor();
+  try{
+    var r=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/comentarios_questoes',{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},qcHeaders()),body:JSON.stringify({questao_chave:chave,autor:autor,texto:texto})});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    toast('Comentário publicado 💬');
+    qcCarregar(idx,area);
+  }catch(e){
+    garantirColecoes();
+    if(!Array.isArray(DB.comentariosQuestoes[chave])) DB.comentariosQuestoes[chave]=[];
+    DB.comentariosQuestoes[chave].push({autor:autor,texto:texto,data:new Date().toLocaleDateString('pt-BR')});
+    salvar();
+    toast('Comentário salvo neste aparelho 💬');
+    qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Comentários online ainda não ativados. Seu comentário ficou salvo neste aparelho por enquanto.');
+  }
+}
+async function qcPedirIA(idx,area){
+  var q=qgBanco[idx]; if(!q) return;
+  var el=qcAreaEl(area); if(!el) return;
+  el.style.display='block'; el.dataset.aberto='ia';
+  var r=qgRespostas[idx];
+  if(!(typeof IA!=='undefined'&&IA.logado&&IA.logado())){
+    el.innerHTML='<div style="border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface2)">🤖 Para pedir o comentário da IA precisa estar logado na conta. Entre e tente de novo.</div>';
+    return;
+  }
+  el.innerHTML='<div class="muted">🤖 A IA está comentando esta questão…</div>';
+  var ops=Object.keys(q.ops||{}).map(function(k){return k+') '+q.ops[k];}).join('\n');
+  var contexto='Questão'+(q.fonte?' ('+q.fonte+')':'')+':\n'+q.pergunta+'\n\nAlternativas:\n'+ops+'\n\nAlternativa correta: '+q.correta+(r&&r.escolhida?'\nA pessoa marcou: '+r.escolhida:'');
+  var payload={acao:'comentar_questao',contexto:contexto,questao:q.pergunta,alternativas:q.ops,correta:q.correta,marcada:(r&&r.escolhida)||'',materia:q.materia||'',
+    instrucao:'Comente esta questão de concurso para o aluno: explique por que a alternativa correta é a certa, por que as outras estão erradas e qual é a pegadinha ou o ponto que a banca cobra. Seja claro e direto, em português do Brasil. Responda em JSON com o campo comentario.'};
+  var resp=null,erro=null;
+  try{ resp=await IA.chamar('ia-gerar-questoes',payload); }
+  catch(e){ erro=e;
+    try{ resp=await IA.chamar('ia-analisar-gabarito',payload); }catch(e2){ erro=e2; }
+  }
+  if(!resp){
+    var msg=(erro&&erro.message==='LOGIN_NECESSARIO')?'Para pedir o comentário da IA precisa estar logado na conta. Entre e tente de novo.':'A IA não respondeu agora. Confira a internet e tente de novo em instantes.';
+    el.innerHTML='<div style="border:1px solid var(--danger);border-radius:14px;padding:12px">⚠️ '+escapeHtml(msg)+'</div>';
+    return;
+  }
+  var d=(resp&&typeof resp==='object')?(resp.resultado||resp.correcao||resp):{};
+  var texto=String(d.comentario||d.explicacao||d.explanation||d.analise||d.texto||resp.comentario||resp.explicacao||resp.texto||'').trim();
+  if(!texto) texto='A IA respondeu sem comentário desta vez. Tente de novo.';
+  el.innerHTML='<div style="border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface2)">'
+    +'<div style="font-weight:800;margin-bottom:6px">🤖 Comentário da IA</div>'
+    +'<div style="font-size:13.5px;line-height:1.6;white-space:pre-wrap">'+escapeHtml(texto)+'</div></div>';
+}
 
 /* ===== Corrigir questão por foto ===== */
 var _qfFotoData=null,_qfMarcada='',_qfUltima=null;
