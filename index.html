@@ -4898,7 +4898,7 @@ function renderRedacao(manterResultado){
   if(!lista.length){ el.innerHTML=''; return; }
   el.innerHTML=evolucaoNotasHTML(lista,1000)+'<div class="card"><h4>🗂️ Últimas correções</h4>'+lista.map(function(r){
     return '<div class="rd-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
-      '<div onclick="rdAbrir('+r.id+')" style="flex:1;cursor:pointer"><b>'+r.nota+'/'+r.max+'</b> · '+escapeHtml((r.tipo||'').toUpperCase())+' · '+r.palavras+' palavras<div class="muted">'+r.data+(r.tema?' · '+escapeHtml(r.tema):'')+'</div></div>'+
+      '<div onclick="rdAbrir('+r.id+')" style="flex:1;cursor:pointer"><b>'+r.nota+'/'+r.max+'</b> · '+escapeHtml((r.tipo||'').toUpperCase())+' · '+r.palavras+' palavras<div class="muted">'+r.data+(r.tema?' · '+escapeHtml(r.tema):'')+(r.ideias?' · 💡 ideias salvas':'')+'</div></div>'+
       '<span class="pill" onclick="rdExcluir('+r.id+')">🗑️</span></div>';
   }).join('')+'</div>';
 }
@@ -4906,6 +4906,7 @@ function rdAbrir(id){
   var r=(DB.redacoes||[]).find(function(x){return x.id===id;}); if(!r) return;
   document.getElementById('rdTexto').value=r.texto||''; document.getElementById('rdTema').value=r.tema||'';
   document.getElementById('rdTipo').value=r.tipo||'enem'; rdToggleCargo(); rdContar();
+  if(r.ideias){ window._rdIdeiasPendentes={id:r.id,texto:r.ideias}; document.getElementById('rdResultado').innerHTML=ideiasCardHTML('redacao','💡 Ideias do que você poderia ter colocado',r.ideias); }
   window.scrollTo(0,0); toast('Redação carregada — toque em Corrigir para reanalisar');
 }
 function rdExcluir(id){ DB.redacoes=(DB.redacoes||[]).filter(function(x){return x.id!==id;}); salvar(); renderRedacao(); }
@@ -5023,7 +5024,7 @@ function renderCaso(){
   if(!lista.length){ el.innerHTML=''; return; }
   el.innerHTML=evolucaoNotasHTML(lista.map(function(c){return {nota:c.nota,max:100,data:c.data};}),100)+'<div class="card"><h4>🗂️ Casos feitos</h4>'+lista.map(function(c){
     return '<div class="rd-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
-      '<div onclick="cxAbrir('+c.id+')" style="flex:1;cursor:pointer"><b>'+c.nota+'/100</b> · '+escapeHtml(c.materia||'Caso')+(c.assunto?' — '+escapeHtml(c.assunto):'')+'<div class="muted">'+c.data+(c.cargo?' · '+escapeHtml(c.cargo):'')+'</div></div>'+
+      '<div onclick="cxAbrir('+c.id+')" style="flex:1;cursor:pointer"><b>'+c.nota+'/100</b> · '+escapeHtml(c.materia||'Caso')+(c.assunto?' — '+escapeHtml(c.assunto):'')+'<div class="muted">'+c.data+(c.cargo?' · '+escapeHtml(c.cargo):'')+(c.ideias?' · 💡 ideias salvas':'')+'</div></div>'+
       '<span class="pill" onclick="cxExcluir('+c.id+')">🗑️</span></div>';
   }).join('')+'</div>';
 }
@@ -5031,7 +5032,9 @@ function cxAbrir(id){
   var c=(DB.casos||[]).find(function(x){return x.id===id;}); if(!c) return;
   document.getElementById('cxEnunciado').value=c.enunciado||''; document.getElementById('cxResposta').value=c.resposta||'';
   document.getElementById('cxMateria').value=c.materia||''; document.getElementById('cxAssunto').value=c.assunto||''; document.getElementById('cxCargo').value=c.cargo||'';
-  document.getElementById('cxTipo').value=c.tipo||'concurso'; cxToggleCargo(); cxContar(); window.scrollTo(0,0);
+  document.getElementById('cxTipo').value=c.tipo||'concurso'; cxToggleCargo(); cxContar();
+  if(c.ideias){ window._cxIdeiasPendentes={id:c.id,texto:c.ideias}; document.getElementById('cxResultado').innerHTML=ideiasCardHTML('caso','💡 O que poderia ter colocado',c.ideias); }
+  window.scrollTo(0,0);
 }
 function cxExcluir(id){ DB.casos=(DB.casos||[]).filter(function(x){return x.id!==id;}); salvar(); renderCaso(); }
 
@@ -6010,6 +6013,114 @@ async function qgGerarIA(mat,ass,banca,tipo,ctxExtra,tipoQ,qtd,nivel){
 }
 
 /* =================== REDAÇÃO / CASO: corrigir com IA =================== */
+/* Ideias do que poderia ter colocado (redação e estudo de caso) */
+function ideiasLinhas(v){
+  if(v==null) return [];
+  if(typeof v==='string') return v.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+  if(Array.isArray(v)) return v.reduce(function(a,x){return a.concat(ideiasLinhas(x));},[]);
+  if(typeof v==='object'){
+    return Object.keys(v).reduce(function(a,k){
+      var linhas=ideiasLinhas(v[k]);
+      if(linhas.length===1) a.push(k+': '+linhas[0]);
+      else if(linhas.length){ a.push(k+':'); a=a.concat(linhas.map(function(x){return '• '+x;})); }
+      return a;
+    },[]);
+  }
+  return [String(v)];
+}
+function ideiasSecao(titulo,valor){
+  var linhas=ideiasLinhas(valor);
+  return linhas.length ? titulo+'\n'+linhas.map(function(x){return x.indexOf('•')===0?x:'• '+x;}).join('\n') : '';
+}
+function extrairIdeiasIA(r,tipo){
+  if(!r||typeof r!=='object') return '';
+  var direto=r.ideias||r.ideiasDoQueColocar||r.ideias_do_que_colocar||r.oQuePoderiaTerColocado||r.sugestoesConteudo||r.sugestoes_conteudo;
+  var partes=[];
+  if(direto && typeof direto==='object' && !Array.isArray(direto)){
+    var rotulos=tipo==='caso'
+      ? {fundamentos:'⚖️ Fundamentos',artigos:'📜 Artigos e leis',leis:'📜 Artigos e leis',teses:'🎯 Teses',estrutura:'🧱 Estrutura da resposta ideal',estruturaRespostaIdeal:'🧱 Estrutura da resposta ideal',respostaIdeal:'🧱 Estrutura da resposta ideal'}
+      : {argumentos:'🧠 Argumentos',repertorio:'📚 Repertório',exemplos:'🌎 Exemplos',proposta:'🛠️ Proposta de intervenção',propostaIntervencao:'🛠️ Proposta de intervenção',abertura:'✍️ Frase-modelo de abertura',fraseAbertura:'✍️ Frase-modelo de abertura',fechamento:'🏁 Frase-modelo de fechamento',fraseFechamento:'🏁 Frase-modelo de fechamento'};
+    Object.keys(direto).forEach(function(k){ var sec=ideiasSecao(rotulos[k]||('💡 '+k),direto[k]); if(sec) partes.push(sec); });
+  }else if(direto){
+    partes.push(ideiasLinhas(direto).join('\n'));
+  }
+  if(!partes.length){
+    var campos=tipo==='caso'
+      ? [['⚖️ Fundamentos',r.fundamentos||r.fundamentosSugeridos],['📜 Artigos e leis',r.artigos||r.leis||r.dispositivosLegais],['🎯 Teses',r.teses||r.tesesSugeridas],['🧱 Estrutura da resposta ideal',r.estruturaRespostaIdeal||r.respostaIdeal||r.estrutura]]
+      : [['🧠 Argumentos',r.argumentos||r.argumentosSugeridos],['📚 Repertório',r.repertorio||r.repertorioSugerido],['🌎 Exemplos',r.exemplos||r.exemplosSugeridos],['🛠️ Proposta de intervenção',r.propostaIntervencao||r.proposta],['✍️ Frase-modelo de abertura',r.fraseAbertura||r.abertura],['🏁 Frase-modelo de fechamento',r.fraseFechamento||r.fechamento]];
+    campos.forEach(function(x){ var sec=ideiasSecao(x[0],x[1]); if(sec) partes.push(sec); });
+  }
+  return partes.filter(Boolean).join('\n\n').trim();
+}
+function ideiasLocaisRedacao(cfg){
+  var tema=(cfg&&cfg.tema)||'o tema proposto';
+  return [
+    '🧠 Argumentos\n• Explique as causas do problema ligado a “'+tema+'” e quem é afetado.\n• Mostre as consequências para a sociedade e por que o assunto exige ação.\n• Defenda um ponto de vista claro, sem ficar só descrevendo o tema.',
+    '📚 Repertório\n• Use um dado oficial, uma lei ou um fato histórico relacionado ao tema.\n• Cite a Constituição Federal quando houver direito envolvido.\n• Evite inventar números: se não tiver certeza do dado, explique a ideia sem estatística.',
+    '🌎 Exemplos\n• Dê um exemplo concreto do cotidiano, de uma escola, cidade, órgão público ou comunidade.\n• Ligue o exemplo ao argumento, mostrando o que ele comprova.',
+    '🛠️ Proposta de intervenção\n• Diga quem deve agir, o que deve fazer, como fará, para quê e um detalhe prático da ação.',
+    '✍️ Frase-modelo de abertura\n• “Diante de '+tema+', é necessário compreender suas causas e buscar soluções concretas para enfrentar o problema.”',
+    '🏁 Frase-modelo de fechamento\n• “Portanto, com ações bem planejadas e participação da sociedade, é possível reduzir esse problema e garantir mais qualidade de vida para todos.”'
+  ].join('\n\n');
+}
+function ideiasLocaisCaso(dados){
+  var assunto=(dados&&dados.assunto)||'o caso';
+  var materia=(dados&&dados.materia)||'a matéria';
+  return [
+    '⚖️ Fundamentos\n• Identifique o princípio ou conceito de '+materia+' que resolve a controvérsia.\n• Explique a regra antes de aplicar aos fatos, sem só repetir o enunciado.',
+    '📜 Artigos e leis\n• Cite o artigo ou dispositivo legal diretamente ligado a '+assunto+'.\n• Se não tiver certeza do número, cite a lei e o conteúdo da regra, sem inventar artigo.',
+    '🎯 Teses\n• Apresente a tese principal e responda ao argumento contrário mais forte.\n• Mostre por que a sua conclusão protege melhor o direito ou interesse envolvido.',
+    '🧱 Estrutura da resposta ideal\n• 1. Resumo dos fatos e do problema.\n• 2. Fundamentação com norma, princípio ou conceito.\n• 3. Aplicação da regra ao caso concreto.\n• 4. Conclusão com a providência recomendada.\n• 5. Riscos e consequências se nada for feito.'
+  ].join('\n\n');
+}
+async function obterIdeiasRedacao(r,cfg,texto){
+  var ideias=extrairIdeiasIA(r,'redacao');
+  if(ideias) return ideias;
+  try{
+    var r2=await IA.chamar('ia-corrigir-redacao',{acao:'ideias_do_que_colocar',texto:texto,tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nivel:cfg.escol,pedirIdeias:true,instrucao:'Depois da correção, retorne ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'});
+    ideias=extrairIdeiasIA(r2,'redacao');
+  }catch(e){ console.warn('Ideias da redação indisponíveis',e); }
+  return ideias||ideiasLocaisRedacao(cfg);
+}
+async function obterIdeiasCaso(r,dados,enun,resp){
+  var ideias=extrairIdeiasIA(r,'caso');
+  if(ideias) return ideias;
+  try{
+    var r2=await IA.chamar('ia-avaliar-caso',{acao:'ideias_do_que_colocar',enunciado:enun,resposta:resp,tipo:dados.tipo,cargo:dados.cargo,nivel:dados.nivel,materia:dados.materia,assunto:dados.assunto,banca:dados.banca,concurso:dados.concurso,pedirIdeias:true,instrucao:'Depois da avaliação, retorne o que a pessoa poderia ter colocado: fundamentos, artigos/lei, teses e estrutura da resposta ideal.'});
+    ideias=extrairIdeiasIA(r2,'caso');
+  }catch(e){ console.warn('Ideias do caso indisponíveis',e); }
+  return ideias||ideiasLocaisCaso(dados);
+}
+function ideiasCardHTML(tipo,titulo,texto){
+  return '<div class="card"><h4>'+titulo+'</h4><div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap">'+escapeHtml(texto)+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="salvarIdeias(\''+tipo+'\')">💾 Salvar ideias</button>'+
+    '<button class="btn ghost" onclick="copiarIdeias(\''+tipo+'\')">📋 Copiar ideias</button></div></div>';
+}
+function copiarIdeias(tipo){
+  var pend=tipo==='caso'?window._cxIdeiasPendentes:window._rdIdeiasPendentes;
+  var texto=pend&&pend.texto;
+  if(!texto){ toast('Nenhuma ideia para copiar agora'); return; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(texto).then(function(){toast('📋 Ideias copiadas');}).catch(function(){copiarIdeiasFallback(texto);});
+  }else copiarIdeiasFallback(texto);
+}
+function copiarIdeiasFallback(texto){
+  var ta=document.createElement('textarea'); ta.value=texto; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('📋 Ideias copiadas'); }catch(e){ toast('Não consegui copiar agora'); }
+  document.body.removeChild(ta);
+}
+function salvarIdeias(tipo){
+  var pend=tipo==='caso'?window._cxIdeiasPendentes:window._rdIdeiasPendentes;
+  if(!pend||!pend.texto){ toast('Nenhuma ideia para salvar agora'); return; }
+  var lista=tipo==='caso'?(DB.casos=DB.casos||[]):(DB.redacoes=DB.redacoes||[]);
+  var item=lista.find(function(x){return x.id===pend.id;});
+  if(!item){ toast('Corrija primeiro para salvar as ideias no histórico'); return; }
+  item.ideias=pend.texto; salvar();
+  if(tipo==='caso') renderCaso(); else renderRedacao(true);
+  toast('💾 Ideias salvas no histórico');
+}
+
 async function rdCorrigirIA(){
   var texto=document.getElementById('rdTexto').value.trim();
   if(!texto){ toast('Escreva ou envie sua redação primeiro'); return; }
@@ -6017,8 +6128,9 @@ async function rdCorrigirIA(){
   var cfg={tipo:rdTipoAtual(), tema:document.getElementById('rdTema').value.trim(), cargo:document.getElementById('rdCargo').value.trim(), escol:document.getElementById('rdEscol').value};
   document.getElementById('rdResultado').innerHTML='<div class="card">⏳ A IA está corrigindo sua redação...</div>';
   try{
-    var r=await IA.chamar('ia-corrigir-redacao',{texto:texto, tipo:cfg.tipo, tema:cfg.tema, cargo:cfg.cargo, nivel:cfg.escol, banca:(document.getElementById('rdBanca')||{}).value||'', concurso:(document.getElementById('rdConcurso')||{}).value||''});
-    rdRenderIA(r,cfg,texto);
+    var r=await IA.chamar('ia-corrigir-redacao',{texto:texto, tipo:cfg.tipo, tema:cfg.tema, cargo:cfg.cargo, nivel:cfg.escol, banca:(document.getElementById('rdBanca')||{}).value||'', concurso:(document.getElementById('rdConcurso')||{}).value||'', pedirIdeias:true, instrucaoIdeias:'Além da correção, retorne ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'});
+    var ideias=await obterIdeiasRedacao(r,cfg,texto);
+    rdRenderIA(r,cfg,texto,ideias);
   }catch(e){ console.error(e); toast('IA indisponível agora — usando correção local'); rdCorrigir(); }
 }
 async function rdGerarTemas(){
@@ -6027,14 +6139,16 @@ async function rdGerarTemas(){
   var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
   try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('')+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 function rdUsarTema(i){var t=(window._rdTemas||[])[i];if(!t)return;document.getElementById('rdTema').value=t.tema||'';toast('Tema selecionado');}
-function rdRenderIA(r,cfg,texto){
+function rdRenderIA(r,cfg,texto,ideias){
   var h='<div class="card"><h4>📝 Resultado (corrigido por IA)</h4><div class="statgrid"><div class="statbox"><b class="rd-score">'+r.nota+'<span style="font-size:13px;color:var(--ink-faint)"> /'+r.notaMax+'</span></b><small>nota da IA</small></div><div class="statbox"><b>'+rdPalavras(texto).length+'</b><small>palavras</small></div></div></div>';
   if(r.competencias&&r.competencias.length){ h+='<div class="card">'+r.competencias.map(function(c){ var pct=Math.round(c.nota/c.max*100); return '<div class="rd-bar"><div class="l"><span>'+escapeHtml(c.nome)+'</span><span>'+c.nota+'/'+c.max+'</span></div><div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div></div>'; }).join('')+'</div>'; }
   if(r.pontosFortes&&r.pontosFortes.length) h+='<div class="card"><h4>✅ Pontos fortes</h4>'+r.pontosFortes.map(function(x){return '<div class="rd-item ok">'+escapeHtml(x)+'</div>';}).join('')+'</div>';
   if(r.ajustes&&r.ajustes.length) h+='<div class="card"><h4>🔧 O que ajustar</h4>'+r.ajustes.map(function(x){return '<div class="rd-item warn">'+escapeHtml(x)+'</div>';}).join('')+'</div>';
   if(r.errosConteudo&&r.errosConteudo.length) h+='<div class="card"><h4>❌ Erros de conteúdo</h4>'+r.errosConteudo.map(function(x){return '<div class="rd-item bad">'+escapeHtml(x)+'</div>';}).join('')+'</div>'; if(r.pontosFortes&&r.pontosFortes.length) h+='<div class="card"><h4>✅ Pontos fortes</h4>'+r.pontosFortes.map(function(x){return '<div class="rd-item ok">'+escapeHtml(x)+'</div>';}).join('')+'</div>'; if(r.ajustes&&r.ajustes.length) h+='<div class="card"><h4>🔧 Ajustes</h4>'+r.ajustes.map(function(x){return '<div class="rd-item warn">'+escapeHtml(x)+'</div>';}).join('')+'</div>'; if(r.comentario) h+='<div class="card"><h4>💬 Comentário da IA</h4><div style="font-size:13.5px;line-height:1.5">'+escapeHtml(r.comentario)+'</div></div>';
+  var rdId=Date.now();
+  if(ideias){ window._rdIdeiasPendentes={id:rdId,texto:ideias}; h+=ideiasCardHTML('redacao','💡 Ideias do que você poderia ter colocado',ideias); }
   document.getElementById('rdResultado').innerHTML=h;
-  DB.redacoes=DB.redacoes||[]; DB.redacoes.unshift({id:Date.now(),data:todayISO(),tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nota:r.nota,max:r.notaMax,palavras:rdPalavras(texto).length,texto:texto,viaIA:true});
+  DB.redacoes=DB.redacoes||[]; DB.redacoes.unshift({id:rdId,data:todayISO(),tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nota:r.nota,max:r.notaMax,palavras:rdPalavras(texto).length,texto:texto,viaIA:true});
   DB.redacoes=DB.redacoes.slice(0,15); salvar(); renderRedacao();
 }
 async function cxGerarTemas(){
@@ -6049,12 +6163,16 @@ async function cxAvaliarIA(){
   try{ await garantirIA(); }catch(e){ cxAvaliar(); return; }
   document.getElementById('cxResultado').innerHTML='<div class="card">⏳ A IA está avaliando sua resposta...</div>';
   try{
-    var r=await IA.chamar('ia-avaliar-caso',{enunciado:enun, resposta:resp, tipo:document.getElementById('cxTipo').value, cargo:document.getElementById('cxCargo').value.trim(), nivel:document.getElementById('cxEscol').value, materia:document.getElementById('cxMateria').value.trim(), assunto:document.getElementById('cxAssunto').value.trim(), banca:(document.getElementById('cxBanca')||{}).value||'', concurso:(document.getElementById('cxConcurso')||{}).value||''});
+    var dadosCaso={tipo:document.getElementById('cxTipo').value,cargo:document.getElementById('cxCargo').value.trim(),nivel:document.getElementById('cxEscol').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',concurso:(document.getElementById('cxConcurso')||{}).value||''};
+    var r=await IA.chamar('ia-avaliar-caso',Object.assign({enunciado:enun,resposta:resp,pedirIdeias:true,instrucaoIdeias:'Além da avaliação, retorne o que a pessoa poderia ter colocado: fundamentos, artigos/lei, teses e estrutura da resposta ideal.'},dadosCaso));
+    var ideiasCaso=await obterIdeiasCaso(r,dadosCaso,enun,resp);
     var h='<div class="card"><h4>📋 Avaliação (por IA)</h4><div class="statgrid"><div class="statbox"><b class="rd-score">'+r.nota+'<span style="font-size:13px;color:var(--ink-faint)"> /100</span></b><small>nota da IA</small></div></div></div>';
     (r.criterios||[]).forEach(function(c){ var cls=c.nota>=c.max*0.8?'ok':c.nota>=c.max*0.4?'warn':'bad'; h+='<div class="card"><div class="rd-item '+cls+'"><div style="display:flex;justify-content:space-between;font-weight:700"><span>'+escapeHtml(c.nome)+'</span><span>'+c.nota+'/'+c.max+'</span></div>'+(c.comentario?'<div class="muted" style="margin-top:4px">'+escapeHtml(c.comentario)+'</div>':'')+'</div></div>'; });
     if(r.errosConteudo&&r.errosConteudo.length) h+='<div class="card"><h4>❌ Erros de conteúdo</h4>'+r.errosConteudo.map(function(x){return '<div class="rd-item bad">'+escapeHtml(x)+'</div>';}).join('')+'</div>'; if(r.pontosFortes&&r.pontosFortes.length) h+='<div class="card"><h4>✅ Pontos fortes</h4>'+r.pontosFortes.map(function(x){return '<div class="rd-item ok">'+escapeHtml(x)+'</div>';}).join('')+'</div>'; if(r.ajustes&&r.ajustes.length) h+='<div class="card"><h4>🔧 Ajustes</h4>'+r.ajustes.map(function(x){return '<div class="rd-item warn">'+escapeHtml(x)+'</div>';}).join('')+'</div>'; if(r.comentario) h+='<div class="card"><h4>💬 Comentário da IA</h4><div style="font-size:13.5px;line-height:1.5">'+escapeHtml(r.comentario)+'</div></div>';
+    var cxId=Date.now();
+    if(ideiasCaso){ window._cxIdeiasPendentes={id:cxId,texto:ideiasCaso}; h+=ideiasCardHTML('caso','💡 O que poderia ter colocado',ideiasCaso); }
     document.getElementById('cxResultado').innerHTML=h;
-    DB.casos=DB.casos||[]; DB.casos.unshift({id:Date.now(),data:todayISO(),tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),cargo:document.getElementById('cxCargo').value.trim(),nota:r.nota,enunciado:enun,resposta:resp,viaIA:true});
+    DB.casos=DB.casos||[]; DB.casos.unshift({id:cxId,data:todayISO(),tipo:dadosCaso.tipo,materia:dadosCaso.materia,assunto:dadosCaso.assunto,cargo:dadosCaso.cargo,nota:r.nota,enunciado:enun,resposta:resp,viaIA:true});
     DB.casos=DB.casos.slice(0,15); salvar(); renderCaso();
   }catch(e){ console.error(e); toast('IA indisponível agora — usando avaliação local'); cxAvaliar(); }
 }
