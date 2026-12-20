@@ -875,9 +875,30 @@ Informática</textarea>
       <button class="btn" style="margin-top:10px" onclick="vadeBuscarArtigo()">⚖️ Ir para o artigo</button>
     </div>
     <div class="card"><h4>📂 Categorias</h4><div class="pillrow" id="vadeCats" style="margin-top:8px"></div><div class="muted" id="vadeContador" style="margin-top:8px"></div></div>
+    <div id="vadeHistorico"></div>
+    <div id="vadeMarcacoes"></div>
     <div id="vadeFavoritos"></div>
     <div id="vadeLista"></div>
-    <div class="card"><div class="muted">📌 Toque numa lei para abrir o texto oficial completo. Toque na ⭐ para favoritar e deixar no topo. Para marcar trechos com marca-texto, baixe o PDF da lei e abra no Leitor de PDF do app.</div></div>
+    <div class="card"><div class="muted">📌 Toque numa lei para ler aqui dentro do app, artigo por artigo: grife trechos em cores, anote, ouça e resuma. Toque na ⭐ para favoritar.</div></div>
+  </div>
+
+  <div class="screen" id="screen-vade-leitura">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para a lista de leis" onclick="vadeVoltarLista()">←</button><div style="flex:1;min-width:0"><h2 id="vadeLeituraTitulo" style="font-size:17px">Lei</h2><div class="sub" id="vadeLeituraSub">Leitura dentro do app</div></div><span id="vadeLeituraFav" style="font-size:22px;padding:6px;cursor:pointer" title="Favoritar" onclick="vadeFavAtual()">☆</span></div>
+    <div class="card">
+      <div class="row" style="gap:8px">
+        <input class="field" id="vadeBuscaLei" style="flex:2" placeholder="🔎 Buscar palavra nesta lei..." oninput="vadeBuscarNaLei()">
+        <input class="field" id="vadeArtigoInput" style="flex:1" placeholder="Art. nº" inputmode="numeric">
+        <button class="btn sm" style="flex:0 0 auto" onclick="vadeIrArtigoInput()">Ir</button>
+      </div>
+      <div id="vadeBuscaResultado" style="margin-top:8px"></div>
+      <div class="pillrow" style="margin-top:10px">
+        <span class="pill" onclick="vadeFonte(-1)">A− fonte</span>
+        <span class="pill" onclick="vadeFonte(1)">A+ fonte</span>
+        <span class="pill" onclick="vadePararVoz()">⏹️ Parar voz</span>
+      </div>
+      <div class="muted" style="margin-top:6px;font-size:11.5px">Selecione um trecho de um artigo para grifar em cores, anotar, resumir ou virar flashcard.</div>
+    </div>
+    <div id="vadeLeituraCorpo"></div>
   </div>
 
   <div class="nav">
@@ -1378,7 +1399,7 @@ function sair(){
 function apagarTudo(){
   var user=DB.user;
   DB={user:user, materias:[], edital:'', config:{dias:30,estilo:'fixo3'}, cronogramas:[], cronogramaAtivo:null,
-      questoes:[], flashcards:[], resumos:[], erros:[], revisoesFeitas:[], marcacoesPDF:[], mapasMentais:[], redacoes:[], casos:[], rankings:[], pastasFlash:[], pastasResumos:[], pastasErros:[], tema:DB.tema, idiomaApp:DB.idiomaApp, premium:DB.premium, lembrete:DB.lembrete, _syncedAt:DB._syncedAt, pomoCiclosData:{data:'',ciclos:0}};
+      questoes:[], flashcards:[], resumos:[], erros:[], revisoesFeitas:[], marcacoesPDF:[], mapasMentais:[], vadeGrifos:[], vadeNotas:[], vadeHistorico:[], vadeFavoritos:[], redacoes:[], casos:[], rankings:[], pastasFlash:[], pastasResumos:[], pastasErros:[], tema:DB.tema, idiomaApp:DB.idiomaApp, premium:DB.premium, lembrete:DB.lembrete, _syncedAt:DB._syncedAt, pomoCiclosData:{data:'',ciclos:0}};
   salvar(); renderTudo(); goHome(); toast('Dados apagados');
 }
 
@@ -4448,11 +4469,10 @@ var VADE_LEIS=[
 ];
 function vadeFavoritos(){ if(!Array.isArray(DB.vadeFavoritos)) DB.vadeFavoritos=[]; return DB.vadeFavoritos; }
 function vadeToggleFav(nome){ var f=vadeFavoritos(); var i=f.indexOf(nome); if(i>=0) f.splice(i,1); else f.push(nome); salvar(); renderVadeMecum(); }
-function vadeAbrir(url){ window.open(url,'_blank'); }
 function vadeBuscarArtigo(){
   var q=(document.getElementById('vadeBusca').value||'').toLowerCase();
   var m=q.match(/(?:artigo|art\.?)?\s*(\d{1,3})/);
-  if(m){ vadeAbrir('https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art'+m[1]); toast('Abrindo o artigo '+m[1]+' da Constituição'); }
+  if(m){ vadeAbrirPorNome('Constituição Federal de 1988', m[1]); }
   else toast('Digite o número do artigo, ex.: artigo 5');
 }
 var VADE_CATS=['Todas','Constitucional','Administrativo','Civil','Penal','Processo','Tributário','Trabalhista','Previdenciário','Consumidor','Eleitoral','Ambiental','Digital','Súmulas','Leis Complementares'];
@@ -4460,6 +4480,7 @@ var vadeCat='Todas';
 function vadeSetCat(c){ vadeCat=c; renderVadeMecum(); }
 function renderVadeMecum(){
   var el=document.getElementById('vadeLista'); if(!el) return;
+  if(typeof renderVadeExtras==='function') renderVadeExtras();
   var cats=document.getElementById('vadeCats');
   if(cats) cats.innerHTML=VADE_CATS.map(function(c){ return '<span class="pill'+(vadeCat===c?' on':'')+'" onclick="vadeSetCat(\''+c+'\')">'+c+'</span>'; }).join('');
   var q=((document.getElementById('vadeBusca')||{}).value||'').toLowerCase().trim();
@@ -4473,14 +4494,267 @@ function renderVadeMecum(){
   var cont=document.getElementById('vadeContador');
   if(cont) cont.textContent=leis.length+' lei(s) encontrada(s) de '+VADE_LEIS.length+' no Vade Mecum';
   if(!leis.length){ el.innerHTML='<div class="card"><div class="empty"><span class="ic">⚖️</span>Nenhuma lei encontrada.<br><span class="muted">Tente outra categoria ou termo, ex.: “penal”, “LGPD”, “licitação”.</span></div></div>'; return; }
-  el.innerHTML=leis.map(function(l){
+  el.innerHTML=leis.map(function(l){ var idxLei=VADE_LEIS.indexOf(l);
     var fav=favs.indexOf(l.nome)>=0;
-    return '<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="vadeAbrir(\''+l.url+'\')">'+
+    return '<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="vadeAbrirLei('+idxLei+')">'+
       '<div style="font-size:26px">'+(l.area==='Súmulas'?'📚':'📜')+'</div><div style="flex:1;min-width:0"><b>'+escapeHtml(l.nome)+'</b><div class="muted">'+escapeHtml(l.area)+(l.tipo==='LC'?' • Lei Complementar':'')+' • '+escapeHtml(l.desc)+'</div></div>'+
       '<span style="font-size:20px;padding:6px" title="Favoritar" onclick="event.stopPropagation();vadeToggleFav(\''+l.nome.replace(/'/g,"\\'")+'\')">'+(fav?'⭐':'☆')+'</span>'+
       '<div style="font-size:18px">›</div></div>';
   }).join('');
 }
+
+/* =================== VADE MECUM: LEITOR INTERNO =================== */
+var VADE_SLUGS_NUM={'7347':'acao-civil-publica-7347-1985','4717':'acao-popular-4717-1965','4737':'codigo-eleitoral-4737-1965','12651':'codigo-florestal-12651-2012','9503':'codigo-transito-brasileiro-9503-1997','8069':'eca-1990','9099':'juizados-especiais-9099-1995','12153':'juizados-fazenda-publica-12153-2009','12527':'lei-acesso-informacao-12527-2011','8213':'lei-beneficios-previdencia-8213-1991','9605':'lei-crimes-ambientais-9605-1998','9610':'lei-direitos-autorais-9610-1998','11343':'lei-drogas-11343-2006','7210':'lei-execucao-penal-7210-1984','6830':'lei-execucoes-fiscais-6830-1980','11101':'lei-falencias-11101-2005','8429':'lei-improbidade-8429-1992','8245':'lei-inquilinato-8245-1991','11340':'lei-maria-da-penha-11340-2006','9279':'lei-propriedade-industrial-9279-1996','6015':'lei-registros-publicos-6015-1973','6404':'lei-sociedades-anonimas-6404-1976','13709':'lgpd-2018','12016':'mandado-seguranca-12016-2009','12965':'marco-civil-internet-12965-2014','14133':'nova-lei-licitacoes-14133-2021','9784':'processo-administrativo-federal-9784-1999','8112':'regime-juridico-servidores-8112-1990','8078':'codigo-defesa-consumidor-1990','5172':'codigo-tributario-nacional-1966','10406':'codigo-civil-2002','13105':'codigo-processo-civil-2015'};
+function vadeSlugDe(l){
+  var n=(l.nome||'').toLowerCase();
+  if(n.indexOf('constituição federal')>=0) return 'constituicao-federal-1988';
+  if(n.indexOf('código civil')>=0) return 'codigo-civil-2002';
+  if(n.indexOf('código penal')>=0) return 'codigo-penal-1940';
+  if(n.indexOf('processo penal')>=0 && n.indexOf('código')>=0) return 'codigo-processo-penal-1941';
+  if(n.indexOf('clt')>=0) return 'clt-1943';
+  if(n.indexOf('lindb')>=0) return 'lindb-1942';
+  if(n.indexOf('lc 101')>=0) return 'lei-responsabilidade-fiscal-lc-101-2000';
+  if(n.indexOf('lc 123')>=0) return 'simples-nacional-lc-123-2006';
+  var m=n.match(/(\d{1,2})\.(\d{3})/);
+  if(m && VADE_SLUGS_NUM[m[1]+m[2]]) return VADE_SLUGS_NUM[m[1]+m[2]];
+  return null;
+}
+function vadeColecoes(){
+  if(!Array.isArray(DB.vadeGrifos)) DB.vadeGrifos=[];
+  if(!Array.isArray(DB.vadeNotas)) DB.vadeNotas=[];
+  if(!Array.isArray(DB.vadeHistorico)) DB.vadeHistorico=[];
+  if(!DB.vadeFonte) DB.vadeFonte=16;
+}
+var vadeLeitura={lei:null,slug:null,dados:null,mostrados:0,artigoAlvo:null,busca:''};
+var VADE_CACHE={};
+function vadeAbrirLei(idx, artigo){
+  var l=VADE_LEIS[idx]; if(!l) return;
+  vadeColecoes();
+  vadeLeitura={lei:l,slug:vadeSlugDe(l),dados:null,mostrados:0,artigoAlvo:artigo||null,busca:''};
+  DB.vadeHistorico=DB.vadeHistorico.filter(function(h){return h.lei!==l.nome;});
+  DB.vadeHistorico.unshift({lei:l.nome,slug:vadeLeitura.slug,artigo:artigo||null,data:new Date().toLocaleDateString('pt-BR')});
+  DB.vadeHistorico=DB.vadeHistorico.slice(0,10); salvar();
+  navigate('screen-vade-leitura');
+  renderVadeLeitura();
+}
+function vadeVoltarLista(){ vadePararVoz(); navigate('screen-vademecum'); }
+function vadeFavAtual(){ if(vadeLeitura.lei){ vadeToggleFav(vadeLeitura.lei.nome); renderVadeLeituraTopo(); } }
+function renderVadeLeituraTopo(){
+  var l=vadeLeitura.lei; if(!l) return;
+  var t=document.getElementById('vadeLeituraTitulo'); if(t) t.textContent=l.nome;
+  var s=document.getElementById('vadeLeituraSub'); if(s) s.textContent=l.area+' • '+(vadeLeitura.slug?'leitura artigo por artigo dentro do app':'texto oficial dentro do app');
+  var f=document.getElementById('vadeLeituraFav'); if(f) f.textContent=vadeFavoritos().indexOf(l.nome)>=0?'⭐':'☆';
+}
+function renderVadeLeitura(){
+  renderVadeLeituraTopo();
+  var el=document.getElementById('vadeLeituraCorpo'); if(!el) return;
+  var l=vadeLeitura.lei; if(!l){ el.innerHTML=''; return; }
+  if(!vadeLeitura.slug){
+    el.innerHTML='<div class="card"><div class="muted">📖 Texto oficial completo, para ler aqui dentro do app. Fonte: '+(l.area==='Súmulas'?'tribunal oficial':'Planalto')+' — textos de leis são públicos.</div></div>'+
+      '<div class="card" style="padding:0;overflow:hidden"><iframe src="'+escapeHtml(l.url)+'" style="width:100%;height:70vh;border:0;background:#fff" title="'+escapeHtml(l.nome)+'"></iframe></div>';
+    return;
+  }
+  if(vadeLeitura.dados){ vadeRenderArtigos(true); return; }
+  el.innerHTML='<div class="card"><div class="empty"><span class="ic">⏳</span>Carregando a lei para ler aqui dentro…</div></div>';
+  vadeCarregarLei(vadeLeitura.slug).then(function(dados){
+    if(!vadeLeitura.lei || vadeLeitura.slug!==dados._slug) return;
+    vadeLeitura.dados=dados; vadeLeitura.mostrados=0;
+    vadeRenderArtigos(true);
+    if(vadeLeitura.artigoAlvo) vadeIrArtigo(vadeLeitura.artigoAlvo);
+  }).catch(function(){
+    el.innerHTML='<div class="card"><div class="empty"><span class="ic">📶</span>Não consegui carregar o texto agora. Verifique a internet e tente de novo.<br><br><button class="btn" onclick="renderVadeLeitura()">Tentar de novo</button></div></div>';
+  });
+}
+function vadeCarregarLei(slug){
+  if(VADE_CACHE[slug]) return Promise.resolve(VADE_CACHE[slug]);
+  try{
+    var salvo=localStorage.getItem('vade_lei_'+slug);
+    if(salvo){ var d=JSON.parse(salvo); d._slug=slug; VADE_CACHE[slug]=d; return Promise.resolve(d); }
+  }catch(e){}
+  return fetch('https://raw.githubusercontent.com/JurisForce/jurisforce-vade-mecum/main/normas/'+slug+'.json')
+    .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
+    .then(function(d){
+      d._slug=slug; VADE_CACHE[slug]=d;
+      try{ localStorage.setItem('vade_lei_'+slug, JSON.stringify(d)); }catch(e){ /* lei grande: fica só na memória */ }
+      return d;
+    });
+}
+function vadeFmtTexto(texto, artigo){
+  var html=escapeHtml(String(texto||''));
+  /* reaplica grifos salvos deste artigo */
+  vadeColecoes();
+  DB.vadeGrifos.filter(function(g){return g.slug===vadeLeitura.slug && String(g.artigo)===String(artigo);}).forEach(function(g){
+    var trecho=escapeHtml(g.trecho);
+    if(trecho && html.indexOf(trecho)>=0) html=html.replace(trecho,'<mark class="mk mk-'+g.cor+'">'+trecho+'</mark>');
+  });
+  html=html.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  return html.split(/\n{2,}/).map(function(p){ return '<p style="margin:0 0 8px;line-height:1.65">'+p.replace(/\n/g,'<br>')+'</p>'; }).join('');
+}
+function vadeArtigoHTML(disp, idx){
+  vadeColecoes();
+  var nota=DB.vadeNotas.find(function(n){return n.slug===vadeLeitura.slug && String(n.artigo)===String(disp.artigo);});
+  var fonte=DB.vadeFonte||16;
+  return '<div class="card vade-artigo" id="vade-art-'+idx+'" data-artigo="'+escapeHtml(disp.artigo)+'" style="font-size:'+fonte+'px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:var(--teal)">Art. '+escapeHtml(disp.artigo)+'</b>'+
+    '<span class="pill" onclick="vadeOuvirArtigo('+idx+')">🔊 Ouvir</span></div>'+
+    '<div class="vade-texto" style="margin-top:8px">'+vadeFmtTexto(disp.texto,disp.artigo)+'</div>'+
+    (nota?'<div style="margin-top:8px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px">📝 '+escapeHtml(nota.nota)+'</div>':'')+
+    '<div class="pillrow" style="margin-top:10px">'+
+      '<span class="pill" onclick="vadeGrifar('+idx+',\'amarelo\')">🟨 Grifar</span>'+
+      '<span class="pill" onclick="vadeGrifar('+idx+',\'verde\')">🟩</span>'+
+      '<span class="pill" onclick="vadeGrifar('+idx+',\'rosa\')">🟪</span>'+
+      '<span class="pill" onclick="vadeGrifar('+idx+',\'azul\')">🟦</span>'+
+      '<span class="pill" onclick="vadeAnotar('+idx+')">📝 Anotar</span>'+
+      '<span class="pill" onclick="vadeResumirArtigo('+idx+')">📄 Resumir</span>'+
+      '<span class="pill" onclick="vadeFlashArtigo('+idx+')">🧠 Flashcard</span>'+
+      '<span class="pill" onclick="vadeMapaArtigo('+idx+')">🗺️ Mapa</span>'+
+    '</div><div class="muted" style="margin-top:6px;font-size:11.5px">Selecione um trecho do artigo e toque numa cor para grifar.</div></div>';
+}
+function vadeRenderArtigos(reset){
+  var el=document.getElementById('vadeLeituraCorpo'); if(!el || !vadeLeitura.dados) return;
+  var disps=vadeLeitura.dados.dispositivos||[];
+  if(reset){ vadeLeitura.mostrados=0;
+    el.innerHTML='<div class="card"><b>'+escapeHtml(vadeLeitura.dados.nome||vadeLeitura.lei.nome)+'</b>'+
+      (vadeLeitura.dados.ementa?'<div class="muted" style="margin-top:6px;line-height:1.55">'+escapeHtml(vadeLeitura.dados.ementa)+'</div>':'')+
+      '<div class="muted" style="margin-top:6px">'+disps.length+' artigo(s) • texto oficial, leis são públicas • fonte: Planalto (texto compilado)</div></div><div id="vadeArtigos"></div><div id="vadeMais"></div>';
+  }
+  var cont=document.getElementById('vadeArtigos'); if(!cont) return;
+  var fim=Math.min(disps.length, vadeLeitura.mostrados+40);
+  var html='';
+  for(var i=vadeLeitura.mostrados;i<fim;i++) html+=vadeArtigoHTML(disps[i],i);
+  cont.insertAdjacentHTML('beforeend',html);
+  vadeLeitura.mostrados=fim;
+  var mais=document.getElementById('vadeMais');
+  if(mais) mais.innerHTML=fim<disps.length
+    ? '<button class="btn ghost" onclick="vadeRenderArtigos(false)">⬇️ Carregar mais artigos ('+fim+' de '+disps.length+')</button>'
+    : '<div class="card"><div class="muted" style="text-align:center">✔️ Fim da lei — '+disps.length+' artigo(s).</div></div>';
+}
+function vadeAcharArtigo(num){
+  if(!vadeLeitura.dados) return -1;
+  var alvo=String(num).replace(/[^\d]/g,'');
+  var disps=vadeLeitura.dados.dispositivos||[];
+  for(var i=0;i<disps.length;i++){
+    var norm=String(disps[i].artigo_normalizado||disps[i].artigo||'').replace(/[^\d]/g,'');
+    if(norm===alvo) return i;
+  }
+  return -1;
+}
+function vadeIrArtigo(num){
+  var idx=vadeAcharArtigo(num);
+  if(idx<0){ toast('Artigo '+num+' não encontrado nesta lei'); return; }
+  while(vadeLeitura.mostrados<=idx) vadeRenderArtigos(false);
+  var el=document.getElementById('vade-art-'+idx);
+  if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); el.style.borderColor='var(--teal)'; setTimeout(function(){el.style.borderColor='';},2500); }
+}
+function vadeIrArtigoInput(){
+  var v=(document.getElementById('vadeArtigoInput')||{}).value||'';
+  var m=v.match(/\d+/); if(m) vadeIrArtigo(m[0]); else toast('Digite o número do artigo');
+}
+function vadeBuscarNaLei(){
+  var q=((document.getElementById('vadeBuscaLei')||{}).value||'').trim().toLowerCase();
+  var res=document.getElementById('vadeBuscaResultado'); if(!res) return;
+  if(!q){ res.innerHTML=''; return; }
+  if(!vadeLeitura.dados){ res.innerHTML='<div class="muted">Aguarde a lei carregar para buscar.</div>'; return; }
+  var disps=vadeLeitura.dados.dispositivos||[], achados=[];
+  disps.forEach(function(d,i){ if(String(d.texto||'').toLowerCase().indexOf(q)>=0) achados.push(i); });
+  if(!achados.length){ res.innerHTML='<div class="muted">Nada encontrado para “'+escapeHtml(q)+'” nesta lei.</div>'; return; }
+  res.innerHTML='<div class="muted" style="margin-bottom:6px">'+achados.length+' artigo(s) com “'+escapeHtml(q)+'”:</div><div class="pillrow">'+
+    achados.slice(0,60).map(function(i){ return '<span class="pill" onclick="vadeIrArtigo(\''+escapeHtml(disps[i].artigo)+'\')">Art. '+escapeHtml(disps[i].artigo)+'</span>'; }).join('')+'</div>';
+}
+function vadeFonte(delta){
+  vadeColecoes();
+  DB.vadeFonte=Math.max(13,Math.min(22,(DB.vadeFonte||16)+delta)); salvar();
+  document.querySelectorAll('.vade-artigo').forEach(function(el){ el.style.fontSize=DB.vadeFonte+'px'; });
+  toast('Fonte: '+DB.vadeFonte+'px');
+}
+function vadeTrechoSelecionado(idx){
+  var sel=window.getSelection?String(window.getSelection()||'').trim():'';
+  if(sel.length>=3) return sel;
+  var d=(vadeLeitura.dados.dispositivos||[])[idx];
+  return d?String(d.texto||'').replace(/\*\*/g,'').trim():'';
+}
+function vadeGrifar(idx,cor){
+  var d=(vadeLeitura.dados.dispositivos||[])[idx]; if(!d) return;
+  var sel=window.getSelection?String(window.getSelection()||'').trim():'';
+  if(sel.length<3){ toast('Selecione um trecho do artigo primeiro, depois toque na cor'); return; }
+  vadeColecoes();
+  DB.vadeGrifos.unshift({id:Date.now(),lei:vadeLeitura.lei.nome,slug:vadeLeitura.slug,artigo:d.artigo,trecho:sel,cor:cor,data:new Date().toLocaleDateString('pt-BR')});
+  salvar();
+  var card=document.getElementById('vade-art-'+idx);
+  if(card) card.outerHTML=vadeArtigoHTML(d,idx);
+  toast('Trecho grifado 🖍️');
+}
+function vadeAnotar(idx){
+  var d=(vadeLeitura.dados.dispositivos||[])[idx]; if(!d) return;
+  vadeColecoes();
+  var atual=DB.vadeNotas.find(function(n){return n.slug===vadeLeitura.slug && String(n.artigo)===String(d.artigo);});
+  abrirFormulario('📝 Anotação — Art. '+d.artigo,[{id:'nota',label:'Sua anotação sobre este artigo',type:'textarea',value:atual?atual.nota:'',placeholder:'Ex.: cai muito em prova, lembrar do prazo...'}],function(vals){
+    var nota=String(vals.nota||'').trim();
+    DB.vadeNotas=DB.vadeNotas.filter(function(n){return !(n.slug===vadeLeitura.slug && String(n.artigo)===String(d.artigo));});
+    if(nota) DB.vadeNotas.unshift({id:Date.now(),lei:vadeLeitura.lei.nome,slug:vadeLeitura.slug,artigo:d.artigo,nota:nota,data:new Date().toLocaleDateString('pt-BR')});
+    salvar();
+    var card=document.getElementById('vade-art-'+idx);
+    if(card) card.outerHTML=vadeArtigoHTML(d,idx);
+    toast(nota?'Anotação salva 📝':'Anotação apagada');
+  });
+}
+function vadeResumirArtigo(idx){
+  var d=(vadeLeitura.dados.dispositivos||[])[idx]; if(!d) return;
+  var trecho=vadeTrechoSelecionado(idx);
+  var titulo=vadeLeitura.lei.nome+' — Art. '+d.artigo;
+  var org=gerarResumoMapaLocal(trecho,titulo);
+  DB.resumos.unshift({id:Date.now(),titulo:titulo,texto:org.resumo,data:new Date().toLocaleDateString('pt-BR'),origem:'vademecum',pastaId:null,mapaMental:org.mapaMental});
+  salvar(); toast('Resumo salvo em Resumos 📄');
+}
+function vadeFlashArtigo(idx){
+  var d=(vadeLeitura.dados.dispositivos||[])[idx]; if(!d) return;
+  DB.flashcards.unshift({id:Date.now(),pergunta:'O que diz o Art. '+d.artigo+' — '+vadeLeitura.lei.nome+'?',resposta:String(d.texto||'').replace(/\*\*/g,'').trim(),pastaId:null});
+  salvar(); toast('Flashcard criado 🧠');
+}
+function vadeMapaArtigo(idx){
+  var d=(vadeLeitura.dados.dispositivos||[])[idx]; if(!d) return;
+  var trecho=vadeTrechoSelecionado(idx);
+  var titulo=vadeLeitura.lei.nome+' — Art. '+d.artigo;
+  var org=gerarResumoMapaLocal(trecho,titulo);
+  garantirColecoes();
+  DB.mapasMentais.unshift({id:Date.now(),titulo:titulo,mapa:org.mapaMental,data:new Date().toLocaleDateString('pt-BR'),origem:'vademecum'});
+  salvar(); toast('Mapa mental salvo 🗺️');
+}
+function vadeOuvirArtigo(idx){
+  if(!('speechSynthesis' in window)){ toast('Este aparelho não tem leitura em voz'); return; }
+  var disps=vadeLeitura.dados.dispositivos||[];
+  vadePararVoz();
+  for(var i=idx;i<Math.min(disps.length,idx+20);i++){
+    var u=new SpeechSynthesisUtterance('Artigo '+disps[i].artigo+'. '+String(disps[i].texto||'').replace(/\*\*/g,''));
+    u.lang='pt-BR'; u.rate=0.95;
+    speechSynthesis.speak(u);
+  }
+  toast('🔊 Ouvindo a partir do Art. '+disps[idx].artigo+' — toque em Parar para interromper');
+}
+function vadePararVoz(){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} }
+function vadeAbrirPorNome(nome, artigo){
+  for(var i=0;i<VADE_LEIS.length;i++) if(VADE_LEIS[i].nome===nome){ vadeAbrirLei(i,artigo); return; }
+  toast('Lei não encontrada na lista');
+}
+function renderVadeExtras(){
+  vadeColecoes();
+  var hist=document.getElementById('vadeHistorico');
+  if(hist){
+    hist.innerHTML=DB.vadeHistorico.length?'<div class="card"><h4>▶️ Continuar lendo</h4>'+DB.vadeHistorico.slice(0,5).map(function(h){
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vadeAbrirPorNome(\''+h.lei.replace(/'/g,"\\'")+'\''+(h.artigo?',\''+h.artigo+'\'':'')+')"><span>'+escapeHtml(h.lei)+(h.artigo?' — Art. '+escapeHtml(h.artigo):'')+'</span><span class="muted">'+escapeHtml(h.data||'')+'</span></div>';
+    }).join('')+'</div>':'';
+  }
+  var marc=document.getElementById('vadeMarcacoes');
+  if(marc){
+    var itens=[];
+    DB.vadeGrifos.slice(0,10).forEach(function(g){ itens.push({lei:g.lei,artigo:g.artigo,rotulo:'🖍️ Art. '+g.artigo+' — “'+String(g.trecho).slice(0,80)+'”'}); });
+    DB.vadeNotas.slice(0,10).forEach(function(n){ itens.push({lei:n.lei,artigo:n.artigo,rotulo:'📝 Art. '+n.artigo+' — '+String(n.nota).slice(0,80)}); });
+    marc.innerHTML=itens.length?'<div class="card"><h4>🖍️ Minhas marcações</h4>'+itens.map(function(it){
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vadeAbrirPorNome(\''+it.lei.replace(/'/g,"\\'")+'\',\''+it.artigo+'\')"><b>'+escapeHtml(it.lei)+'</b><div class="muted">'+escapeHtml(it.rotulo)+'</div></div>';
+    }).join('')+'</div>':'';
+  }
+}
+
 </script>
 </body>
 </html>
