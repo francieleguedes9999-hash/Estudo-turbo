@@ -207,7 +207,8 @@ textarea.field{min-height:88px;resize:vertical}
 .undo-bar button{background:linear-gradient(120deg,var(--coral),#FF9257);color:#1A0E07;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12.5px;cursor:pointer}
 
 #shell::before{content:'';position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:480px;transform:translateX(-50%);background-image:var(--deco-img,none);background-size:190px 190px;opacity:.09;pointer-events:none;z-index:0}
-#shell .screen,#shell .nav{position:relative;z-index:1}
+#shell .screen{position:relative;z-index:1}
+#shell .nav{position:fixed;bottom:0;left:0;right:0;z-index:60;padding-bottom:env(safe-area-inset-bottom,0px)}
 .tema-mascote{position:absolute;top:8px;left:12px;font-size:34px;z-index:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
 .tema-frase{font-size:12.5px;color:var(--ink-dim);margin-top:8px;line-height:1.4;max-width:170px}
 .hero-mascote{position:absolute;right:16px;top:14px;font-size:54px;opacity:.9;z-index:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
@@ -215,6 +216,10 @@ textarea.field{min-height:88px;resize:vertical}
 .ad-slot{margin:14px 20px 0;min-height:60px;border:1px dashed var(--line);border-radius:14px;align-items:center;justify-content:center;font-size:12px;color:var(--ink-faint)}
 #lembreteToggle.on{background:var(--teal-dim);color:var(--teal);border-color:var(--teal)}
 
+.app-header{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:10px;padding:12px 20px 10px;background:rgba(14,15,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.app-header .appmark-sm{width:36px;height:36px;border-radius:11px;background:linear-gradient(140deg,var(--coral),#FF9B6A);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 6px 16px rgba(255,122,69,.35);flex:0 0 auto}
+.app-header .app-name{font-family:'Sora',system-ui,sans-serif;font-weight:800;font-size:17px;letter-spacing:-.3px;line-height:1.1}
+.app-header .app-tag{font-size:11px;color:var(--ink-dim);font-weight:600}
 .ia-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;background:linear-gradient(120deg,var(--teal),var(--coral));color:#0B0B0C;padding:3px 8px;border-radius:20px;margin-left:6px;vertical-align:middle}
 .ia-note{font-size:12px;color:var(--ink-faint);margin:6px 22px 0}
 </style>
@@ -261,6 +266,10 @@ textarea.field{min-height:88px;resize:vertical}
 </div>
 
 <div id="shell" style="display:none">
+  <header class="app-header">
+    <div class="appmark-sm" aria-hidden="true">⚡</div>
+    <div><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div>
+  </header>
 
   <div class="screen active" id="screen-home">
     <div class="topbar" style="justify-content:space-between">
@@ -290,7 +299,7 @@ textarea.field{min-height:88px;resize:vertical}
   </div>
 
   <div class="screen" id="screen-gerar">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="gerar_titulo">Gerar cronograma</h2><div class="sub" data-i18n="gerar_sub">O sistema organiza o conteúdo do edital e distribui os estudos automaticamente</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="gerar_titulo">Gerar cronograma</h2><div class="sub" data-i18n="gerar_sub">O sistema organiza o conteúdo do edital e distribui os estudos automaticamente</div></div></div>
     <div class="card">
       <h4 data-i18n="gerar_dias_h">📅 Quantos dias de estudo?</h4>
       <div class="row" style="align-items:center;margin-top:8px">
@@ -343,7 +352,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-crono">
-    <div class="topbar"><button type="button" class="iconbtn" onclick="voltarCronograma(event)">←</button><div><h2 data-i18n="crono_titulo">Meu cronograma</h2><div class="sub" id="cronoSub">—</div></div></div>
+    <div class="topbar"><button type="button" class="iconbtn" title="Voltar" aria-label="Voltar" onclick="voltarCronograma(event)">←</button><div><h2 data-i18n="crono_titulo">Meu cronograma</h2><div class="sub" id="cronoSub">—</div></div></div>
     <div class="card">
       <div class="row" style="align-items:center">
         <h4 style="flex:2" data-i18n="crono_planos_h">📚 Meus planos</h4>
@@ -355,7 +364,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-quest">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Gere questões com IA e acompanhe seu desempenho</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Gere questões com IA e acompanhe seu desempenho</div></div></div>
     <div class="subtabs">
       <span class="subtab on" id="qtab-registro" onclick="setQuestSubTab('registro')" data-i18n="quest_tab_desempenho">📊 Meu desempenho</span>
       <span class="subtab" id="qtab-gerador" onclick="setQuestSubTab('gerador')" data-i18n="quest_tab_gerador">🤖 Gerar questões</span>
@@ -481,7 +490,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-redacao">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="tool_redacao_l">Corretor de Redação</h2><div class="sub">Nota estimada, erros e sugestões</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_redacao_l">Corretor de Redação</h2><div class="sub">Nota estimada, erros e sugestões</div></div></div>
     <div class="card">
       <h4>🎯 Para qual prova?</h4>
       <div class="field-label">Tipo de prova</div>
@@ -517,7 +526,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-caso">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="tool_caso_l">Estudo de Caso</h2><div class="sub">Treine questões discursivas e casos práticos</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_caso_l">Estudo de Caso</h2><div class="sub">Treine questões discursivas e casos práticos</div></div></div>
     <div class="card">
       <h4>🎯 Contexto</h4>
       <div class="field-label">Tipo de prova</div>
@@ -561,12 +570,12 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-premium">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2>Premium</h2><div class="sub">Sem anúncios e recursos exclusivos</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>Premium</h2><div class="sub">Sem anúncios e recursos exclusivos</div></div></div>
     <div id="premiumConteudo"></div>
   </div>
 
   <div class="screen" id="screen-ranking">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2>🏆 Competição Estudo Turbo</h2><div class="sub">Estude, ganhe pontos e suba no pódio!</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>🏆 Competição Estudo Turbo</h2><div class="sub">Estude, ganhe pontos e suba no pódio!</div></div></div>
     <div class="card">
       <h4>👤 Seu perfil na competição</h4>
       <div class="muted">Somente seu nome de exibição e sua pontuação aparecem para os outros participantes. E-mail e dados pessoais ficam privados.</div>
@@ -591,7 +600,7 @@ Informática</textarea>
     </div>
   </div>
   <div class="screen" id="screen-flash">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="flash_titulo">Flashcards</h2><div class="sub" data-i18n="flash_sub">Pergunta na frente, resposta no verso</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="flash_titulo">Flashcards</h2><div class="sub" data-i18n="flash_sub">Pergunta na frente, resposta no verso</div></div></div>
     <div id="pastasBarFlash"></div>
     <div class="card">
       <div class="field-label" style="margin-top:0;color:var(--gold)" data-i18n="flash_pergunta_label">❓ Pergunta (frente)</div>
@@ -606,7 +615,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-resumos">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="resumos_titulo">Resumos</h2><div class="sub" data-i18n="resumos_sub">Seus resumos ficam salvos aqui</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="resumos_titulo">Resumos</h2><div class="sub" data-i18n="resumos_sub">Seus resumos ficam salvos aqui</div></div></div>
     <div id="pastasBarResumos"></div>
     <div class="card">
       <div class="muted" style="margin-bottom:10px">✍️ Escreva ou cole seu próprio resumo. Ele será salvo na sua conta e poderá ser organizado em pastas. Nenhuma IA é necessária.</div>
@@ -620,12 +629,12 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-revisao">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="revisao_titulo">Revisão inteligente</h2><div class="sub" data-i18n="revisao_sub">Repetição espaçada — 1, 7 e 21 dias</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="revisao_titulo">Revisão inteligente</h2><div class="sub" data-i18n="revisao_sub">Repetição espaçada — 1, 7 e 21 dias</div></div></div>
     <div id="revisaoConteudo"></div>
   </div>
 
   <div class="screen" id="screen-erros">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="erros_titulo">Caderno de erros</h2><div class="sub" data-i18n="erros_sub">Anote e revise o que você errou</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="erros_titulo">Caderno de erros</h2><div class="sub" data-i18n="erros_sub">Anote e revise o que você errou</div></div></div>
     <div id="pastasBarErros"></div>
     <div class="card">
       <input class="field" id="eMateria" placeholder="Matéria ex: Direito Constitucional" data-i18n-ph="ph_ematerial">
@@ -640,7 +649,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-tradutor">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="trad_titulo">Tradutor</h2><div class="sub">Português · English · Español</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="trad_titulo">Tradutor</h2><div class="sub">Português · English · Español</div></div></div>
     <div class="card" style="border-color:#2A3A46;background:linear-gradient(120deg,#132430,#1B1C24)">
       <h4 data-i18n="app_idioma_h">🌍 Idioma do aplicativo</h4>
       <div class="muted" data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</div>
@@ -677,7 +686,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-seq">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="seq_titulo">Sequência de estudos</h2><div class="sub" data-i18n="seq_sub">👏 quando estuda, ❌ quando não estuda</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="seq_titulo">Sequência de estudos</h2><div class="sub" data-i18n="seq_sub">👏 quando estuda, ❌ quando não estuda</div></div></div>
     <div class="card" style="text-align:center">
       <div style="font-size:56px;font-weight:900;font-family:'Sora',sans-serif;background:linear-gradient(90deg,var(--gold),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="seqNumero">0</div>
       <div class="muted" data-i18n="seq_dias_seguidos">dias seguidos estudando</div>
@@ -704,7 +713,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-pomo">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="pomo_titulo">Pomodoro</h2><div class="sub" data-i18n="pomo_sub">Foco cronometrado</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="pomo_titulo">Pomodoro</h2><div class="sub" data-i18n="pomo_sub">Foco cronometrado</div></div></div>
     <div class="card" style="text-align:center">
       <div style="font-size:60px;font-weight:900;font-family:'Sora',sans-serif" id="pomoTime">25:00</div>
       <div class="pillrow" style="justify-content:center">
@@ -722,7 +731,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-temas">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="temas_titulo">Temas do app</h2><div class="sub" data-i18n="temas_sub">Personalize as cores do Estudo Turbo</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="temas_titulo">Temas do app</h2><div class="sub" data-i18n="temas_sub">Personalize as cores do Estudo Turbo</div></div></div>
     <div class="tema-grid" id="temaGrid"></div>
     <div class="card" style="margin-top:16px">
       <div class="muted" data-i18n="temas_nota">O tema é só visual — muda as cores do app, sem afetar seus dados salvos.</div>
@@ -730,7 +739,7 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-perfil">
-    <div class="topbar"><button class="iconbtn" onclick="goHome()">←</button><div><h2 data-i18n="perfil_titulo">Perfil</h2></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="perfil_titulo">Perfil</h2></div></div>
     <div class="card" style="text-align:center">
       <div class="avatar" style="margin:0 auto;width:60px;height:60px;font-size:22px;border-radius:18px" id="perfilAvatar">?</div>
       <h3 style="margin-top:12px" id="perfilNome">—</h3>
@@ -762,7 +771,7 @@ Informática</textarea>
 
 <div id="legalScreen" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:400;overflow:auto">
   <div style="max-width:480px;margin:0 auto;padding-bottom:40px">
-    <div class="topbar"><button class="iconbtn" onclick="fecharLegal()">←</button><h2 id="legalTitulo">Termos de Uso</h2></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar" onclick="fecharLegal()">←</button><h2 id="legalTitulo">Termos de Uso</h2></div>
     <div class="card legal-text" id="legalConteudo"></div>
   </div>
 </div>
