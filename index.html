@@ -712,7 +712,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div style="text-align:center;font-weight:800" class="muted">— OU —</div>
         <div style="border:2px solid var(--teal);border-radius:16px;padding:12px">
           <h4 style="margin:0">🤖 Opção 2 — Pesquisar na IA</h4>
-          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA pesquisa o conteúdo programático desse cargo no edital mais recente — <b>se o edital novo ainda não saiu, ela usa o edital anterior</b> — já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. <b>É conteúdo pesquisado pela IA — confira tudo antes de gerar</b> e ajuste o que precisar.</div>
+          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA monta o conteúdo programático desse cargo a partir do edital mais recente que ela conhece — <b>se o edital novo ainda não saiu, ela usa o edital anterior</b> — já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. Ela não lê o edital ao vivo na internet, então <b>confira tudo antes de gerar</b> e ajuste o que precisar.</div>
           <label class="field-label" for="concursoPesquisaIA">Concurso / órgão</label>
           <input class="field" id="concursoPesquisaIA" placeholder="Ex.: INSS, Banco do Brasil, Prefeitura de Fortaleza" autocomplete="off">
           <button type="button" class="btn" id="btnPesquisarConteudoIA" style="margin-top:10px" onclick="pesquisarConteudoProgramaticoIA()">🤖 Pesquisar conteúdo programático com IA</button>
@@ -3521,9 +3521,15 @@ function interpretarPesquisaConteudoIA(r){
   }
   if(!r||typeof r!=='object') return {texto:'',niveis:niveis};
   coletarNiveis(r);
-  var fonte=r.resultado||r.dados||r;
+  if(Array.isArray(r.choices)&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content)
+    return interpretarPesquisaConteudoIA(r.choices[0].message.content);
+  var fonte=r.resultado||r.dados||r.data||r.result||r;
+  if(fonte&&typeof fonte==='object'&&fonte.conteudoProgramatico&&typeof fonte.conteudoProgramatico==='object')
+    fonte=Object.assign({},fonte,fonte.conteudoProgramatico);
   if(fonte!==r) coletarNiveis(fonte);
-  var texto=String(fonte.conteudoProgramatico||fonte.conteudo||fonte.texto||fonte.edital||fonte.resposta||fonte.resumo||fonte.output||fonte.mensagem||fonte.content||'').trim();
+  var textoBruto=[fonte.conteudoProgramatico,fonte.conteudo,fonte.texto,fonte.edital,fonte.resposta,fonte.resumo,fonte.output,fonte.mensagem,fonte.content]
+    .find(function(x){return typeof x==='string'&&x.trim();});
+  var texto=String(textoBruto||'').trim();
   if(texto.charAt(0)==='{'){ try{ var dentro=interpretarPesquisaConteudoIA(JSON.parse(texto)); if(dentro.texto) return dentro; }catch(_){} }
   if(!texto && Array.isArray(fonte.materias)) texto=serializarMaterias(fonte.materias);
   if(!texto && Array.isArray(fonte.estrutura)) texto=serializarMaterias(fonte.estrutura);
@@ -3532,6 +3538,72 @@ function interpretarPesquisaConteudoIA(r){
            'CONHECIMENTOS ESPECÍFICOS',serializarMaterias(fonte.especificos||[])].filter(Boolean).join('\n');
   }
   return {texto:texto.trim(),niveis:niveis,anoEdital:fonte.anoEdital||fonte.ano||'',editalAnterior:!!(fonte.editalAnterior||fonte.anterior),fonte:fonte.fonte||fonte.referencia||''};
+}
+
+/* A IA costuma devolver markdown/prosa ("**Língua Portuguesa**: ...",
+   introdução, conclusão), nao o formato de edital que o parser espera.
+   Normaliza para o formato materia -> topicos antes de conferir. */
+function normalizarTextoConteudoIA(texto){
+  var t=String(texto||'').replace(/\r/g,'').replace(/```[a-z]*\n?/gi,'\n');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/`([^`]+)`/g,'$1');
+  var linhas=t.split('\n').map(function(l){
+    return l.replace(/^\s*#{1,6}\s*/,'').replace(/^\s*>\s*/,'').replace(/\s+/g,' ').trim();
+  }).filter(Boolean);
+  var out=[];
+  linhas.forEach(function(l){
+    var grupoInline=l.match(/^(conhecimentos\s+(?:básicos|basicos|gerais|específicos|especificos))\s*[-–—:]\s*(.+)$/i);
+    if(grupoInline){ out.push(grupoInline[1].toUpperCase()); l=grupoInline[2].trim(); if(!l) return; }
+    var rotulo=l.match(/^(?:matéria|materia|disciplina)\s*:\s*(.+)$/i);
+    if(rotulo) l=rotulo[1].trim();
+    /* Titulo de materia numerado sozinho ("1. Língua Portuguesa")
+       vira titulo em caixa alta; senao o parser le como topico. */
+    /* Topico numerado com dois-pontos ("1 Seguridade social: conceito")
+       nao e materia nova: vira virgula para o parser nao trocar. */
+    if(/^\d/.test(l)) l=l.replace(/:\s+/g,', ');
+    var tituloNum=l.match(/^\d{1,2}[.)]\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s\-/]{2,60})$/);
+    if(tituloNum && tituloNum[1].trim().split(/\s+/).length<=7 && !/[.;,]$/.test(l))
+      l=tituloNum[1].trim().toUpperCase()+':';
+    out.push(l);
+  });
+  /* Corta introducao em prosa antes do primeiro grupo/materia. */
+  var inicio=out.findIndex(function(l){
+    var n=normalizarCabecalhoEdital(l);
+    return /^conhecimentos (basicos|gerais|especificos)\b/.test(n)
+      || /^(lingua portuguesa|portugues|etica|informatica|nocoes de informatica|raciocinio logico|matematica|direito|legislacao|administracao|contabilidade|estatistica|atualidades|lingua inglesa|lingua espanhola|arquivologia|redacao|conhecimentos bancarios)\b/.test(n);
+  });
+  if(inicio>0 && inicio<=15) out=out.slice(inicio);
+  return out.join('\n').trim();
+}
+/* So aceita a resposta da IA se ela virar materias/topicos de verdade
+   no mesmo parser do edital colado. Texto longo sozinho nao basta:
+   foi assim que texto generico passava e quebrava na conferencia. */
+function validarConteudoIA(texto,cargo){
+  var norm=normalizarTextoConteudoIA(texto);
+  if(norm.length<200) return {ok:false,texto:norm,motivo:'texto curto demais'};
+  var recorte=extrairConteudoProgramatico(norm,cargo);
+  if(!recorte.trim()) return {ok:false,texto:norm,motivo:'nao achei basicos/especificos desse cargo no texto da IA'};
+  var parsed=parseEdital(recorte,cargo);
+  var v=estruturaEditalValida(parsed);
+  var ok=v.ok && (parsed.ordem.length>=2 || v.totalTopicos>=10);
+  return {ok:ok,texto:norm,recorte:recorte,parsed:parsed,totalTopicos:v.totalTopicos,motivo:v.motivo};
+}
+/* "Auditor fiscal da receita federal" digitado no campo do concurso,
+   com cargo antigo salvo no outro campo, fazia a IA pesquisar um cargo
+   e o parser conferir outro. Reconcilia antes de pesquisar. */
+function reconciliarCargoConcursoIA(cargo,concurso){
+  cargo=String(cargo||'').trim(); concurso=String(concurso||'').trim();
+  var ajustado=false;
+  var cargoComOrgao=cargo.match(/^(.+?)\s+[—–-]\s+([A-Za-zÀ-ÿ0-9 .]{2,40})$/);
+  if(cargoComOrgao && !concurso){ cargo=cargoComOrgao[1].trim(); concurso=cargoComOrgao[2].trim(); ajustado=true; }
+  var m=concurso.match(/^((?:auditor|analista|tecnico|técnico|assistente|agente|auxiliar|procurador|delegado|perito|professor|enfermeiro|fiscal|guarda|policial|escrivao|escrivão|investigador|contador|engenheiro|medico|médico|arquiteto|inspetor)\b[^,]*?)\s+(?:da|do|de|das|dos)\s+(.+)$/i);
+  if(m && m[1].trim().split(/\s+/).length>=2
+     && /(receita|inss|banco|prefeitura|tribunal|policia|polícia|universidade|ministerio|ministério|secretaria|camara|câmara|assembleia|defensoria|procuradoria|caixa|correios|ibge|anvisa|fazenda|justica|justiça|federal|estadual|municipal)/i.test(m[2])){
+    var novoCargo=m[1].trim(), novoConcurso=m[2].trim();
+    if(normalizarCabecalhoEdital(cargo)!==normalizarCabecalhoEdital(novoCargo)){
+      cargo=novoCargo; concurso=novoConcurso; ajustado=true;
+    }
+  }
+  return {cargo:cargo,concurso:concurso,ajustado:ajustado};
 }
 async function pesquisarConteudoProgramaticoIA(){
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
@@ -3544,6 +3616,12 @@ async function pesquisarConteudoProgramaticoIA(){
       concurso=partes[0]; document.getElementById('concursoPesquisaIA').value=concurso;
     }
   }
+  var reconciliado=reconciliarCargoConcursoIA(cargo,concurso);
+  cargo=reconciliado.cargo; concurso=reconciliado.concurso;
+  if(reconciliado.ajustado){
+    document.getElementById('cargoPretendido').value=cargo;
+    document.getElementById('concursoPesquisaIA').value=concurso;
+  }
   var out=document.getElementById('pesquisaConteudoIAResultado');
   if(!cargo){ toast('Informe o cargo pretendido para a IA pesquisar o conteúdo dele.'); document.getElementById('cargoPretendido').focus(); return; }
   if(!concurso){ toast('Informe o concurso/órgão para a IA pesquisar o conteúdo certo.'); document.getElementById('concursoPesquisaIA').focus(); return; }
@@ -3552,14 +3630,18 @@ async function pesquisarConteudoProgramaticoIA(){
   if(out) out.innerHTML='<div class="muted">Pesquisando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
   try{
     await garantirIA();
-    var instrucaoPesquisa='Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado, no campo "conteudoProgramatico": primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Cada matéria em CAIXA ALTA seguida de dois-pontos e os tópicos numerados (1, 2, 3...), um assunto por item. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.';
+    var formatoObrigatorio='\nFORMATO OBRIGATÓRIO da resposta, sem introdução, sem conclusão e sem markdown (nada de ** ou #):\nCONHECIMENTOS BÁSICOS\nLÍNGUA PORTUGUESA: 1 Compreensão e interpretação de textos; 2 Ortografia oficial; 3 Emprego do sinal indicativo de crase.\nÉTICA NO SERVIÇO PÚBLICO: 1 Ética e moral; 2 Princípios e valores.\nCONHECIMENTOS ESPECÍFICOS\nNOME DA MATÉRIA ESPECÍFICA EM CAIXA ALTA: 1 Primeiro assunto; 2 Segundo assunto; 3 Terceiro assunto.\nOu seja: grupo em linha própria, cada matéria em CAIXA ALTA seguida de dois-pontos, tópicos numerados e separados por ponto e vírgula, todas as matérias dos básicos e dos específicos desse cargo, com os assuntos nomeados um a um (nada de resumir em frase corrida nem de listar só os nomes das matérias).';
+    var instrucaoPesquisa='Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado, no campo "conteudoProgramatico": primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'+formatoObrigatorio;
     var temaPesquisa='Conteúdo programático do concurso '+concurso+' — cargo '+cargo;
-    var payload={acao:'pesquisar_conteudo_programatico',concurso:concurso,orgao:concurso,cargo:cargo,
-      tema:temaPesquisa,assunto:temaPesquisa,pergunta:temaPesquisa,query:temaPesquisa,busca:temaPesquisa,
-      termoBusca:concurso+' '+cargo+' conteúdo programático edital',
-      retornarNiveis:true,formato:'texto',
-      prompt:instrucaoPesquisa,mensagem:instrucaoPesquisa,contexto:instrucaoPesquisa,
-      instrucao:instrucaoPesquisa};
+    function montarPayload(instrucao){
+      return {acao:'pesquisar_conteudo_programatico',concurso:concurso,orgao:concurso,cargo:cargo,
+        tema:temaPesquisa,assunto:temaPesquisa,pergunta:temaPesquisa,query:temaPesquisa,busca:temaPesquisa,
+        termoBusca:concurso+' '+cargo+' conteúdo programático edital',
+        retornarNiveis:true,formato:'conteudo_programatico_estruturado',
+        prompt:instrucao,mensagem:instrucao,contexto:instrucao,instrucao:instrucao};
+    }
+    var payload=montarPayload(instrucaoPesquisa);
+    var instrucaoEstrita='A resposta anterior não veio separada em matérias e tópicos. Responda de novo, SOMENTE com o conteúdo programático do cargo '+cargo+' do concurso '+concurso+' (edital mais recente; se o novo ainda não saiu, o anterior), sem nenhuma frase fora do formato.'+formatoObrigatorio;
     /* NUNCA cair em ia-extrair-edital aqui: aquela função extrai texto de
        PDF/edital enviado e, sem arquivo, devolve erro de PDF — foi o erro
        errado que apareceu para quem só pesquisou concurso+cargo.
@@ -3567,22 +3649,35 @@ async function pesquisarConteudoProgramaticoIA(){
        e depois funções genéricas de IA com a mesma instrução. */
     var tentativas=[
       {fn:'ia-pesquisar-conteudo',body:payload},
-      {fn:'ia-pesquisar-conteudo',body:payload},
-      {fn:'ia-gerar-resumo',body:Object.assign({texto:instrucaoPesquisa},payload)},
-      {fn:'ia-gerar-questoes',body:Object.assign({materia:temaPesquisa,assunto:'Conteúdo programático',quantidade:1,tipoQuestao:'multipla',nivel:'medio',idioma:'pt'},payload)}
+      {fn:'ia-pesquisar-conteudo',body:montarPayload(instrucaoEstrita)},
+      {fn:'ia-gerar-resumo',body:Object.assign({texto:instrucaoEstrita},montarPayload(instrucaoEstrita))},
+      {fn:'ia-gerar-resumo',body:Object.assign({texto:instrucaoPesquisa},payload)}
     ];
-    var r=null,erro=null,achado=null;
+    var r=null,erro=null,achado=null,melhorTexto='';
     for(var ti=0;ti<tentativas.length && !achado;ti++){
       try{
-        if(out && ti>0) out.innerHTML='<div class="muted">A IA demorou/falhou na tentativa '+(ti)+'. Tentando de novo ('+(ti+1)+' de '+tentativas.length+')...</div>';
+        if(out && ti>0) out.innerHTML='<div class="muted">A IA não trouxe o conteúdo separado em matérias e tópicos. Tentando de novo ('+(ti+1)+' de '+tentativas.length+')...</div>';
         r=await IA.chamar(tentativas[ti].fn,tentativas[ti].body,{timeoutMs:75000});
         if(r && r.erro) throw new Error(r.erro);
         var candidato=interpretarPesquisaConteudoIA(r);
-        if(candidato.texto && candidato.texto.length>=200) achado=candidato;
-        else erro=new Error('A IA respondeu sem o conteúdo programático completo.');
+        var validacao=validarConteudoIA(candidato.texto,cargo);
+        if(validacao.texto.length>melhorTexto.length) melhorTexto=validacao.texto;
+        if(validacao.ok){ candidato.texto=validacao.texto; achado=candidato; }
+        else erro=new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele ('+validacao.motivo+'). Ele ficou na Opção 1 para você conferir e ajustar, ou cole o conteúdo programático do edital.');
       }catch(e){ erro=e; console.error('Pesquisa IA tentativa '+(ti+1),e); }
     }
-    if(!achado) throw erro||new Error('sem resposta');
+    if(!achado){
+      /* Nao mostrar o aviso de "regras da prova" do edital colado para
+         texto da IA: a mensagem tem que ser honesta sobre a pesquisa. */
+      if(melhorTexto){
+        window._editalTextoIntegral=null; window._editalPreview=null;
+        document.getElementById('editalInput').value=melhorTexto;
+        salvarRascunhoEdital({partes:1});
+        var previewFalha=document.getElementById('estruturaEditalPreview');
+        if(previewFalha) previewFalha.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ A IA não trouxe o conteúdo separado</h4><div class="muted" style="margin-top:6px;line-height:1.55">O texto que a IA trouxe ficou na <b>Opção 1</b>, mas não consegui separar matérias e tópicos dele com segurança, então não gerei nada a partir dele. Confira e ajuste o texto, tente pesquisar de novo ou cole o conteúdo programático do edital.</div></div>';
+      }
+      throw erro||new Error('sem resposta');
+    }
     window._editalTextoIntegral=null; window._editalPreview=null;
     document.getElementById('editalInput').value=achado.texto;
     salvarRascunhoEdital({partes:1});
