@@ -1370,45 +1370,42 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
   </div>
 
   <div class="screen" id="screen-perfil">
-    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="perfil_titulo">Perfil</h2></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="perfil_titulo">Perfil</h2><div class="sub">Sua conta e o app, sem poluição</div></div></div>
     <div class="card" style="text-align:center">
       <div class="avatar" style="margin:0 auto;width:60px;height:60px;font-size:22px;border-radius:18px" id="perfilAvatar">?</div>
       <h3 style="margin-top:12px" id="perfilNome">—</h3>
       <div class="muted" id="perfilEmail">—</div>
     </div>
-    <div class="perfil-grupo">CONTA</div>
-    <div class="card">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">👤</span><span class="q-acc-txt"><b>Conta</b><span>Novo cronograma e Premium</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="navigate('screen-gerar')" data-i18n="perfil_novo_crono">➕ Novo cronograma</button>
       <button class="btn ghost" onclick="navigate('screen-premium')">👑 Premium — sem anúncios</button>
-      <button class="btn ghost" onclick="confirmarAcao(T('modal_sair_titulo'),T('modal_sair_msg'),sair)" data-i18n="perfil_sair">🚪 Sair da conta</button>
-    </div>
-    <div class="perfil-grupo">APP</div>
-    <div class="card">
+    </div></div>
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📱</span><span class="q-acc-txt"><b>App</b><span>Temas, primeiro uso e instalar</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-    </div>
-    <div class="card idioma-card">
-      <h4 data-i18n="app_idioma_h">🌍 Idioma do aplicativo</h4>
-      <div class="muted" data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</div>
-      <div class="pillrow" id="appLangRow" style="margin-top:10px">
+    </div></div>
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">🌍 Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+      <div class="pillrow" id="appLangRow">
         <span class="pill on" id="appLang-pt" onclick="setIdiomaApp('pt')">🇧🇷 Português</span>
         <span class="pill" id="appLang-en" onclick="setIdiomaApp('en')">🇺🇸 English</span>
         <span class="pill" id="appLang-es" onclick="setIdiomaApp('es')">🇪🇸 Español</span>
       </div>
-    </div>
-    <div id="idiomaAnuncio"></div>
+      <div id="idiomaAnuncio"></div>
+    </div></div>
     <div id="l3PerfilExtra"></div>
-    <div class="perfil-grupo">LEGAL</div>
-    <div class="card">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📄</span><span class="q-acc-txt"><b>Legal</b><span>Privacidade e termos de uso</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="abrirLegal('privacidade')" data-i18n="perfil_privacidade">📄 Política de Privacidade</button>
       <button class="btn ghost" onclick="abrirLegal('termos')" data-i18n="perfil_termos">📃 Termos de Uso</button>
+    </div></div>
+    <div style="padding:4px 20px 0">
+      <button class="btn ghost" onclick="confirmarAcao(T('modal_sair_titulo'),T('modal_sair_msg'),sair)" data-i18n="perfil_sair">🚪 Sair da conta</button>
     </div>
-    <div class="perfil-grupo">⚠️ PERIGOSO</div>
-    <div class="card card-perigo">
-      <button class="btn danger" onclick="confirmarAcao(T('modal_apagar_titulo'),T('modal_apagar_msg'),apagarTudo,true)" data-i18n="perfil_apagar">🗑️ Apagar todos os dados</button>
-      <button class="btn ghost" style="color:#ff6b6b" onclick="window.open('delete.html','_blank')">🗑️ Excluir minha conta e meus dados</button>
-    </div>
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil" style="margin-top:28px;opacity:.92"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">⚠️</span><span class="q-acc-txt"><b>Excluir dados ou conta</b><span>Só se tiver certeza — pede confirmação</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+      <div class="muted" style="line-height:1.55">Isso apaga seus dados de estudo. Não dá para desfazer. Se só quer sair, use o botão <b>Sair da conta</b> acima.</div>
+      <button class="btn sm ghost" style="margin-top:10px;font-size:12.5px;color:#ff6b6b" onclick="confirmarAcao(T('modal_apagar_titulo'),T('modal_apagar_msg'),apagarTudo,true)" data-i18n="perfil_apagar">🗑️ Apagar todos os dados</button>
+      <button class="btn sm ghost" style="margin-top:8px;font-size:12.5px;color:#ff6b6b" onclick="confirmarAcao('Excluir minha conta','Você vai para a página de exclusão da conta e dos dados. Isso é permanente e não dá para desfazer. Continuar?',function(){window.open('delete.html','_blank');},true)">🗑️ Excluir minha conta e meus dados</button>
+    </div></div>
   </div>
 
 
@@ -10153,7 +10150,8 @@ function l3RenderPerfilExtra(){
   var el=document.getElementById('l3PerfilExtra'); if(!el) return;
   var fonte=l3FonteAtual(), tam=l3TamanhoDB(), pct=Math.min(100,Math.round(tam/(5*1048576)*100));
   var opcoes=[[1,'Normal'],[1.12,'Grande'],[1.25,'Maior'],[1.4,'Bem grande']];
-  el.innerHTML='<div class="perfil-grupo">♿ ACESSIBILIDADE</div><div class="card">'
+  var _perfilAberto=!!el.querySelector('.lx-acc.aberta');
+  el.innerHTML='<div class="card q-acc lx-acc'+(_perfilAberto?' aberta':'')+'" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="'+(_perfilAberto?'true':'false')+'" onclick="lxAlternar(this)"><span class="q-acc-ico">♿</span><span class="q-acc-txt"><b>Acessibilidade</b><span>Tamanho da fonte e armazenamento</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">'
     +'<h4>🔤 Tamanho da fonte do app</h4><div class="muted" style="margin-top:4px">Aumenta textos e botões em todas as telas. Fica salvo neste aparelho e na sua conta.</div>'
     +'<div class="pillrow" style="margin-top:10px">'+opcoes.map(function(o){
       return '<span class="pill'+(fonte===o[0]?' on':'')+'" onclick="l3AplicarFonte('+o[0]+',true)">'+o[1]+'</span>';
@@ -10163,7 +10161,7 @@ function l3RenderPerfilExtra(){
     +(pct>=80?' ⚠️ <b>Perto do limite:</b> fotos e arquivos grandes ficam guardados separados (IndexedDB) para não estourar; se encher, o app avisa e salva sem as fotos grandes neste aparelho, sem apagar seu histórico.'
       :' PDFs da biblioteca e fotos grandes ficam guardados separados (IndexedDB), fora desse limite.')
     +'</div><div style="height:9px;border-radius:99px;background:var(--surface3);margin-top:7px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(pct>=80?'var(--danger)':'var(--teal)')+'"></div></div>'
-    +'<div id="l3StorageEstimate" class="muted" style="margin-top:6px"></div></div></div>';
+    +'<div id="l3StorageEstimate" class="muted" style="margin-top:6px"></div></div></div></div>';
   if(navigator.storage&&navigator.storage.estimate){
     navigator.storage.estimate().then(function(est){
       var s=document.getElementById('l3StorageEstimate'); if(!s||!est||!est.quota) return;
