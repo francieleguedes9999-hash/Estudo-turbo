@@ -238,6 +238,15 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
 #pdfCanvasWrap.pdf-modo-escuro{background:#111}#pdfCanvasWrap.pdf-modo-escuro canvas{filter:invert(.92) hue-rotate(180deg) brightness(.92)}
 .pdf-indice-item{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}.pdf-indice-item:active{background:var(--surface2)}
 .cor-dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(255,255,255,.25)}
+
+html.modo-claro body{background:#F6F4EF;color:#1C1B17}
+html.modo-claro #shell,html.modo-claro #login{background:#F6F4EF}
+html.modo-claro .hero{background:linear-gradient(150deg,#FFFFFF,#EFEBE2 60%)}
+html.modo-claro .tool-card.featured{background:linear-gradient(120deg,#FFF3E8,#FFFFFF)}
+html.modo-claro .flashfront{background:linear-gradient(135deg,#FFF3E8,#FFFFFF);border-color:#E4DECF}
+html.modo-claro .flashback{background:linear-gradient(135deg,#DFF7F2,#FFFFFF);border-color:#BFE8DF}
+html.modo-claro .dayblock.done{background:linear-gradient(150deg,#E4F5EC,#FFFFFF);border-color:#BFE3CF}
+html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -1103,9 +1112,11 @@ var PASTA_CONFIG={
 function garantirColecoes(){ if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; }
 function salvar(){ garantirColecoes(); localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
 function carregar(){
+  try{ var m=localStorage.getItem('estudoturbo_modo'); if(m) DB.modoClaro=(m==='claro'); }catch(e){}
   var raw=localStorage.getItem('estudoturbo_db');
   if(raw){ try{ var parsed=JSON.parse(raw); Object.keys(parsed).forEach(function(k){ DB[k]=parsed[k]; }); }catch(e){} }
   garantirColecoes();
+  try{ var m2=localStorage.getItem('estudoturbo_modo'); if(m2) DB.modoClaro=(m2==='claro'); }catch(e){}
 }
 
 if(!Array.isArray(DB.diasEstudados)) DB.diasEstudados=[];function isoLocal(d){ var m=d.getMonth()+1, dd=d.getDate(); return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd; }
@@ -3922,12 +3933,20 @@ function aplicarTema(id, silencioso){
 
 function aplicarModoClaro(){
   var root=document.documentElement;
-  if(DB.modoClaro){
+  var claro=!!DB.modoClaro;
+  root.classList.toggle('modo-claro',claro);
+  root.style.colorScheme=claro?'light':'dark';
+  if(claro){
     root.style.setProperty('--bg','#F6F4EF'); root.style.setProperty('--surface','#FFFFFF');
     root.style.setProperty('--surface2','#EFEBE2'); root.style.setProperty('--surface3','#E4DECF');
     root.style.setProperty('--line','#D8D2C2'); root.style.setProperty('--ink','#1C1B17');
     root.style.setProperty('--ink-dim','#5C594F'); root.style.setProperty('--ink-faint','#8A867A');
+    root.style.setProperty('--coral-dim','#FFE3D3'); root.style.setProperty('--teal-dim','#D3F2EC');
+    root.style.setProperty('--danger-dim','#FFE0E8');
   }
+  try{ localStorage.setItem('estudoturbo_modo', claro?'claro':'noturno'); }catch(e){}
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', claro?'#F6F4EF':'#0E0F13');
 }
 function setModoClaro(claro){
   DB.modoClaro=!!claro; salvar();
@@ -5924,7 +5943,7 @@ document.addEventListener('DOMContentLoaded', function(){
   setInterval(checarLembrete,30000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) checarLembrete(); });
   Cloud.init().then(function(ok){
-    if(ok && Cloud.session){ aplicarTema(temaAtual().id,true); entrarNoApp(); renderPremium(); renderTemas(); }
+    if(ok && Cloud.session){ try{ var m3=localStorage.getItem('estudoturbo_modo'); if(m3) DB.modoClaro=(m3==='claro'); }catch(e){} aplicarTema(temaAtual().id,true); entrarNoApp(); renderPremium(); renderTemas(); }
     checarLembrete();
   });
 });
