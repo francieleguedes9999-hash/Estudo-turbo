@@ -3642,6 +3642,38 @@ async function pesquisarConteudoProgramaticoIA(){
     }
     var payload=montarPayload(instrucaoPesquisa);
     var instrucaoEstrita='A resposta anterior não veio separada em matérias e tópicos. Responda de novo, SOMENTE com o conteúdo programático do cargo '+cargo+' do concurso '+concurso+' (edital mais recente; se o novo ainda não saiu, o anterior), sem nenhuma frase fora do formato.'+formatoObrigatorio;
+    /* Pesquisa de verdade na internet (Tavily) via Edge Function
+       pesquisar-conteudo-web: a chave fica como segredo no Supabase,
+       nunca neste HTML. Enquanto a função não estiver publicada, a
+       chamada falha em silêncio e vale o caminho da IA abaixo. Se a
+       pesquisa trouxer fontes, a IA organiza SÓ a partir delas. */
+    var fontesWeb='';
+    try{
+      if(out) out.innerHTML='<div class="muted">🔎 Pesquisando na internet o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
+      var rw=await IA.chamar('pesquisar-conteudo-web',payload,{timeoutMs:60000});
+      var candWeb=interpretarPesquisaConteudoIA(rw);
+      if(candWeb.texto && candWeb.texto.length>300){
+        fontesWeb=candWeb.texto;
+        var valWeb=validarConteudoIA(candWeb.texto,cargo);
+        if(valWeb.ok){
+          candWeb.texto=valWeb.texto;
+          window._editalTextoIntegral=null; window._editalPreview=null;
+          document.getElementById('editalInput').value=candWeb.texto;
+          salvarRascunhoEdital({partes:1});
+          var parsedWeb=detectarMateriasDoEdital(true);
+          if(parsedWeb){
+            if(out) out.innerHTML='<div class="ia-note">🔎 <b>Conteúdo pesquisado na internet</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
+            toast('Conteúdo pesquisado na internet! Confira antes de gerar.');
+            btn.disabled=false; btn.textContent=orig; return;
+          }
+        }
+      }
+    }catch(eWeb){ console.warn('Pesquisa web indisponível, usando a IA do app',eWeb); }
+    if(fontesWeb){
+      var instrucaoFontes='Organize o conteúdo programático do cargo '+cargo+' do concurso '+concurso+' usando SOMENTE as fontes pesquisadas na internet abaixo (não invente matéria nem tópico fora delas; se o edital novo ainda não saiu, as fontes são do edital anterior e informe isso em anoEdital/editalAnterior/fonte). Retorne no campo "conteudoProgramatico" primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros, sem regras da prova, sem vagas/lotação e sem conteúdo de outro cargo. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve).'+formatoObrigatorio+'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,18000);
+      payload=montarPayload(instrucaoFontes);
+      instrucaoEstrita=instrucaoFontes;
+    }
     /* NUNCA cair em ia-extrair-edital aqui: aquela função extrai texto de
        PDF/edital enviado e, sem arquivo, devolve erro de PDF — foi o erro
        errado que apareceu para quem só pesquisou concurso+cargo.
