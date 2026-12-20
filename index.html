@@ -2352,7 +2352,17 @@ function qgMostrarResultado(){
   /* Soma automaticamente ao "Meu desempenho" */
   var materiaLabel=(document.getElementById('qgMateria').value.trim()||'Geral')+' — '+(document.getElementById('qgAssunto').value.trim()||'Questões geradas');
   DB.questoes.unshift({id:Date.now(), materia:'🤖 '+materiaLabel, total:total, acertos:acertos, erros:erros, perc:Math.round(acertos/total*100), data:new Date().toLocaleDateString('pt-BR')});
+  /* Questões erradas entram no caderno de erros e viram revisão espaçada (1, 7 e 21 dias) */
+  var errosNovos=0;
+  qgBanco.forEach(function(q,i){
+    var r=qgRespostas[i]; if(r&&r.correta) return;
+    var jaTem=DB.erros.some(function(e){ return e.origem==='questoes' && e.pergunta===q.pergunta; });
+    if(jaTem) return;
+    DB.erros.unshift({id:Date.now()+i, materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
+    errosNovos++;
+  });
   salvar(); renderQuestoes(); renderHome();
+  if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
 }
 function qgVoltarInicio(){
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
@@ -2545,7 +2555,7 @@ function addErro(){
   var t=document.getElementById('eTexto').value.trim();
   var pastaVal=document.getElementById('ePastaSelect').value;
   if(!t && !window._eFotoPendente){ toast('Descreva o erro ou anexe uma foto'); return; }
-  DB.erros.unshift({id:Date.now(), materia:m, texto:t||'(sem descrição — ver foto)', foto: window._eFotoPendente||null, data:new Date().toLocaleDateString('pt-BR'), pastaId: pastaVal?parseInt(pastaVal):null});
+  DB.erros.unshift({id:Date.now(), materia:m, texto:t||'(sem descrição — ver foto)', foto: window._eFotoPendente||null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId: pastaVal?parseInt(pastaVal):null});
   document.getElementById('eMateria').value=''; document.getElementById('eTexto').value=''; limparFotoErro();
   salvar(); renderErros(); toast('Erro registrado');
 }
@@ -2650,6 +2660,21 @@ function revisoesPendentes(){
       if(iso<=hoje && DB.revisoesFeitas.indexOf(id)===-1){
         var trecho=String(m.trecho||'').replace(/\s+/g,' ').trim();
         list.push({id:id, materia:'📌 Marcação PDF', topico:(trecho.length>110?trecho.slice(0,110)+'…':trecho)+(m.pdfNome?' ('+m.pdfNome+', pág. '+m.pagina+')':''), tipo:offset, dataRevisao:iso, atrasada: iso<hoje});
+      }
+    });
+  });
+  (DB.erros||[]).forEach(function(e){
+    var base=e.dataISO||null;
+    if(!base && e.data){ var p=String(e.data).split('/'); if(p.length===3) base=p[2]+'-'+p[1]+'-'+p[0]; }
+    if(!base) return;
+    [1,7,21].forEach(function(offset){
+      var dt=new Date(String(base).slice(0,10)+'T00:00:00'); if(isNaN(dt.getTime())) return;
+      dt.setDate(dt.getDate()+offset);
+      var iso=isoLocal(dt);
+      var id='erro-questao|'+e.id+'|'+offset;
+      if(iso<=hoje && DB.revisoesFeitas.indexOf(id)===-1){
+        var perg=String(e.pergunta||e.texto||'').replace(/\s+/g,' ').trim();
+        list.push({id:id, materia:'🚨 Erro em questão'+(e.materia?' • '+e.materia:''), topico:(perg.length>110?perg.slice(0,110)+'…':perg)+(e.respostaCorreta?' — Resposta: '+e.respostaCorreta:''), tipo:offset, dataRevisao:iso, atrasada: iso<hoje});
       }
     });
   });
