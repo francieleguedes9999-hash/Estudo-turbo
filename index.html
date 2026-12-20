@@ -712,7 +712,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div style="text-align:center;font-weight:800" class="muted">— OU —</div>
         <div style="border:2px solid var(--teal);border-radius:16px;padding:12px">
           <h4 style="margin:0">🤖 Opção 2 — Pesquisar na IA</h4>
-          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA monta o conteúdo programático desse cargo a partir do edital mais recente que ela conhece — <b>se o edital novo ainda não saiu, ela usa o edital anterior</b> — já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. Ela não lê o edital ao vivo na internet, então <b>confira tudo antes de gerar</b> e ajuste o que precisar.</div>
+          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA monta o conteúdo programático desse cargo a partir do edital mais recente que ela conhece — <b>se o edital novo ainda não saiu, ela usa o edital anterior</b> — já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. Ela não lê o edital ao vivo na internet, então <b>confira tudo antes de gerar</b> e ajuste o que precisar. Se outra pessoa já pesquisou esse cargo, você recebe o conteúdo já pesquisado, sem gastar pesquisa de novo.</div>
           <label class="field-label" for="concursoPesquisaIA">Concurso / órgão</label>
           <input class="field" id="concursoPesquisaIA" placeholder="Ex.: INSS, Banco do Brasil, Prefeitura de Fortaleza" autocomplete="off">
           <button type="button" class="btn" id="btnPesquisarConteudoIA" style="margin-top:10px" onclick="pesquisarConteudoProgramaticoIA()">🤖 Pesquisar conteúdo programático com IA</button>
@@ -3659,7 +3659,114 @@ function reconciliarCargoConcursoIA(cargo,concurso){
   }
   return {cargo:cargo,concurso:concurso,ajustado:ajustado};
 }
-async function pesquisarConteudoProgramaticoIA(){
+
+/* ===== Cache compartilhado de conteúdo pesquisado =====
+   Se uma pessoa já pesquisou o conteúdo programático de um cargo
+   (Opção 2), a próxima que pesquisar o mesmo cargo/concurso recebe o
+   conteúdo já pesquisado, sem gastar Tavily/Exa/IA de novo. Fica na
+   tabela conteudos_pesquisados do Supabase (ver
+   supabase-conteudos-pesquisados.sql). Enquanto a tabela não existir,
+   tudo aqui falha em silêncio e vale a pesquisa normal — nada quebra.
+   Só entra no cache conteúdo validado (matérias/tópicos confirmados)
+   e, ao entregar do cache, o texto é validado de novo para nunca
+   entregar conteúdo de outro cargo. */
+function chaveConteudoPesquisado(cargo,concurso){
+  return normalizarCabecalhoEdital(concurso)+'|'+normalizarCabecalhoEdital(cargo);
+}
+function headersCacheConteudo(){
+  if(typeof qcHeaders==='function') return qcHeaders();
+  return {'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+APP_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+}
+function fetchCacheConteudo(url,opts){
+  opts=opts||{};
+  if(typeof AbortController!=='undefined'){
+    var ctrl=new AbortController(); opts.signal=ctrl.signal;
+    setTimeout(function(){ try{ctrl.abort();}catch(_){} },8000);
+  }
+  return fetch(url,opts);
+}
+async function buscarConteudoPesquisado(cargo,concurso){
+  try{
+    if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) return null;
+    var chave=chaveConteudoPesquisado(cargo,concurso);
+    var url=APP_CONFIG.SUPABASE_URL+'/rest/v1/conteudos_pesquisados?chave=eq.'
+      +encodeURIComponent(chave)
+      +'&select=chave,cargo,concurso,conteudo_texto,estrutura,fonte,ano_edital,edital_anterior,usos,updated_at&limit=1';
+    var r=await fetchCacheConteudo(url,{headers:headersCacheConteudo()});
+    if(!r.ok) return null; /* tabela ainda nao existe ou sem acesso: pesquisa normal */
+    var linhas=await r.json();
+    var row=Array.isArray(linhas)?linhas[0]:null;
+    if(!row || !row.conteudo_texto) return null;
+    /* Conteudo velho demais pode ser de edital antigo: pesquisa de novo. */
+    var idadeDias=(Date.now()-new Date(row.updated_at||0).getTime())/86400000;
+    if(!(idadeDias>=0) || idadeDias>180) return null;
+    var validacao=validarConteudoIA(row.conteudo_texto,cargo);
+    if(!validacao.ok) return null;
+    return {row:row,validacao:validacao};
+  }catch(e){ console.warn('Cache de conteúdo pesquisado indisponível',e); return null; }
+}
+function anoEditalNumero(ano){
+  var m=String(ano||'').match(/(19|20)\d{2}/);
+  return m?parseInt(m[0],10):null;
+}
+async function salvarConteudoPesquisado(dados){
+  try{
+    if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) return;
+    var autorId=(typeof Cloud!=='undefined' && Cloud.session && Cloud.session.user)?Cloud.session.user.id:null;
+    if(!autorId) return; /* escrita so de usuario logado (RLS) */
+    var parsed=dados.parsed;
+    var validacao=parsed?estruturaEditalValida(parsed):{ok:false,totalTopicos:0};
+    /* So conteudo validado entra no cache: nunca texto cru nao confirmado. */
+    if(!validacao.ok || !(parsed.ordem.length>=2 || validacao.totalTopicos>=10)) return;
+    if(!dados.texto || dados.texto.length<200) return;
+    var payload={
+      chave:chaveConteudoPesquisado(dados.cargo,dados.concurso),
+      cargo:dados.cargo, cargo_norm:normalizarCabecalhoEdital(dados.cargo),
+      concurso:dados.concurso, concurso_norm:normalizarCabecalhoEdital(dados.concurso),
+      conteudo_texto:String(dados.texto).slice(0,60000),
+      estrutura:{ordem:parsed.ordem,grupos:parsed.grupos||{},materias:parsed.materias,niveis:dados.niveis||{}},
+      fonte:(dados.fonte==='web'?'web':'ia'),
+      ano_edital:anoEditalNumero(dados.anoEdital),
+      edital_anterior:!!dados.editalAnterior,
+      autor_id:autorId
+    };
+    var r=await fetchCacheConteudo(APP_CONFIG.SUPABASE_URL+'/rest/v1/conteudos_pesquisados',{
+      method:'POST',
+      headers:Object.assign({'Prefer':'resolution=merge-duplicates,return=minimal'},headersCacheConteudo()),
+      body:JSON.stringify(payload)
+    });
+    if(!r.ok) console.warn('Não deu para salvar no cache de conteúdo',r.status);
+  }catch(e){ console.warn('Não deu para salvar no cache de conteúdo',e); }
+}
+function registrarUsoConteudoPesquisado(chave){
+  try{
+    fetchCacheConteudo(APP_CONFIG.SUPABASE_URL+'/rest/v1/rpc/registrar_uso_conteudo',{
+      method:'POST',headers:headersCacheConteudo(),body:JSON.stringify({p_chave:chave})
+    }).catch(function(){});
+  }catch(_){}
+}
+/* Nivel sugerido (da IA ou do cache); onde nao veio sugestao, estima
+   pelo tamanho/especifica. A pessoa confere e ajusta nas pilulas. */
+function aplicarNiveisSugeridos(parsed,niveis){
+  if(!DB.niveisMaterias) DB.niveisMaterias={};
+  var sugeridos={};
+  Object.keys(niveis||{}).forEach(function(nome){
+    var alvo=parsed.ordem.find(function(m){return normalizarCabecalhoEdital(m)===normalizarCabecalhoEdital(nome);});
+    if(alvo) sugeridos[alvo]=niveis[nome];
+  });
+  parsed.ordem.forEach(function(nome){
+    if(sugeridos[nome]){ DB.niveisMaterias[nome]=sugeridos[nome]; return; }
+    var total=(parsed.materias[nome]||[]).reduce(function(s2,a){return s2+Math.max(1,(a.topicos||[]).length);},0);
+    var especifica=/espec/i.test((parsed.grupos||{})[nome]||'');
+    DB.niveisMaterias[nome]=(especifica&&total>=10)?'fraca':((especifica||total>=8)?'media':'forte');
+  });
+  salvar(); renderEstruturaEdital();
+}
+function resumoGruposEdital(parsed){
+  var grupos={}; parsed.ordem.forEach(function(m){ var g=(parsed.grupos||{})[m]||'Conteúdo'; grupos[g]=(grupos[g]||[]).concat(m); });
+  return Object.keys(grupos).map(function(g){return '<b>'+escapeHtml(g)+':</b> '+grupos[g].map(escapeHtml).join(', ');}).join('<br>');
+}
+async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
   var concurso=String((document.getElementById('concursoPesquisaIA')||{}).value||'').trim();
   /* Aceita "INSS, técnico do seguro social" no campo do concurso. */
@@ -3682,6 +3789,27 @@ async function pesquisarConteudoProgramaticoIA(){
   var btn=document.getElementById('btnPesquisarConteudoIA'), orig=btn.textContent;
   btn.disabled=true; btn.textContent='⏳ IA pesquisando o conteúdo programático...';
   if(out) out.innerHTML='<div class="muted">Pesquisando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
+  /* Cache compartilhado: se outra pessoa ja pesquisou esse cargo,
+     entrega o conteudo ja pesquisado sem gastar pesquisa de novo.
+     "Pesquisar de novo" (forcarNovaPesquisa) pula o cache. */
+  if(!forcarNovaPesquisa){
+    var doCache=await buscarConteudoPesquisado(cargo,concurso);
+    if(doCache){
+      window._editalTextoIntegral=null; window._editalPreview=null;
+      window._origemConteudoEdital='ia';
+      document.getElementById('editalInput').value=doCache.validacao.texto;
+      salvarRascunhoEdital({partes:1});
+      var parsedCache=detectarMateriasDoEdital(true,'ia')||aplicarEstruturaValidadaIA(doCache.validacao);
+      if(parsedCache){
+        aplicarNiveisSugeridos(parsedCache,(doCache.row.estrutura&&doCache.row.estrutura.niveis)||{});
+        registrarUsoConteudoPesquisado(doCache.row.chave);
+        var avisoCacheAnterior=doCache.row.edital_anterior?' ⚠️ <b>É do edital anterior'+(doCache.row.ano_edital?' ('+escapeHtml(String(doCache.row.ano_edital))+')':'')+', porque o edital novo ainda não saiu</b> — confira e ajuste quando o novo for publicado.':(doCache.row.ano_edital?' Edital de '+escapeHtml(String(doCache.row.ano_edital))+'.':'');
+        if(out) out.innerHTML='<div class="ia-note">♻️ <b>Conteúdo já pesquisado antes</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+') — outra pessoa já tinha pesquisado esse cargo, então você não gastou pesquisa de novo.<br>'+resumoGruposEdital(parsedCache)+avisoCacheAnterior+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.<br><button type="button" class="btn ghost sm" style="margin-top:8px;height:40px" onclick="pesquisarConteudoProgramaticoIA(true)">🔄 Pesquisar de novo</button></div>';
+        toast('Conteúdo já pesquisado antes! Confira antes de gerar.');
+        btn.disabled=false; btn.textContent=orig; return;
+      }
+    }
+  }
   try{
     await garantirIA();
     var formatoObrigatorio='\nFORMATO OBRIGATÓRIO da resposta, sem introdução, sem conclusão e sem markdown (nada de ** ou #):\nCONHECIMENTOS BÁSICOS\nLÍNGUA PORTUGUESA: 1 Compreensão e interpretação de textos; 2 Ortografia oficial; 3 Emprego do sinal indicativo de crase.\nÉTICA NO SERVIÇO PÚBLICO: 1 Ética e moral; 2 Princípios e valores.\nCONHECIMENTOS ESPECÍFICOS\nNOME DA MATÉRIA ESPECÍFICA EM CAIXA ALTA: 1 Primeiro assunto; 2 Segundo assunto; 3 Terceiro assunto.\nOu seja: grupo em linha própria, cada matéria em CAIXA ALTA seguida de dois-pontos, tópicos numerados e separados por ponto e vírgula, todas as matérias dos básicos e dos específicos desse cargo, com os assuntos nomeados um a um (nada de resumir em frase corrida nem de listar só os nomes das matérias).';
@@ -3717,6 +3845,7 @@ async function pesquisarConteudoProgramaticoIA(){
           salvarRascunhoEdital({partes:1});
           var parsedWeb=detectarMateriasDoEdital(true,'ia')||aplicarEstruturaValidadaIA(valWeb);
           if(parsedWeb){
+            salvarConteudoPesquisado({cargo:cargo,concurso:concurso,texto:candWeb.texto,parsed:parsedWeb,niveis:candWeb.niveis||{},fonte:'web',anoEdital:candWeb.anoEdital,editalAnterior:candWeb.editalAnterior});
             if(out) out.innerHTML='<div class="ia-note">🔎 <b>Conteúdo pesquisado na internet</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
             toast('Conteúdo pesquisado na internet! Confira antes de gerar.');
             btn.disabled=false; btn.textContent=orig; return;
@@ -3775,23 +3904,11 @@ async function pesquisarConteudoProgramaticoIA(){
     salvarRascunhoEdital({partes:1});
     var parsed=detectarMateriasDoEdital(true,'ia')||aplicarEstruturaValidadaIA(achado);
     if(!parsed) throw new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele. Ele ficou na Opção 1 para você conferir e ajustar.');
-    /* Nivel sugerido pela IA; onde ela nao sugeriu, estima pelo
-       tamanho/especifica. A pessoa confere e ajusta nas pilulas. */
-    if(!DB.niveisMaterias) DB.niveisMaterias={};
-    var sugeridos={};
-    Object.keys(achado.niveis).forEach(function(nome){
-      var alvo=parsed.ordem.find(function(m){return normalizarCabecalhoEdital(m)===normalizarCabecalhoEdital(nome);});
-      if(alvo) sugeridos[alvo]=achado.niveis[nome];
-    });
-    parsed.ordem.forEach(function(nome){
-      if(sugeridos[nome]){ DB.niveisMaterias[nome]=sugeridos[nome]; return; }
-      var total=(parsed.materias[nome]||[]).reduce(function(s2,a){return s2+Math.max(1,(a.topicos||[]).length);},0);
-      var especifica=/espec/i.test((parsed.grupos||{})[nome]||'');
-      DB.niveisMaterias[nome]=(especifica&&total>=10)?'fraca':((especifica||total>=8)?'media':'forte');
-    });
-    salvar(); renderEstruturaEdital();
-    var grupos={}; parsed.ordem.forEach(function(m){ var g=(parsed.grupos||{})[m]||'Conteúdo'; grupos[g]=(grupos[g]||[]).concat(m); });
-    var resumo=Object.keys(grupos).map(function(g){return '<b>'+escapeHtml(g)+':</b> '+grupos[g].map(escapeHtml).join(', ');}).join('<br>');
+    aplicarNiveisSugeridos(parsed,achado.niveis);
+    /* Guarda para a proxima pessoa que pesquisar esse cargo nao
+       gastar pesquisa de novo (so conteudo validado entra). */
+    salvarConteudoPesquisado({cargo:cargo,concurso:concurso,texto:achado.texto,parsed:parsed,niveis:achado.niveis||{},fonte:(fontesWeb?'web':'ia'),anoEdital:achado.anoEdital,editalAnterior:achado.editalAnterior});
+    var resumo=resumoGruposEdital(parsed);
     var avisoAnterior=achado.editalAnterior?' ⚠️ <b>É do edital anterior'+(achado.anoEdital?' ('+escapeHtml(String(achado.anoEdital))+')':'')+', porque o edital novo ainda não saiu</b> — confira e ajuste quando o novo for publicado.':(achado.anoEdital?' Edital de '+escapeHtml(String(achado.anoEdital))+'.':'');
     if(out) out.innerHTML='<div class="ia-note">🤖 <b>Conteúdo pesquisado pela IA</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+'), já separado e com nível de dificuldade sugerido em cada matéria.<br>'+resumo+avisoAnterior+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
     toast('Conteúdo pesquisado pela IA! Confira antes de gerar.');
