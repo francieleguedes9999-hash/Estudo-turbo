@@ -3602,7 +3602,7 @@ function interpretarPesquisaConteudoIA(r){
     texto=['CONHECIMENTOS BÁSICOS',parteGrupo(fonte.basicos),
            'CONHECIMENTOS ESPECÍFICOS',parteGrupo(fonte.especificos)].filter(Boolean).join('\n');
   }
-  return {texto:texto.trim(),niveis:niveis,anoEdital:fonte.anoEdital||fonte.ano||'',editalAnterior:!!(fonte.editalAnterior||fonte.anterior),fonte:fonte.fonte||fonte.referencia||''};
+  return {texto:texto.trim(),niveis:niveis,anoEdital:fonte.anoEdital||fonte.ano||'',editalAnterior:!!(fonte.editalAnterior||fonte.anterior),fonte:fonte.fonte||fonte.referencia||'',status:fonte.status||r.status||'',encontrado:fonte.encontrado};
 }
 
 /* A IA costuma devolver markdown/prosa ("**Língua Portuguesa**: ...",
@@ -3982,8 +3982,8 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
     var formatoObrigatorio='\nFORMATO OBRIGATÓRIO, sem introdução, sem conclusão e sem markdown: a primeira linha é exatamente CONHECIMENTOS BÁSICOS; depois, uma linha para cada disciplina real desse bloco, começando pelo nome real da disciplina em maiúsculas, seguido de dois-pontos e dos tópicos reais dela numerados e separados por ponto e vírgula; em seguida, uma linha exatamente CONHECIMENTOS ESPECÍFICOS e, do mesmo jeito, uma linha para cada disciplina real desse bloco. PROIBIDO repetir esta instrução ou qualquer parte dela na resposta. PROIBIDO usar nome genérico, placeholder ou exemplo no lugar de disciplina ou assunto real. Liste todas as disciplinas dos dois blocos desse cargo e todos os tópicos de cada uma, nomeados um a um, sem resumir em frase corrida, sem listar só os nomes das disciplinas, sem abreviar e sem cortar no meio. Cargo grande tem de 10 a 15 ou mais disciplinas, cada uma com muitos tópicos: resposta longa e completa é o esperado.';
     var instrucaoPesquisa='Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado, no campo "conteudoProgramatico": primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'+formatoObrigatorio;
     var temaPesquisa='Conteúdo programático do concurso '+concurso+' — cargo '+cargo;
-    function montarPayload(instrucao){
-      return {acao:'pesquisar_conteudo_programatico',concurso:concurso,orgao:concurso,cargo:cargo,
+    function montarPayload(instrucao,parte){
+      return {acao:'pesquisar_conteudo_programatico',parte:parte||'',bloco:parte||'',concurso:concurso,orgao:concurso,cargo:cargo,
         tema:temaPesquisa,assunto:temaPesquisa,pergunta:temaPesquisa,query:temaPesquisa,busca:temaPesquisa,
         termoBusca:concurso+' '+cargo+' conteúdo programático edital',
         retornarNiveis:true,formato:'conteudo_programatico_estruturado',completo:true,respostaLonga:true,maxTokens:12000,max_tokens:12000,
@@ -4025,71 +4025,80 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
       payload=montarPayload(instrucaoFontes);
       instrucaoEstrita=instrucaoFontes;
     }
-    /* NUNCA cair em ia-extrair-edital aqui: aquela função extrai texto de
-       PDF/edital enviado e, sem arquivo, devolve erro de PDF — foi o erro
-       errado que apareceu para quem só pesquisou concurso+cargo.
-       Tenta a função de pesquisa (2x, o rodízio de IAs pode falhar uma vez)
-       e depois funções genéricas de IA com a mesma instrução. */
-    var tentativas=[
-      {fn:'ia-pesquisar-conteudo',body:payload},
-      {fn:'ia-pesquisar-conteudo',body:montarPayload(instrucaoEstrita)},
-      {fn:'ia-gerar-resumo',body:Object.assign({texto:instrucaoEstrita},montarPayload(instrucaoEstrita))},
-      {fn:'ia-gerar-resumo',body:Object.assign({texto:instrucaoPesquisa},payload)}
+    /* NUNCA cair em ia-extrair-edital (extrator de PDF) nem em
+       ia-gerar-resumo aqui: testado em 2026-12-20, ia-gerar-resumo é
+       extrativo (modo sem_ia) e devolve a própria instrução — foi a
+       origem do vazamento. E ia-pesquisar-conteudo antiga era só
+       biblioteca salva (status base_orientativa, trilha resumida sem
+       básicos/específicos, ignorava o prompt): por isso vinha só
+       5 matérias e 8 tópicos do Auditor Fiscal. A função nova gera
+       de verdade pelo rodízio (Groq/OpenRouter/Gemini) e honra
+       parte:'basicos'|'especificos'.
+       Estratégia: pedir em PARTES desde o início — básicos completos
+       numa chamada, específicos completos em outra — e juntar. Cada
+       chamada tem escopo menor, então a IA não resume nem corta. */
+    var erro=null,achado=null,melhorTexto='',baseOrientativa=false;
+    function instrucaoParte(grupo,jaTem){
+      return 'Retorne SOMENTE o bloco '+grupo+' do conteúdo programático do cargo '+cargo+' do concurso '+concurso+', do edital mais recente publicado (se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse cargo e informe anoEdital/editalAnterior/fonte). TODAS as matérias desse bloco, cada uma com TODOS os tópicos dela nomeados um a um, separados por ponto e vírgula, sem resumir, sem abreviar e sem cortar no meio. Não repita o outro bloco'+(jaTem?(' (já tenho: '+jaTem+')'):'')+', sem regras da prova, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve).'+formatoObrigatorio+(fontesWeb?'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,24000):'');
+    }
+    async function pedirParte(grupo,parte,jaTem){
+      var r=await IA.chamar('ia-pesquisar-conteudo',montarPayload(instrucaoParte(grupo,jaTem),parte),{timeoutMs:150000});
+      if(r && r.erro) throw new Error(r.erro);
+      var candidato=interpretarPesquisaConteudoIA(r);
+      if(/base_orientativa|trilha/i.test(String(candidato.status||''))) baseOrientativa=true;
+      var validacao=validarConteudoIA(candidato.texto,cargo);
+      if(!validacao.vazamento && validacao.texto.length>melhorTexto.length) melhorTexto=validacao.texto;
+      if(!validacao.ok) return null;
+      candidato.texto=validacao.texto; candidato.recorte=validacao.recorte; candidato.parsed=validacao.parsed;
+      return candidato;
+    }
+    function juntarAchado(candidato){
+      if(!candidato) return false;
+      if(!achado){ achado=candidato; return true; }
+      var junto=juntarEstruturasEdital(achado.parsed,candidato.parsed);
+      var antes=completudeConteudoIA(achado.parsed,cargo+' '+concurso), depois=completudeConteudoIA(junto,cargo+' '+concurso);
+      if(depois.materias<=antes.materias && depois.topicos<=antes.topicos) return false;
+      achado.parsed=junto;
+      achado.niveis=Object.assign({},achado.niveis||{},candidato.niveis||{});
+      achado.texto=serializarEstruturaEdital(junto);
+      achado.recorte=achado.texto;
+      if(candidato.anoEdital && !achado.anoEdital) achado.anoEdital=candidato.anoEdital;
+      if(candidato.editalAnterior) achado.editalAnterior=true;
+      return true;
+    }
+    var partesPedido=[
+      {grupo:'CONHECIMENTOS BÁSICOS',parte:'basicos',rotulo:'conhecimentos básicos completos (parte 1 de 2)'},
+      {grupo:'CONHECIMENTOS ESPECÍFICOS',parte:'especificos',rotulo:'conhecimentos específicos completos (parte 2 de 2)'}
     ];
-    var r=null,erro=null,achado=null,melhorTexto='';
-    for(var ti=0;ti<tentativas.length && !achado;ti++){
+    for(var pp=0;pp<partesPedido.length;pp++){
+      if(baseOrientativa) break; /* biblioteca antiga ignora parte: nao gastar outra chamada igual */
       try{
-        if(out && ti>0) out.innerHTML='<div class="muted">A IA não trouxe o conteúdo separado em matérias e tópicos. Tentando de novo ('+(ti+1)+' de '+tentativas.length+')...</div>';
-        r=await IA.chamar(tentativas[ti].fn,tentativas[ti].body,{timeoutMs:75000});
-        if(r && r.erro) throw new Error(r.erro);
-        var candidato=interpretarPesquisaConteudoIA(r);
-        var validacao=validarConteudoIA(candidato.texto,cargo);
-        if(!validacao.vazamento && validacao.texto.length>melhorTexto.length) melhorTexto=validacao.texto;
-        if(validacao.ok){ candidato.texto=validacao.texto; candidato.recorte=validacao.recorte; candidato.parsed=validacao.parsed; achado=candidato; }
-        else if(validacao.vazamento) erro=new Error('A IA repetiu a instrução do pedido em vez do conteúdo, então não entreguei nada. Tente pesquisar de novo ou cole o conteúdo na Opção 1.');
-        else erro=new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele ('+validacao.motivo+'). Ele ficou na Opção 1 para você conferir e ajustar, ou cole o conteúdo programático do edital.');
-      }catch(e){ erro=e; console.error('Pesquisa IA tentativa '+(ti+1),e); }
+        if(out) out.innerHTML='<div class="muted">🤖 Pedindo os '+escapeHtml(partesPedido[pp].rotulo)+' de <b>'+escapeHtml(cargo)+'</b>...</div>';
+        juntarAchado(await pedirParte(partesPedido[pp].grupo,partesPedido[pp].parte,achado?(achado.parsed.ordem||[]).join(', '):''));
+      }catch(eParte){ erro=eParte; console.warn('Parte '+partesPedido[pp].parte+' falhou',eParte); }
     }
-    /* Veio válido mas incompleto (cargo grande cortado/resumido, ex.:
-       só 5 matérias do Auditor Fiscal): pede o restante em partes —
-       primeiro os específicos, depois os básicos — e junta tudo.
-       Só gasta chamada extra quando falta conteúdo. */
-    if(achado && !completudeConteudoIA(achado.parsed,cargo+' '+concurso).completo){
-      var gruposComplemento=['CONHECIMENTOS ESPECÍFICOS','CONHECIMENTOS BÁSICOS'];
-      for(var gc=0;gc<gruposComplemento.length;gc++){
-        /* Sem parar no meio: específicos completos + básicos cortados
-           ainda é cargo grande incompleto. Pede os dois blocos. */
-        var grupoFalta=gruposComplemento[gc];
-        var jaTem=(achado.parsed.ordem||[]).join(', ');
-        var instrucaoParte='A resposta anterior do conteúdo programático do cargo '+cargo+' do concurso '+concurso+' veio INCOMPLETA (só '+achado.parsed.ordem.length+' matérias: '+jaTem+'). Agora retorne SOMENTE o bloco '+grupoFalta+' desse cargo, COMPLETO: TODAS as matérias desse bloco no edital mais recente (se o novo ainda não saiu, o anterior), cada matéria com TODOS os tópicos dela nomeados um a um, sem resumir, sem abreviar e sem cortar. Não repita o outro bloco, sem regras da prova e sem conteúdo de outro cargo. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve) e anoEdital/editalAnterior/fonte.'+formatoObrigatorio+(fontesWeb?'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,24000):'');
-        var funcoesParte=['ia-pesquisar-conteudo','ia-gerar-resumo'];
-        for(var fp=0;fp<funcoesParte.length;fp++){
-          try{
-            if(out) out.innerHTML='<div class="muted">O conteúdo veio incompleto ('+escapeHtml(completudeConteudoIA(achado.parsed,cargo+' '+concurso).motivo)+'). Pedindo o restante: '+escapeHtml(grupoFalta.toLowerCase())+' completos...</div>';
-            var corpoParte=funcoesParte[fp]==='ia-gerar-resumo'
-              ?Object.assign({texto:instrucaoParte},montarPayload(instrucaoParte))
-              :montarPayload(instrucaoParte);
-            var rParte=await IA.chamar(funcoesParte[fp],corpoParte,{timeoutMs:75000});
-            if(rParte && rParte.erro) throw new Error(rParte.erro);
-            var candParte=interpretarPesquisaConteudoIA(rParte);
-            var valParte=validarConteudoIA(candParte.texto,cargo);
-            if(!valParte.ok) continue;
-            var junto=juntarEstruturasEdital(achado.parsed,valParte.parsed);
-            var antes=completudeConteudoIA(achado.parsed,cargo+' '+concurso), depois=completudeConteudoIA(junto,cargo+' '+concurso);
-            if(depois.materias>antes.materias || depois.topicos>antes.topicos){
-              achado.parsed=junto;
-              achado.niveis=Object.assign({},achado.niveis||{},candParte.niveis||{});
-              achado.texto=serializarEstruturaEdital(junto);
-              achado.recorte=achado.texto;
-              if(candParte.anoEdital && !achado.anoEdital) achado.anoEdital=candParte.anoEdital;
-              if(candParte.editalAnterior) achado.editalAnterior=true;
-            }
-            break;
-          }catch(eParte){ console.warn('Complemento '+grupoFalta+' via '+funcoesParte[fp]+' falhou',eParte); }
-        }
+    /* Ainda incompleto: mais rodadas pedindo o bloco que falta ou
+       que veio fino, até completar ou parar de melhorar. Nunca
+       entregar aviso de incompleto se mais chamada resolve. */
+    for(var rodada=0;rodada<2 && achado && !baseOrientativa;rodada++){
+      var compAtual=completudeConteudoIA(achado.parsed,cargo+' '+concurso);
+      if(compAtual.completo) break;
+      var faltas=[];
+      if(!compAtual.temBasicos || compAtual.materiasBasicas<3) faltas.push(partesPedido[0]);
+      if(!compAtual.temEspecificos || compAtual.materiasEspecificas<3) faltas.push(partesPedido[1]);
+      if(!faltas.length) faltas=partesPedido.slice();
+      var melhorou=false;
+      for(var ff=0;ff<faltas.length;ff++){
+        try{
+          if(out) out.innerHTML='<div class="muted">O conteúdo ainda está incompleto ('+escapeHtml(compAtual.motivo)+'). Pedindo de novo os '+escapeHtml(faltas[ff].grupo.toLowerCase())+' completos...</div>';
+          if(juntarAchado(await pedirParte(faltas[ff].grupo,faltas[ff].parte,(achado.parsed.ordem||[]).join(', ')))) melhorou=true;
+        }catch(eFalta){ erro=eFalta; console.warn('Complemento '+faltas[ff].parte+' falhou',eFalta); }
+        if(completudeConteudoIA(achado.parsed,cargo+' '+concurso).completo) break;
       }
-      achado.completude=completudeConteudoIA(achado.parsed,cargo+' '+concurso);
+      if(!melhorou) break;
     }
+    if(achado) achado.completude=completudeConteudoIA(achado.parsed,cargo+' '+concurso);
+    if(!achado && !erro) erro=new Error('A IA não trouxe o conteúdo separado em matérias e tópicos. Tente pesquisar de novo ou cole o conteúdo na Opção 1.');
     if(achado){
       /* Pouco demais ou vazado mesmo depois do complemento: nao
          entrega como se estivesse certo, nao mostra na conferencia
