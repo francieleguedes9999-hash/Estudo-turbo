@@ -297,10 +297,19 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 .rk-nota-num{width:70px;height:70px;border-radius:50%;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--gold),var(--coral));color:#1A0E07}
 .rk-nota-num b{font-family:'Sora',sans-serif;font-size:21px;line-height:1}
 .rk-nota-num small{font-size:9.5px;font-weight:800}
-.rk-folha-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
-.rk-folha-num{min-width:36px;height:36px;border-radius:11px;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif}
-.rk-folha-row .pill{flex:1;justify-content:center;padding:11px 4px;font-size:13px}
-.rk-folha-row .pill.on{background:var(--teal);color:#10201d;border-color:transparent;font-weight:800}
+.rk-folha-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.rk-folha-num{min-width:38px;height:38px;border-radius:11px;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:800}
+.rk-bolhas{flex:1;display:flex;align-items:center;justify-content:space-around;gap:6px}
+.rk-bolha{width:42px;height:42px;flex:0 0 auto;border-radius:50%;border:2px solid var(--ink-faint);background:transparent;color:var(--ink-dim);font-family:'Sora',sans-serif;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.rk-bolha:active{transform:scale(.93)}
+.rk-bolha.on{background:var(--teal);border-color:var(--teal);color:#10201d;box-shadow:inset 0 0 0 3px var(--surface)}
+.rk-bolha.ce{flex:1;width:auto;border-radius:999px;font-size:13.5px}
+.rk-folha-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.rk-folha-head b{font-size:14.5px}
+.rk-folha-conta{font-size:11.5px;font-weight:800;color:var(--teal);background:var(--teal-dim);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.rk-colar{margin-top:14px;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
+.rk-colar summary{font-size:12.5px;font-weight:700;color:var(--ink-dim);cursor:pointer}
+.rk-colar .rk-label{margin-top:10px}
 .rk-rank-item{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-top:9px}
 .rk-rank-item.top1{border-color:var(--gold);background:linear-gradient(120deg,var(--surface2),var(--coral-dim))}
 .rk-rank-item.mine{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-dim)}
@@ -787,14 +796,19 @@ Informática</textarea>
       <span class="rk-badge teal">PASSOS 2 · 3 · 4</span>
       <div class="rk-card-head"><div class="rk-ico teal">📝</div><div><h4 class="rk-title">Minha prova</h4><div class="rk-sub"><b>Passo 2</b> suas respostas · <b>Passo 3</b> gabarito · <b>Passo 4</b> resultado, com acertos, erros e brancos.</div></div></div>
       <div class="rk-grid2">
-        <label class="rk-label">Tipo de prova<select class="field" id="rkGabTipo"><option value="AE">Alternativas A–E</option><option value="CE">Certo / Errado</option></select></label>
-        <label class="rk-label">Nº de questões<input class="field" id="rkGabQtd" type="number" min="1" max="300" value="50"></label>
+        <label class="rk-label">Tipo de prova<select class="field" id="rkGabTipo" onchange="rkGarantirFolha()"><option value="AE">Alternativas A–E</option><option value="CE">Certo / Errado</option></select></label>
+        <label class="rk-label">Nº de questões<input class="field" id="rkGabQtd" type="number" min="1" max="300" value="50" oninput="rkGarantirFolha()" onchange="rkGarantirFolha(true)"></label>
       </div>
-      <label class="rk-label">Passo 2 — Suas respostas (opcional, para preencher a folha)<textarea class="field" id="rkMinhasRespostas" rows="2" placeholder="Ex.: ABCDA... use - ou X para em branco"></textarea></label>
-      <button class="btn ghost" onclick="rkGerarFolha()">🧾 Gerar folha de respostas</button>
-      <div id="rkFolha" style="margin-top:6px"></div>
-      <div class="rk-aviso">🔑 <b>Passo 3 — gabarito:</b> use o <b>extraoficial/provável</b> antes de sair o oficial e troque depois; ao conferir de novo, a nota e a posição são recalculadas.</div>
-      <label class="rk-label">Gabarito oficial ou extraoficial/provável<textarea class="field" id="rkGabarito" rows="3" placeholder="Ex.: ABCDEABCDE... ou 1-A 2-B 3-C"></textarea></label>
+      <div class="rk-aviso">✍️ <b>Passo 2 — suas respostas:</b> é só tocar nas bolinhas, igual ao cartão-resposta. Tocou de novo, fica em branco.</div>
+      <div id="rkFolha"></div>
+      <div class="rk-aviso">🔑 <b>Passo 3 — gabarito:</b> preencha as bolinhas do gabarito <b>extraoficial/provável</b> antes de sair o oficial e troque depois; ao conferir de novo, a nota e a posição são recalculadas.</div>
+      <div id="rkFolhaGabarito"></div>
+      <details class="rk-colar">
+        <summary>📋 Prefere colar o gabarito corrido? (opcional)</summary>
+        <label class="rk-label">Suas respostas coladas<textarea class="field" id="rkMinhasRespostas" rows="2" placeholder="Ex.: ABCDA... use - ou X para em branco"></textarea></label>
+        <label class="rk-label">Gabarito oficial ou extraoficial/provável colado<textarea class="field" id="rkGabarito" rows="3" placeholder="Ex.: ABCDEABCDE... ou 1-A 2-B 3-C"></textarea></label>
+        <button class="btn ghost" onclick="rkGerarFolha()">🧾 Passar o texto colado para as bolinhas</button>
+      </details>
       <button class="btn" onclick="rkConferirGabarito()">✅ Passo 4 — Ver meu resultado</button>
       <div id="rkGabResultado"></div>
       <div id="rkGabHistorico" style="margin-top:16px"></div>
@@ -6322,31 +6336,85 @@ function rkSalvarVaga(){
   DB.rankingVaga={cargo:cargo,vagas:vagas,corte:corteRaw===''?null:parseInt(corteRaw,10),uf:uf,local:local,cota:cota};
   salvar(); rkRenderVagaStatus(); toast('👀 De olho na minha posição ativado'+(rkLocalTxt(DB.rankingVaga)?' em '+rkLocalTxt(DB.rankingVaga):'')+'!');
 }
-function rkGerarFolha(){
-  var tipo=document.getElementById('rkGabTipo').value;
-  var qtd=Math.max(1,Math.min(300,parseInt(document.getElementById('rkGabQtd').value,10)||50));
-  var minhas=rkParseRespostas(document.getElementById('rkMinhasRespostas').value,tipo,qtd);
-  window._rkFolha={tipo:tipo,qtd:qtd,respostas:minhas};
+function rkFolhaQtd(normalizar){
+  var el=document.getElementById('rkGabQtd'); if(!el) return 50;
+  var q=parseInt(el.value,10);
+  if(!q||q<1) return normalizar?50:null;
+  q=Math.min(300,q);
+  if(normalizar) el.value=q;
+  return q;
+}
+function rkFolhaCorrido(arr){return (arr||[]).map(function(x){return x||'-';}).join('');}
+function rkSincronizarTextosFolha(){
+  var f=window._rkFolha; if(!f)return;
+  var a=document.getElementById('rkMinhasRespostas'), b=document.getElementById('rkGabarito');
+  if(a) a.value=rkFolhaCorrido(f.respostas);
+  if(b) b.value=rkFolhaCorrido(f.gabarito);
+}
+function rkGarantirFolha(normalizar){
+  var tipoEl=document.getElementById('rkGabTipo'); if(!tipoEl) return null;
+  var tipo=tipoEl.value, qtd=rkFolhaQtd(normalizar), f=window._rkFolha;
+  if(qtd==null) return f||null;
+  if(!f || f.tipo!==tipo){ f={tipo:tipo,qtd:qtd,respostas:[],gabarito:[]}; }
+  f.qtd=qtd;
+  ['respostas','gabarito'].forEach(function(k){
+    var arr=Array.isArray(f[k])?f[k].slice(0,qtd):[];
+    while(arr.length<qtd) arr.push('');
+    f[k]=arr;
+  });
+  window._rkFolha=f;
   rkRenderFolha();
+  return f;
+}
+function rkGerarFolha(){
+  var f=rkGarantirFolha(true); if(!f)return;
+  var txtR=(document.getElementById('rkMinhasRespostas').value||'').trim();
+  var txtG=(document.getElementById('rkGabarito').value||'').trim();
+  if(txtR) f.respostas=rkParseRespostas(txtR,f.tipo,f.qtd);
+  if(txtG) f.gabarito=rkParseRespostas(txtG,f.tipo,f.qtd);
+  rkSincronizarTextosFolha(); rkRenderFolha();
+  toast('🧾 Bolinhas preenchidas pelo texto colado');
+}
+function rkFolhaHTML(qual){
+  var f=window._rkFolha, opts=f.tipo==='CE'?['C','E']:['A','B','C','D','E'];
+  var arr=f[qual], feitas=arr.filter(function(x){return x;}).length;
+  var titulo=qual==='gabarito'?'🔑 Gabarito':'✍️ Suas respostas';
+  var html='<div class="rk-folha-head"><b>'+titulo+'</b><span class="rk-folha-conta">'+feitas+' de '+f.qtd+' preenchidas</span></div>';
+  for(var i=0;i<f.qtd;i++){
+    html+='<div class="rk-folha-row"><span class="rk-folha-num">'+(i+1)+'</span><div class="rk-bolhas">';
+    opts.forEach(function(o){
+      var on=arr[i]===o;
+      var rotulo=f.tipo==='CE'?(o==='C'?'Certo':'Errado'):o;
+      html+='<button type="button" class="rk-bolha'+(f.tipo==='CE'?' ce':'')+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="Questão '+(i+1)+' '+(qual==='gabarito'?'gabarito':'resposta')+' '+rotulo+'" onclick="rkMarcarFolha('+i+',\''+o+'\',\''+qual+'\')">'+rotulo+'</button>';
+    });
+    html+='</div></div>';
+  }
+  html+='<button type="button" class="btn ghost" onclick="rkLimparFolha(\''+qual+'\')">🧹 Limpar '+(qual==='gabarito'?'o gabarito':'minhas respostas')+'</button>';
+  return html;
 }
 function rkRenderFolha(){
-  var el=document.getElementById('rkFolha'), f=window._rkFolha; if(!el||!f)return;
-  var opts=f.tipo==='CE'?['C','E']:['A','B','C','D','E'];
-  var html='<div class="rk-aviso" style="margin:12px 0 8px">✍️ Marque o que você respondeu em cada questão. Toque de novo para deixar em branco.</div>';
-  for(var i=0;i<f.qtd;i++){
-    html+='<div class="rk-folha-row"><span class="rk-folha-num">'+(i+1)+'</span>';
-    opts.forEach(function(o){
-      var on=f.respostas[i]===o;
-      html+='<button class="pill'+(on?' on':'')+'" onclick="rkMarcarFolha('+i+',\''+o+'\')">'+(f.tipo==='CE'?(o==='C'?'Certo':'Errado'):o)+'</button>';
-    });
-    html+='</div>';
-  }
-  el.innerHTML=html;
-}
-function rkMarcarFolha(i,opt){
   var f=window._rkFolha; if(!f)return;
-  f.respostas[i]=(f.respostas[i]===opt?'':opt);
-  rkRenderFolha();
+  var el=document.getElementById('rkFolha'), elG=document.getElementById('rkFolhaGabarito');
+  if(el) el.innerHTML=rkFolhaHTML('respostas');
+  if(elG) elG.innerHTML=rkFolhaHTML('gabarito');
+}
+function rkMarcarFolha(i,opt,qual){
+  var f=window._rkFolha; if(!f)return;
+  qual=(qual==='gabarito')?'gabarito':'respostas';
+  f[qual][i]=(f[qual][i]===opt?'':opt);
+  rkSincronizarTextosFolha(); rkRenderFolha();
+}
+function rkLimparFolha(qual){
+  var f=window._rkFolha; if(!f)return;
+  qual=(qual==='gabarito')?'gabarito':'respostas';
+  f[qual]=f[qual].map(function(){return '';});
+  rkSincronizarTextosFolha(); rkRenderFolha();
+}
+function rkFolhaDoTextoSeMudou(qual,id){
+  var f=window._rkFolha, el=document.getElementById(id); if(!f||!el)return;
+  var txt=(el.value||'').trim();
+  if(txt && txt.toUpperCase().replace(/\s+/g,'')!==rkFolhaCorrido(f[qual]))
+    f[qual]=rkParseRespostas(txt,f.tipo,f.qtd);
 }
 function rkRenderHistoricoGabarito(){
   var el=document.getElementById('rkGabHistorico'); if(!el)return;
@@ -6357,12 +6425,13 @@ function rkRenderHistoricoGabarito(){
   }).join('');
 }
 function rkConferirGabarito(){
-  var tipo=document.getElementById('rkGabTipo').value;
-  var qtd=Math.max(1,Math.min(300,parseInt(document.getElementById('rkGabQtd').value,10)||50));
-  var gab=rkParseRespostas(document.getElementById('rkGabarito').value,tipo,qtd);
-  if(!gab.some(function(x){return x;})){toast('Cole o gabarito oficial primeiro');return;}
-  if(!window._rkFolha || window._rkFolha.qtd!==qtd || window._rkFolha.tipo!==tipo) rkGerarFolha();
-  var res=rkCalcularGabarito(gab,window._rkFolha.respostas);
+  var f=rkGarantirFolha(true); if(!f)return;
+  rkFolhaDoTextoSeMudou('respostas','rkMinhasRespostas');
+  rkFolhaDoTextoSeMudou('gabarito','rkGabarito');
+  rkSincronizarTextosFolha(); rkRenderFolha();
+  var gab=f.gabarito;
+  if(!gab.some(function(x){return x;})){toast('Preencha as bolinhas do gabarito primeiro');return;}
+  var res=rkCalcularGabarito(gab,f.respostas);
   var vaga=DB.rankingVaga||{}, est=rkEstimarVaga(res.acertos);
   var registro={id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:vaga.cargo||'Prova',uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'',
     total:res.total,acertos:res.acertos,erros:res.erros,brancos:res.brancos,nota:res.nota,percentual:res.percentual};
@@ -6396,7 +6465,7 @@ function rkInitVaga(){
   if(uf&&vaga.uf)uf.value=vaga.uf;
   if(lc&&vaga.local)lc.value=vaga.local;
   if(co&&vaga.cota)co.value=vaga.cota;
-  rkRenderVagaStatus(); rkRenderHistoricoGabarito();
+  rkRenderVagaStatus(); rkRenderHistoricoGabarito(); rkGarantirFolha();
 }
 function renderRanking(){rkInitVaga();rkCarregarCompeticao();}
 function rkAbrir(){rkCarregarCompeticao();}
