@@ -263,6 +263,7 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
       <input class="login-input" id="loginSenha" placeholder="Senha" type="password">
       <button class="oauth-btn primary" id="btnEntrarEmail" onclick="loginComEmail()">Entrar com e-mail</button>
       <button class="oauth-btn" id="btnCriarConta" onclick="loginComEmail('cadastro')" style="margin-top:-2px">✨ Criar conta nova com e-mail</button>
+      <button class="oauth-btn" style="margin-top:-2px" onclick="reenviarConfirmacao()">📩 Reenviar e-mail de confirmação</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="toggleEmailForm()">← Voltar</button>
     </div>
     <div id="oauthButtons">
@@ -1440,6 +1441,15 @@ function loginRapido(provider){
     salvar(); entrarNoApp();
   });
 }
+
+async function reenviarConfirmacao(){
+  var email=document.getElementById('loginEmail').value.trim();
+  if(!email){ toast('Digite seu e-mail primeiro'); return; }
+  try{ await garantirIA(); }catch(e){ toast('Não consegui conectar agora'); return; }
+  var r=await Cloud.client.auth.resend({type:'signup',email:email,options:{emailRedirectTo:location.origin+location.pathname}});
+  toast(r.error?'Não consegui reenviar: '+r.error.message:'E-mail de confirmação reenviado 📩 Confira a caixa de entrada e o spam.');
+}
+
 function loginComEmail(modo){
   var nome=document.getElementById('loginNome').value.trim();
   var email=document.getElementById('loginEmail').value.trim();
@@ -3366,7 +3376,7 @@ var Cloud={
       return msg;
     }
     if(modo==='cadastro'){
-      var s0=await Cloud.client.auth.signUp({email:email,password:senha,options:{data:{nome:nome}}});
+      var s0=await Cloud.client.auth.signUp({email:email,password:senha,options:{data:{nome:nome},emailRedirectTo:location.origin+location.pathname}});
       if(s0.error){ toast(erroPT(s0.error.message)); return false; }
       if(!s0.data.session){ toast('Conta criada! Abra seu e-mail e confirme o cadastro para entrar. 📩'); return false; }
       Cloud.session=s0.data.session; await Cloud.aoLogar(); toast('Conta criada! Bem-vindo(a) 🎉'); return true;
@@ -3375,7 +3385,7 @@ var Cloud={
     var r=await Cloud.client.auth.signInWithPassword({email:email,password:senha});
     if(r.error){
       if(!/invalid/i.test(r.error.message)){ toast(erroPT(r.error.message)); return false; }
-      var s=await Cloud.client.auth.signUp({email:email,password:senha,options:{data:{nome:nome}}});
+      var s=await Cloud.client.auth.signUp({email:email,password:senha,options:{data:{nome:nome},emailRedirectTo:location.origin+location.pathname}});
       if(s.error){ toast(erroPT(s.error.message)); return false; }
       if(!s.data.session){ toast('Conta criada! Abra seu e-mail e confirme o cadastro para entrar. 📩'); return false; }
       r=s;
