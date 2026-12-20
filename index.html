@@ -701,7 +701,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div style="text-align:center;font-weight:800" class="muted">— OU —</div>
         <div style="border:2px solid var(--teal);border-radius:16px;padding:12px">
           <h4 style="margin:0">🤖 Opção 2 — Pesquisar na IA</h4>
-          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA pesquisa o conteúdo programático desse cargo, já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. <b>É conteúdo pesquisado pela IA — confira tudo antes de gerar</b> e ajuste o que precisar.</div>
+          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA pesquisa o conteúdo programático desse cargo no edital mais recente — <b>se o edital novo ainda não saiu, ela usa o edital anterior</b> — já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. <b>É conteúdo pesquisado pela IA — confira tudo antes de gerar</b> e ajuste o que precisar.</div>
           <label class="field-label" for="concursoPesquisaIA">Concurso / órgão</label>
           <input class="field" id="concursoPesquisaIA" placeholder="Ex.: INSS, Banco do Brasil, Prefeitura de Fortaleza" autocomplete="off">
           <button type="button" class="btn" id="btnPesquisarConteudoIA" style="margin-top:10px" onclick="pesquisarConteudoProgramaticoIA()">🤖 Pesquisar conteúdo programático com IA</button>
@@ -3385,7 +3385,7 @@ function interpretarPesquisaConteudoIA(r){
     texto=['CONHECIMENTOS BÁSICOS',serializarMaterias(fonte.basicos||[]),
            'CONHECIMENTOS ESPECÍFICOS',serializarMaterias(fonte.especificos||[])].filter(Boolean).join('\n');
   }
-  return {texto:texto.trim(),niveis:niveis};
+  return {texto:texto.trim(),niveis:niveis,anoEdital:fonte.anoEdital||fonte.ano||'',editalAnterior:!!(fonte.editalAnterior||fonte.anterior),fonte:fonte.fonte||fonte.referencia||''};
 }
 async function pesquisarConteudoProgramaticoIA(){
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
@@ -3401,7 +3401,7 @@ async function pesquisarConteudoProgramaticoIA(){
     var payload={acao:'pesquisar_conteudo_programatico',concurso:concurso,orgao:concurso,cargo:cargo,
       termoBusca:concurso+' '+cargo+' conteúdo programático edital',
       retornarNiveis:true,formato:'texto',
-      instrucao:'Pesquise o conteúdo programático oficial mais recente do concurso '+concurso+' para o cargo '+cargo+'. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado: primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Cada matéria em CAIXA ALTA seguida de dois-pontos e os tópicos numerados (1, 2, 3...), um assunto por item. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'};
+      instrucao:'Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado: primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Cada matéria em CAIXA ALTA seguida de dois-pontos e os tópicos numerados (1, 2, 3...), um assunto por item. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'};
     var r=null,erro=null;
     try{ r=await IA.chamar('ia-pesquisar-conteudo',payload); }
     catch(e){ erro=e; try{ r=await IA.chamar('ia-extrair-edital',Object.assign({modo:'pesquisar'},payload)); }catch(e2){ erro=e2; } }
@@ -3430,7 +3430,8 @@ async function pesquisarConteudoProgramaticoIA(){
     salvar(); renderEstruturaEdital();
     var grupos={}; parsed.ordem.forEach(function(m){ var g=(parsed.grupos||{})[m]||'Conteúdo'; grupos[g]=(grupos[g]||[]).concat(m); });
     var resumo=Object.keys(grupos).map(function(g){return '<b>'+escapeHtml(g)+':</b> '+grupos[g].map(escapeHtml).join(', ');}).join('<br>');
-    if(out) out.innerHTML='<div class="ia-note">🤖 <b>Conteúdo pesquisado pela IA</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+'), já separado e com nível de dificuldade sugerido em cada matéria.<br>'+resumo+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
+    var avisoAnterior=achado.editalAnterior?' ⚠️ <b>É do edital anterior'+(achado.anoEdital?' ('+escapeHtml(String(achado.anoEdital))+')':'')+', porque o edital novo ainda não saiu</b> — confira e ajuste quando o novo for publicado.':(achado.anoEdital?' Edital de '+escapeHtml(String(achado.anoEdital))+'.':'');
+    if(out) out.innerHTML='<div class="ia-note">🤖 <b>Conteúdo pesquisado pela IA</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+'), já separado e com nível de dificuldade sugerido em cada matéria.<br>'+resumo+avisoAnterior+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
     toast('Conteúdo pesquisado pela IA! Confira antes de gerar.');
   }catch(e){
     console.error(e);
