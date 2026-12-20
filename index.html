@@ -305,6 +305,7 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
         <div class="hstat"><b id="hsPerc">0%</b><span>📊 <span data-i18n="hs_perc">acerto</span></span></div>
       </div>
     </div>
+    <div class="card" id="fraseMotivacional" style="margin:14px 20px 0;text-align:center;border:1px solid var(--gold)"><div style="font-size:26px">💪</div><div id="fraseTexto" style="font-weight:800;font-size:16px;line-height:1.4;margin-top:4px"></div><button class="btn ghost" style="margin-top:10px" onclick="outraFrase()">🔀 Outra frase</button></div>
     <div class="section-label"><h3 data-i18n="sec_ferramentas">FERRAMENTAS</h3></div>
     <div class="tool-grid" id="toolGrid"></div>
     <div class="card premium-banner" id="premiumBanner" onclick="navigate('screen-premium')"><div style="font-size:30px">👑</div><div style="flex:1"><b>Estudo Turbo Premium</b><div class="muted">Sem anúncios + temas exclusivos</div></div><div style="font-size:18px">›</div></div>
@@ -1501,6 +1502,49 @@ var TOOLS=[
   {id:'tradutor', icon:'🌐', labelKey:'tool_tradutor_l', color:'linear-gradient(135deg,#34D1BF,#42D6FF)'},
   {id:'temas', icon:'🎨', labelKey:'tool_temas_l', color:'linear-gradient(135deg,#FF4D9E,#7C5CFF)'}
 ];
+
+var FRASES_MOTIVACIONAIS=[
+ 'Você não precisa ser perfeito, só precisa não desistir. 💜',
+ 'Um dia de estudo de cada vez constrói a aprovação. 📚',
+ 'Quem estuda hoje, comemora amanhã. 🏆',
+ 'Sua vaga está esperando por você. Continue! 🎯',
+ 'Pequenos passos todos os dias vencem grandes distâncias. 👣',
+ 'A disciplina de hoje é a liberdade de amanhã. 🔥',
+ 'Não compare seu começo com o meio de ninguém. 🌱',
+ 'Você já chegou até aqui. Não pare agora! 💪',
+ 'Cada questão errada é uma lição disfarçada. 📝',
+ 'O cansaço passa, a aprovação fica. ✨',
+ 'Acredite: você é capaz de muito mais do que imagina. 🌟',
+ 'Estudar é plantar hoje a colheita de amanhã. 🌻',
+ 'Foco no objetivo, fé no processo. 🙏',
+ 'Sua única competição é quem você foi ontem. 🚀',
+ 'Um capítulo por dia e o edital vira história. 📖',
+ 'A persistência realiza o impossível. 💎',
+ 'Respire, organize e continue. Você consegue! 🍃',
+ 'O sucesso ama quem não desiste. ❤️',
+ 'Hoje é um ótimo dia para ficar mais perto da aprovação. ☀️',
+ 'Você não está atrasado, está no seu tempo. ⏳',
+ 'Transforme o medo em combustível. 🔥',
+ 'Quem quer, arruma um jeito. Quem não quer, uma desculpa. 🎯',
+ 'Sua família vai se orgulhar de você. Continue firme! 👨‍👩‍👧',
+ 'A aprovação começa na decisão de não parar. 🏁',
+ 'Estude como se sua vida dependesse disso. Ela pode mudar! 🌈',
+ 'Devagar também é progresso. 🐢',
+ 'Você é mais forte que qualquer edital. 💥',
+ 'Cada dia estudado é um dia a menos de espera. 📅',
+ 'Sonhe grande, estude firme, conquiste tudo. 🌠',
+ 'O seu nome vai estar na lista dos aprovados. 📋'
+];
+var _fraseIdx=-1;
+function mostrarFrase(idx){
+  var el=document.getElementById('fraseTexto'); if(!el) return;
+  _fraseIdx=((idx%FRASES_MOTIVACIONAIS.length)+FRASES_MOTIVACIONAIS.length)%FRASES_MOTIVACIONAIS.length;
+  el.textContent=FRASES_MOTIVACIONAIS[_fraseIdx];
+}
+function outraFrase(){ mostrarFrase(_fraseIdx+1+Math.floor(Math.random()*5)); }
+function fraseDoDia(){ var d=new Date(); mostrarFrase(d.getFullYear()*372+d.getMonth()*31+d.getDate()); }
+setTimeout(fraseDoDia,600);
+
 function renderToolGrid(){
   var el=document.getElementById('toolGrid'); if(!el) return;
   var grupos=[
