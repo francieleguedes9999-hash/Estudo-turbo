@@ -745,7 +745,13 @@ Informática</textarea>
       <div class="field-label" data-i18n="trad_resultado">Tradução</div>
       <div class="list-item" id="tradOut" style="margin-top:0;min-height:56px" data-i18n="trad_placeholder">A tradução aparece aqui.</div>
       <div class="muted" style="margin-top:10px" data-i18n="trad_nota">Precisa de internet no aparelho. Sem conexão, tentamos um dicionário local com termos comuns de estudo.</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn ghost" style="flex:1" onclick="ouvirTraducao()">🔊 Ouvir</button>
+        <button class="btn ghost" style="flex:1" onclick="copiarTraducao()">📋 Copiar</button>
+        <button class="btn ghost" style="flex:1" onclick="favoritarTraducao()">⭐ Favoritar</button>
+      </div>
     </div>
+    <div id="tradHistorico"></div>
   </div>
 
   <div class="screen" id="screen-seq">
@@ -766,11 +772,14 @@ Informática</textarea>
       <div class="muted" id="lembreteStatus" style="margin-top:10px"></div>
       <button class="btn ghost" onclick="testarLembrete()">🔔 Enviar notificação de teste</button>
     </div>
+    <div class="card" id="metaDiariaCard"><h4>🎯 Meta diária</h4><div id="metaDiariaConteudo" class="muted"></div></div>
     <div class="card" id="estatisticasCard"><h4>📊 Estatísticas de estudo</h4><div id="estatisticasConteudo" class="muted">Conclua tarefas do cronograma para ver suas horas aqui.</div></div>
     <div class="section-label"><h3 data-i18n="seq_14dias">ÚLTIMOS 14 DIAS</h3></div>
     <div class="cal-row" id="seqCal14"></div>
     <div class="section-label"><h3 data-i18n="seq_30dias">MAPA DE 30 DIAS</h3></div>
     <div class="heat" id="seqHeat30"></div>
+    <div class="section-label"><h3>📅 CALENDÁRIO DO MÊS</h3></div>
+    <div class="card"><div id="seqCalendarioMes"></div></div>
     <div class="section-label"><h3 data-i18n="seq_trofeus">TROFÉUS SEMANAIS</h3></div>
     <div class="trophy-grid" id="seqTrofeus"></div>
     <div style="height:10px"></div>
@@ -779,7 +788,14 @@ Informática</textarea>
   <div class="screen" id="screen-pomo">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="pomo_titulo">Pomodoro</h2><div class="sub" data-i18n="pomo_sub">Foco cronometrado</div></div></div>
     <div class="card" style="text-align:center">
+      <div class="muted" id="pomoFase">🎯 Foco</div>
       <div style="font-size:60px;font-weight:900;font-family:'Sora',sans-serif" id="pomoTime">25:00</div>
+      <div class="field-label" style="text-align:left">📚 Matéria / tarefa de agora</div>
+      <input class="field" id="pomoMateria" placeholder="Ex: Direito Administrativo — Licitações">
+      <div class="pillrow" style="justify-content:center;margin-top:8px">
+        <span class="pill" onclick="setPausaPomodoro(5)">☕ Pausa curta 5 min</span>
+        <span class="pill" onclick="setPausaPomodoro(15)">🌴 Pausa longa 15 min</span>
+      </div>
       <div class="pillrow" style="justify-content:center">
         <span class="pill on" id="pomo-25" onclick="setPomodoro(25)">25 min</span>
         <span class="pill" id="pomo-50" onclick="setPomodoro(50)">50 min</span>
@@ -1731,7 +1747,8 @@ function navigate(id){
   if(id==='screen-seq') renderSequencia();
   if(id==='screen-perfil') renderPerfil();
   if(id==='screen-home') renderHome();
-  if(id==='screen-tradutor') renderTradPills();
+  if(id==='screen-tradutor'){ renderTradPills(); renderTradHistorico(); }
+  if(id==='screen-pomo'){ var pmEl=document.getElementById('pomoMateria'); if(pmEl && !pmEl.value){ var tHoje=null; (DB.cronogramas||[]).forEach(function(c){ (c.dias||[]).forEach(function(d){ if(d.dataISO===todayISO()) (d.tarefas||[]).forEach(function(t){ if(!t.estudada && !tHoje) tHoje=t; }); }); }); if(tHoje) pmEl.value=tHoje.materia+(tHoje.topico?' — '+tHoje.topico:''); } }
   if(id==='screen-temas') renderTemas();
   if(id==='screen-pdf') renderMarcacoesPdf();
   if(id==='screen-vademecum') renderVadeMecum();
@@ -3351,6 +3368,63 @@ function traduzirLocal(texto, de, para){
   }
   return null;
 }
+function registrarTraducao(original,traducao){
+  if(!original||!traducao) return;
+  if(!Array.isArray(DB.tradHistorico)) DB.tradHistorico=[];
+  DB.tradHistorico=DB.tradHistorico.filter(function(h){return !(h.original===original&&h.de===tradDe&&h.para===tradPara);});
+  DB.tradHistorico.unshift({id:Date.now(),original:original,traducao:traducao,de:tradDe,para:tradPara,fav:false,data:todayISO()});
+  DB.tradHistorico=DB.tradHistorico.slice(0,30);
+  salvar(); renderTradHistorico();
+}
+function renderTradHistorico(){
+  var el=document.getElementById('tradHistorico'); if(!el) return;
+  var lista=DB.tradHistorico||[];
+  if(!lista.length){ el.innerHTML=''; return; }
+  var favs=lista.filter(function(h){return h.fav;});
+  function item(h){
+    return '<div class="rd-item"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0;cursor:pointer" onclick="reusarTraducao('+h.id+')"><b>'+escapeHtml(h.original)+'</b><div class="muted">'+escapeHtml(h.traducao)+' · '+h.de+' → '+h.para+'</div></div>'+
+    '<span class="pill" onclick="toggleFavTraducao('+h.id+')">'+(h.fav?'⭐':'☆')+'</span>'+
+    '<span class="pill" onclick="ouvirTextoTrad('+h.id+')">🔊</span></div></div>';
+  }
+  el.innerHTML=(favs.length?'<div class="card"><h4>⭐ Favoritas</h4>'+favs.map(item).join('')+'</div>':'')+
+    '<div class="card"><h4>🕘 Histórico de traduções</h4>'+lista.slice(0,15).map(item).join('')+'</div>';
+}
+function reusarTraducao(id){
+  var h=(DB.tradHistorico||[]).find(function(x){return x.id===id;}); if(!h) return;
+  tradDe=h.de; tradPara=h.para; renderTradPills();
+  document.getElementById('tradIn').value=h.original;
+  document.getElementById('tradOut').textContent=h.traducao;
+  window.scrollTo(0,0);
+}
+function toggleFavTraducao(id){
+  var h=(DB.tradHistorico||[]).find(function(x){return x.id===id;}); if(!h) return;
+  h.fav=!h.fav; salvar(); renderTradHistorico();
+}
+function favoritarTraducao(){
+  var lista=DB.tradHistorico||[];
+  if(!lista.length){ toast('Traduza algo primeiro'); return; }
+  lista[0].fav=true; salvar(); renderTradHistorico(); toast('⭐ Tradução favoritada');
+}
+function falarTexto(texto,lang){
+  if(!('speechSynthesis' in window)){ toast('Este aparelho não tem leitura em voz'); return; }
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(texto);
+  u.lang=lang==='en'?'en-US':lang==='es'?'es-ES':'pt-BR'; u.rate=0.95;
+  speechSynthesis.speak(u);
+}
+function ouvirTraducao(){
+  var t=document.getElementById('tradOut').textContent.trim();
+  if(!t||t==='A tradução aparece aqui.'||t==='Traduzindo...'){ toast('Traduza algo primeiro'); return; }
+  falarTexto(t,tradPara);
+}
+function ouvirTextoTrad(id){
+  var h=(DB.tradHistorico||[]).find(function(x){return x.id===id;}); if(h) falarTexto(h.traducao,h.para);
+}
+function copiarTraducao(){
+  var t=document.getElementById('tradOut').textContent.trim();
+  if(!t){ toast('Nada para copiar'); return; }
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){toast('📋 Tradução copiada');});
+}
 async function traduzir(){
   var texto=document.getElementById('tradIn').value.trim();
   var out=document.getElementById('tradOut');
@@ -3358,7 +3432,7 @@ async function traduzir(){
   if(tradDe===tradPara){ out.textContent=texto; return; }
   out.textContent='Traduzindo...';
   if(IA.disponivel()){
-    try{ var t=await traduzirIA(texto,tradDe,tradPara); if(t){ out.textContent=t; return; } }
+    try{ var t=await traduzirIA(texto,tradDe,tradPara); if(t){ out.textContent=t; registrarTraducao(texto,t); return; } }
     catch(e){ console.error(e); }
   }
   try{
@@ -3366,10 +3440,10 @@ async function traduzir(){
     var data=await resp.json();
     var traducao=data && data.responseData && data.responseData.translatedText;
     if(!traducao) throw new Error('vazio');
-    out.textContent=traducao;
+    out.textContent=traducao; registrarTraducao(texto,traducao);
   }catch(err){
     var local=traduzirLocal(texto, tradDe, tradPara);
-    if(local){ out.textContent=local+' (dicionário local)'; }
+    if(local){ out.textContent=local+' (dicionário local)'; registrarTraducao(texto,local); }
     else{ out.textContent='Não foi possível traduzir agora — verifique sua internet.'; }
   }
 }
@@ -3494,7 +3568,7 @@ function renderEstatisticas(){
     porMateria[t.materia]=(porMateria[t.materia]||0)+min;
     var iso=t.dataEstudo||d.dataISO; if(iso) porSemana[semanaDe(iso)]=(porSemana[semanaDe(iso)]||0)+min;
   }); }); });
-  (DB.pomoHistorico||[]).forEach(function(h){ totalMin+=h.minutos||25; porMateria['🍅 Pomodoro']=(porMateria['🍅 Pomodoro']||0)+(h.minutos||25); if(h.data) porSemana[semanaDe(h.data)]=(porSemana[semanaDe(h.data)]||0)+(h.minutos||25); });
+  (DB.pomoHistorico||[]).forEach(function(h){ totalMin+=h.minutos||25; var pm=h.materia?('🍅 '+h.materia):'🍅 Pomodoro'; porMateria[pm]=(porMateria[pm]||0)+(h.minutos||25); if(h.data) porSemana[semanaDe(h.data)]=(porSemana[semanaDe(h.data)]||0)+(h.minutos||25); });
   if(!totalMin){ el.innerHTML='Conclua tarefas do cronograma ou um Pomodoro para ver suas horas aqui.'; return; }
   function fmt(m){ return m>=60?(Math.floor(m/60)+'h'+(m%60?' '+(m%60)+'min':'')):(m+'min'); }
   function barras(obj,limite){
@@ -3505,17 +3579,60 @@ function renderEstatisticas(){
   var semanas={}; Object.keys(porSemana).sort().slice(-6).forEach(function(k){ var p=k.split('-'); semanas['Semana de '+p[2]+'/'+p[1]]=porSemana[k]; });
   el.innerHTML='<div style="font-size:15px;margin-bottom:6px">Total estudado: <b>'+fmt(totalMin)+'</b></div><b>Por matéria</b>'+barras(porMateria)+'<b style="display:block;margin-top:12px">Por semana</b>'+barras(semanas,6);
 }
+function minutosEstudadosHoje(){
+  var min=0;
+  (DB.cronogramas||[]).forEach(function(c){ (c.dias||[]).forEach(function(d){ (d.tarefas||[]).forEach(function(t){ if(t.estudada && (t.dataEstudo===todayISO())) min+=t.tempoMinutos||60; }); }); });
+  (DB.pomoHistorico||[]).forEach(function(h){ if(h.data===todayISO()) min+=h.minutos||25; });
+  return min;
+}
+function setMetaDiaria(v){ DB.metaDiariaMin=parseInt(v,10)||60; salvar(); renderSequencia(); }
+function renderMetaDiaria(){
+  var el=document.getElementById('metaDiariaConteudo'); if(!el) return;
+  var meta=DB.metaDiariaMin||60, feito=minutosEstudadosHoje();
+  var pct=Math.min(100,Math.round(feito/meta*100));
+  el.innerHTML='<div>Hoje: <b>'+feito+' min</b> de <b>'+meta+' min</b> ('+pct+'%) '+(feito>=meta?'🎉 Meta batida!':'')+'</div>'+
+    '<div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div>'+
+    '<div class="pillrow" style="margin-top:8px">'+[30,60,120,180].map(function(v){return '<span class="pill'+(meta===v?' on':'')+'" onclick="setMetaDiaria('+v+')">'+(v>=60?(v/60)+'h':v+'min')+'/dia</span>';}).join('')+'</div>';
+}
+function renderCalendarioMes(set){
+  var el=document.getElementById('seqCalendarioMes'); if(!el) return;
+  var hoje=new Date(), ano=hoje.getFullYear(), mes=hoje.getMonth();
+  var primeiro=new Date(ano,mes,1), ultimo=new Date(ano,mes+1,0);
+  var nomes=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  var html='<b>'+nomes[mes]+' de '+ano+'</b><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center;font-size:12px">';
+  ['D','S','T','Q','Q','S','S'].forEach(function(d){ html+='<div class="muted"><b>'+d+'</b></div>'; });
+  for(var i=0;i<primeiro.getDay();i++) html+='<div></div>';
+  for(var dia=1;dia<=ultimo.getDate();dia++){
+    var iso=isoLocal(new Date(ano,mes,dia));
+    var estudou=!!set[iso], futuro=iso>todayISO(), ehHoje=iso===todayISO();
+    var bg=futuro?'var(--surface2)':(estudou?'var(--teal)':'var(--danger-dim)');
+    var cor=futuro?'var(--ink-faint)':(estudou?'#052A26':'var(--danger)');
+    html+='<div style="background:'+bg+';color:'+cor+';border-radius:8px;padding:6px 0;'+(ehHoje?'outline:2px solid var(--gold);font-weight:900':'')+'">'+dia+'</div>';
+  }
+  el.innerHTML=html+'</div><div class="muted" style="margin-top:8px">🟩 estudou · 🟥 não estudou · hoje com borda dourada</div>';
+}
+function recordeSequencia(set){
+  var datas=Object.keys(set).sort(), melhor=0, atual=0, anterior=null;
+  datas.forEach(function(iso){
+    if(anterior){ var d=new Date(anterior+'T12:00:00'); d.setDate(d.getDate()+1); atual=(isoLocal(d)===iso)?atual+1:1; }
+    else atual=1;
+    if(atual>melhor) melhor=atual;
+    anterior=iso;
+  });
+  return melhor;
+}
 function renderSequencia(){
-  renderEstatisticas();
+  renderEstatisticas(); renderMetaDiaria();
   var set=studiedDatesSet();
   var streak=streakAtual();
   document.getElementById('seqNumero').textContent=streak;
   var restoSemana = streak%7;
   var faltam = restoSemana===0 ? 7 : (7-restoSemana);
   document.getElementById('seqBarra').style.width=Math.round((restoSemana/7)*100)+'%';
+  renderCalendarioMes(set);
   document.getElementById('seqFalta').textContent = streak>0 && restoSemana===0
-    ? '🏆 Você completou mais uma semana! Continue estudando.'
-    : 'Faltam '+faltam+' dia(s) para o troféu da semana';
+    ? '🏆 Você completou mais uma semana! Recorde: '+recordeSequencia(set)+' dia(s).'
+    : 'Faltam '+faltam+' dia(s) para o troféu da semana · Recorde: '+recordeSequencia(set)+' dia(s)';
 
   var hojeD=new Date();
   var cal=[]; for(var i=13;i>=0;i--){ var d=new Date(); d.setDate(hojeD.getDate()-i); cal.push(d); }
@@ -3548,7 +3665,7 @@ function renderSequencia(){
 }
 
 /* =================== POMODORO =================== */
-var pomoMin=25, pomoSeg=0, pomoTimer=null, pomoAtivo=false, pomoDuracao=25;
+var pomoMin=25, pomoSeg=0, pomoTimer=null, pomoAtivo=false, pomoDuracao=25, pomoEhPausa=false;
 function zerarCiclosHoje(){
   garantirCiclosDoDia();
   if(!DB.pomoCiclosData.ciclos){ toast('Nenhum ciclo para zerar'); return; }
@@ -3558,7 +3675,17 @@ function zerarCiclosHoje(){
 function garantirCiclosDoDia(){
   if(DB.pomoCiclosData.data!==todayISO()){ DB.pomoCiclosData={data:todayISO(), ciclos:0}; salvar(); }
 }
+function setPausaPomodoro(m){
+  pomoEhPausa=true; pomoMin=m; pomoDuracao=m; pomoSeg=0;
+  clearInterval(pomoTimer); pomoAtivo=false;
+  document.getElementById('pomoBtn').textContent='▶️ Começar pausa';
+  document.getElementById('pomoFase').textContent=m>=15?'🌴 Pausa longa — descanse de verdade':'☕ Pausa curta — levante e tome água';
+  document.getElementById('pomoTime').textContent=String(m).padStart(2,'0')+':00';
+}
+function pomoMateriaAtual(){ var el=document.getElementById('pomoMateria'); return el?el.value.trim():''; }
 function setPomodoro(m){
+  pomoEhPausa=false;
+  var f=document.getElementById('pomoFase'); if(f) f.textContent='🎯 Foco'+(pomoMateriaAtual()?' — '+pomoMateriaAtual():'');
   pomoMin=m; pomoDuracao=m; pomoSeg=0;
   document.querySelectorAll('#screen-pomo .pill').forEach(function(p){p.classList.remove('on');});
   document.getElementById('pomo-'+m).classList.add('on');
@@ -3574,11 +3701,17 @@ function togglePomodoro(){
       if(pomoSeg===0){
         if(pomoMin===0){
           clearInterval(pomoTimer); pomoAtivo=false;
-          garantirCiclosDoDia(); DB.pomoCiclosData.ciclos++; if(!Array.isArray(DB.pomoHistorico)) DB.pomoHistorico=[]; DB.pomoHistorico.push({data:todayISO(),minutos:pomoDuracao||25}); salvar();
+          if(pomoEhPausa){
+            toast('☕ Pausa terminada! Bora focar de novo?');
+            setPomodoro(25); document.getElementById('pomoBtn').textContent='▶️ Começar foco';
+            return;
+          }
+          garantirCiclosDoDia(); DB.pomoCiclosData.ciclos++; if(!Array.isArray(DB.pomoHistorico)) DB.pomoHistorico=[]; DB.pomoHistorico.push({data:todayISO(),minutos:pomoDuracao||25,materia:pomoMateriaAtual()||null}); salvar();
           rankingRegistrarAtividade('pomodoro_concluido','pomodoro-'+todayISO()+'-'+DB.pomoCiclosData.ciclos,'pomodoro-concluido');
           document.getElementById('pomoCiclos').textContent='Ciclos concluídos hoje: '+DB.pomoCiclosData.ciclos;
-          toast('🎉 Pomodoro concluído!');
-          setPomodoro(25); document.getElementById('pomoBtn').textContent='▶️ Começar foco';
+          var pausaLonga=DB.pomoCiclosData.ciclos%4===0;
+          toast('🎉 Pomodoro concluído! '+(pausaLonga?'Hora da pausa longa 🌴':'Pausa curta de 5 min ☕'));
+          setPausaPomodoro(pausaLonga?15:5);
           return;
         }
         pomoMin--; pomoSeg=59;
