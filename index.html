@@ -187,6 +187,20 @@ textarea.field{min-height:88px;resize:vertical}
 .qg-resitem{border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:11px;margin-bottom:8px}
 .qg-resitem.errou{border-color:#4A2530;background:var(--danger-dim)}
 .qg-statgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 1fr;gap:8px;margin-top:6px}
+.q-acc{padding:0;overflow:hidden}
+.q-acc-head{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;background:transparent;border:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+.q-acc-head:active{background:var(--surface2)}
+.q-acc-ico{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto;background:var(--coral-dim)}
+.q-acc-ico.teal{background:var(--teal-dim)} .q-acc-ico.gold{background:var(--surface3)}
+.q-acc-txt{flex:1;min-width:0}.q-acc-txt b{display:block;font-size:15px;line-height:1.25}.q-acc-txt span{display:block;color:var(--ink-dim);font-size:12px;line-height:1.4;margin-top:3px}
+.q-acc-seta{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface2);border:1px solid var(--line);font-size:17px;font-weight:800;flex:0 0 auto;transition:transform .2s}
+.q-acc.aberta{border-color:var(--coral)}
+.q-acc.aberta .q-acc-seta{transform:rotate(180deg);background:linear-gradient(120deg,var(--coral),#FF9257);color:#1A0E07;border-color:transparent}
+.q-acc-body{display:none;border-top:1px solid var(--line);padding:4px 16px 16px}
+.q-acc.aberta .q-acc-body{display:block}
+.q-acc-body>.card{margin:12px 0 0}
+.q-acc-body>.day-header{padding-left:0;padding-right:0}
+.q-acc-fechar{margin-top:12px}
 
 /* =============== TEMAS DO APLICATIVO =============== */
 .tema-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:0 20px}
@@ -529,14 +543,14 @@ Informática</textarea>
 
   <div class="screen" id="screen-quest">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Gere questões com IA e acompanhe seu desempenho</div></div></div>
-    <div class="subtabs">
-      <span class="subtab on" id="qtab-registro" onclick="setQuestSubTab('registro')" data-i18n="quest_tab_desempenho">📊 Meu desempenho</span>
-      <span class="subtab" id="qtab-gerador" onclick="setQuestSubTab('gerador')" data-i18n="quest_tab_gerador">🤖 Gerar questões</span>
-    </div>
-
-    <div class="card">
-      <h4>📸 Corrigir questão por foto</h4>
-      <div class="muted">Tire foto da questão da prova, diga a alternativa que você marcou e a IA diz se acertou, qual era a certa e por quê.</div>
+    <div class="card q-acc" id="qAcc-foto">
+      <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-foto" onclick="qAlternarSecao('foto')">
+        <span class="q-acc-ico">📸</span>
+        <span class="q-acc-txt"><b>Corrigir questão por foto</b><span>Foto ou print da questão, com correção da IA</span></span>
+        <span class="q-acc-seta" aria-hidden="true">⌄</span>
+      </button>
+      <div class="q-acc-body" id="qAccBody-foto">
+      <div class="muted" style="margin-top:10px">Tire foto da questão da prova, diga a alternativa que você marcou e a IA diz se acertou, qual era a certa e por quê.</div>
       <input type="file" id="qfFoto" accept="image/*" capture="environment" style="display:none" onchange="qfEscolherFoto(event)">
       <button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('qfFoto').click()">📷 Tirar / escolher foto da questão</button>
       <div id="qfPreview" style="margin-top:10px"></div>
@@ -547,10 +561,19 @@ Informática</textarea>
       <input class="field" id="qfMateria" placeholder="Matéria (opcional) ex: Direito Constitucional">
       <button class="btn" style="margin-top:10px" onclick="qfCorrigir()">✅ Corrigir com a IA</button>
       <div id="qfResultado" style="margin-top:10px"></div>
+      <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('foto')">Fechar</button>
+      </div>
     </div>
 
     <div id="questRegistro">
-      <div class="card">
+      <div class="card q-acc" id="qAcc-desempenho">
+        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-desempenho" onclick="qAlternarSecao('desempenho')">
+          <span class="q-acc-ico teal">📊</span>
+          <span class="q-acc-txt"><b>Meu desempenho</b><span>Questões, acertos, erros e matérias</span></span>
+          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+        </button>
+        <div class="q-acc-body" id="qAccBody-desempenho">
+        <div style="margin-top:12px">
         <div class="muted" style="font-weight:700;color:var(--ink-dim);margin-bottom:2px" data-i18n="quest_hoje">HOJE</div>
         <div class="statgrid">
           <div class="statbox"><b id="qHojeTotal">0</b><small data-i18n="quest_stat_questoes_hoje">questões hoje</small></div>
@@ -563,9 +586,19 @@ Informática</textarea>
           <div class="statbox" style="background:var(--teal-dim)"><b id="qCertas" style="color:var(--teal)">0</b><small data-i18n="quest_stat_acertos">acertos</small></div>
           <div class="statbox" style="background:var(--danger-dim)"><b id="qErradas" style="color:var(--danger)">0</b><small data-i18n="quest_stat_erros">erros</small></div>
         </div>
+        </div>
+        <div class="card"><h4>🎯 Desempenho por matéria</h4><div id="qDesempenhoMateria" class="muted">Responda questões para ver seus pontos fortes e fracos por matéria.</div></div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('desempenho')">Fechar</button>
+        </div>
       </div>
-      <div class="card">
-        <h4 data-i18n="quest_novo_h">➕ Novo registro de hoje</h4>
+      <div class="card q-acc" id="qAcc-registro">
+        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-registro" onclick="qAlternarSecao('registro')">
+          <span class="q-acc-ico gold">➕</span>
+          <span class="q-acc-txt"><b>Novo registro e histórico</b><span>Anote questões feitas e veja registros anteriores</span></span>
+          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+        </button>
+        <div class="q-acc-body" id="qAccBody-registro">
+        <h4 data-i18n="quest_novo_h" style="margin-top:12px">➕ Novo registro de hoje</h4>
         <input class="field" id="qMateria" style="margin-top:8px" placeholder="Matéria / tópico ex: Português - Crase" data-i18n-ph="ph_qmateria">
         <div class="field-label" data-i18n="quest_qtd_label">Quantidade de questões feitas</div>
         <input class="field" id="qQtd" type="number" min="0" placeholder="Ex: 10" oninput="onQtdQuestoesInput()">
@@ -580,14 +613,22 @@ Informática</textarea>
           </div>
         </div>
         <button class="btn" onclick="addQuestao()" data-i18n="quest_salvar_btn">💾 Salvar registro do dia</button>
+        <div id="listaQuestoes"></div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('registro')">Fechar</button>
+        </div>
       </div>
-      <div class="card"><h4>🎯 Desempenho por matéria</h4><div id="qDesempenhoMateria" class="muted">Responda questões para ver seus pontos fortes e fracos por matéria.</div></div><div id="listaQuestoes"></div>
     </div>
 
-    <div id="questGerador" style="display:none">
-      <div class="card" id="qBancoRealCard">
-        <h4>🏛️ Banco de questões reais</h4>
-        <div class="muted">Questões que já caíram em concurso (2018–2026), com banca e ano. Escolha cargo, matéria e assunto.</div>
+    <div id="questGerador">
+      <div class="card q-acc" id="qAcc-banco">
+        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-banco" onclick="qAlternarSecao('banco')">
+          <span class="q-acc-ico gold">🏛️</span>
+          <span class="q-acc-txt"><b>Banco de questões reais</b><span>Questões de concurso por cargo, matéria e assunto</span></span>
+          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+        </button>
+        <div class="q-acc-body" id="qAccBody-banco">
+        <div id="qBancoRealCard">
+        <div class="muted" style="margin-top:10px">Questões que já caíram em concurso (2018–2026), com banca e ano. Escolha cargo, matéria e assunto.</div>
         <div class="field-label" style="margin-top:12px">Cargo</div>
         <select class="field" id="qbCargo"><option value="">Todos os cargos</option></select>
         <div class="row">
@@ -596,10 +637,19 @@ Informática</textarea>
         </div>
         <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
         <div class="muted" id="qbStatus" style="margin-top:8px"></div>
+        </div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('banco')">Fechar</button>
+        </div>
       </div>
-      <div class="card" id="pcCard">
-        <h4>📝 Fazer prova completa (simulado)</h4>
-        <div class="muted">Escolha uma prova real do banco e faça todas as questões dela, na ordem, com cronômetro — como no dia do concurso.</div>
+      <div class="card q-acc" id="qAcc-prova">
+        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-prova" onclick="qAlternarSecao('prova')">
+          <span class="q-acc-ico teal">📝</span>
+          <span class="q-acc-txt"><b>Fazer prova completa (simulado)</b><span>Prova real inteira, na ordem e com cronômetro</span></span>
+          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+        </button>
+        <div class="q-acc-body" id="qAccBody-prova">
+      <div id="pcCard">
+        <div class="muted" style="margin-top:10px">Escolha uma prova real do banco e faça todas as questões dela, na ordem, com cronômetro — como no dia do concurso.</div>
         <div class="field-label" style="margin-top:12px">Banca · concurso · cargo · ano</div>
         <select class="field" id="pcProva" onchange="pcAtualizarInfo()"><option value="">Carregando provas…</option></select>
         <div class="muted" id="pcInfo" style="margin-top:8px"></div>
@@ -608,9 +658,18 @@ Informática</textarea>
       </div>
       <div id="pcTelaProva" class="card" style="display:none"></div>
       <div id="pcTelaResult" class="card" style="display:none"></div>
-      <div id="qgTelaForm" class="card">
-        <h4 data-i18n="qg_form_h">🤖 Gerador de questões com IA</h4>
-        <div class="muted" data-i18n="qg_form_sub">Escolha matéria, assunto e banca — gere até 20 questões inéditas</div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('prova')">Fechar</button>
+        </div>
+      </div>
+      <div class="card q-acc" id="qAcc-ia">
+        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-ia" onclick="qAlternarSecao('ia')">
+          <span class="q-acc-ico">🤖</span>
+          <span class="q-acc-txt"><b>Gerador de questões com IA</b><span>Questões novas por matéria, assunto e banca</span></span>
+          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+        </button>
+        <div class="q-acc-body" id="qAccBody-ia">
+      <div id="qgTelaForm">
+        <div class="muted" style="margin-top:10px" data-i18n="qg_form_sub">Escolha matéria, assunto e banca — gere até 20 questões inéditas</div>
         <div class="field-label" style="margin-top:12px" data-i18n="qg_idioma_label">🌐 Idioma das questões</div>
         <div class="pillrow">
           <span class="pill on" id="qgLang-pt" onclick="qgSetIdioma('pt')">🇧🇷 Português</span>
@@ -700,6 +759,9 @@ Informática</textarea>
           <button class="btn" onclick="qgVoltarInicio()" data-i18n="qg_novas">🤖 Gerar novas</button>
         </div>
         <div class="muted" style="margin-top:10px" data-i18n="qg_salvo_desempenho">✅ Este resultado já foi somado ao seu desempenho.</div>
+      </div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('ia')">Fechar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -824,7 +886,7 @@ Informática</textarea>
       <label class="rk-label">Acertos da última vaga / nota de corte estimada (opcional)<input class="field" id="rkVagaCorte" type="number" min="0" max="500" placeholder="Ex.: 38"></label>
       <div id="rkListasRegiao"></div>
       <button class="btn" onclick="rkSalvarVaga()">🎯 Salvar e acompanhar minha vaga</button>
-      <button class="btn ghost rk-btn-foto" onclick="navigate('screen-quest')">📸 Corrigir questão por foto/print com IA</button>
+      <button class="btn ghost rk-btn-foto" onclick="navigate('screen-quest');qAbrirSecao('foto',true)">📸 Corrigir questão por foto/print com IA</button>
       <div id="rkVagaStatus"><div class="rk-resultado"><div class="rk-resultado-titulo">👀 Sua situação</div>Salve o cargo e as vagas aqui em cima para ver se você está dentro ou fora.</div></div>
     </div>
 
@@ -1982,7 +2044,7 @@ function navigate(id){
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
-  if(id==='screen-quest'){ if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
+  if(id==='screen-quest'){ if(typeof pcAtual!=='undefined'&&pcAtual) qAbrirSecao('prova'); else if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
   if(id==='screen-flash') renderFlashcards();
   if(id==='screen-redacao') renderRedacao();
   if(id==='screen-premium') renderPremium();
@@ -2837,12 +2899,34 @@ function excluirQuestao(id){
    antigo "gerador-offline.html", agora integrado ao tema visual do app e ao registro
    de desempenho: ao terminar um simulado gerado, o resultado é somado automaticamente
    em "Meu desempenho". */
+var qSecaoAberta=null;
+function qAtualizarSecoes(){
+  document.querySelectorAll('#screen-quest .q-acc').forEach(function(card){
+    var aberta=card.id==='qAcc-'+qSecaoAberta;
+    card.classList.toggle('aberta',aberta);
+    var head=card.querySelector('.q-acc-head');
+    if(head) head.setAttribute('aria-expanded',aberta?'true':'false');
+  });
+}
+function qAbrirSecao(id,rolar){
+  qSecaoAberta=id;
+  qAtualizarSecoes();
+  if(id==='ia'&&typeof qgPopularEdital==='function') qgPopularEdital();
+  if(rolar){
+    var card=document.getElementById('qAcc-'+id);
+    if(card) setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},30);
+  }
+}
+function qFecharSecao(id){
+  if(qSecaoAberta===id) qSecaoAberta=null;
+  qAtualizarSecoes();
+}
+function qAlternarSecao(id){
+  if(qSecaoAberta===id) qFecharSecao(id);
+  else qAbrirSecao(id);
+}
 function setQuestSubTab(tab){
-  document.getElementById('qtab-registro').classList.toggle('on', tab==='registro');
-  document.getElementById('qtab-gerador').classList.toggle('on', tab==='gerador');
-  document.getElementById('questRegistro').style.display = tab==='registro' ? 'block' : 'none';
-  document.getElementById('questGerador').style.display = tab==='gerador' ? 'block' : 'none';
-  if(tab==='gerador') qgPopularEdital();
+  qAbrirSecao(tab==='registro'?'desempenho':'ia',true);
 }
 
 var qgIdioma='pt', qgBanco=[], qgIdx=0, qgRespostas={}, qgTempos={}, qgTimerInt=null, qgSeg=0, qgPausado=false, qgTela='form';
@@ -2889,6 +2973,7 @@ function qgAplicarFiltro(qs){ var _v={}; qs=(qs||[]).filter(function(q){ var k=S
   return qs;
 }
 function qgRevisarErradas(){
+  qAbrirSecao('ia',true);
   var erradas=qgBanco.filter(function(q,i){ var r=qgRespostas[i]; return !(r&&r.correta); });
   if(!erradas.length){ toast('Você não errou nenhuma 🎉'); return; }
   qgBanco=erradas; qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
@@ -2938,6 +3023,7 @@ function qgStartTimer(){
   qgTimerInt=setInterval(function(){ if(!qgPausado){ qgSeg++; document.getElementById('qgTimer').textContent=qgFmt(qgSeg); } },1000);
 }
 function qgIniciarProva(){
+  qAbrirSecao('ia',true);
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
   document.getElementById('qgTelaForm').style.display='none';
@@ -2950,6 +3036,7 @@ function qgPausarTimer(){
   document.getElementById('qgBtnPausar').textContent=qgPausado?T('qg_continuar'):T('qg_pausar');
 }
 async function qgGerar(){
+  qAbrirSecao('ia');
   if(((document.getElementById('qgFiltro')||{}).value)==='erradas'){
     var erradas=qgBancoErradas();
     var qtdE=parseInt(document.getElementById('qgQtd').value,10)||10;
@@ -3174,6 +3261,7 @@ async function pcIniciar(){
   if(!pcProvas.length) await pcCarregarOpcoes(true);
   var p=pcSelecionada();
   if(!p||!p.questoes.length){toast('Escolha uma prova com questões no banco 📝');return;}
+  qAbrirSecao('prova',true);
   pcAtual=p;pcIdx=0;pcRespostas={};pcPausado=false;pcEnviadoPosicao=false;pcResultado=null;
   pcRestante=p.questoes.length*180;
   document.getElementById('pcCard').style.display='none';
@@ -3225,6 +3313,7 @@ function pcCancelar(){
     clearInterval(pcTimerInt);pcAtual=null;pcRespostas={};
     document.getElementById('pcTelaProva').style.display='none';
     document.getElementById('pcCard').style.display='block';
+    qAbrirSecao('prova',true);
   });
 }
 function pcRevisar(){
@@ -3322,6 +3411,7 @@ function pcVoltar(){
   document.getElementById('pcTelaResult').style.display='none';
   document.getElementById('pcTelaProva').style.display='none';
   document.getElementById('pcCard').style.display='block';
+  qAbrirSecao('prova',true);
   pcAtualizarInfo();
 }
 
@@ -3436,12 +3526,14 @@ function qgMostrarResultado(){
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
 }
 function qgVoltarInicio(){
+  qAbrirSecao('ia');
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaForm').style.display='block';
 }
 function qgRefazer(){
+  qAbrirSecao('ia',true);
   qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaProva').style.display='block';
