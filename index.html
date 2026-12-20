@@ -411,6 +411,18 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 .perfil-grupo{padding:16px 20px 0;font-size:12px;font-weight:900;letter-spacing:.4px;color:var(--ink-faint)}
 .card-perigo{border-color:var(--danger)!important}
 .btn-novo-wrap{padding:12px 20px 0}
+
+/* ===== LOTE 2: primeiro uso guiado + continuar de onde parei ===== */
+.cont-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;cursor:pointer;color:var(--ink);font-family:inherit}
+.cont-item:active{transform:scale(.98)}
+.cont-ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;background:var(--coral-dim)}
+.cont-ico.teal{background:var(--teal-dim)} .cont-ico.gold{background:var(--surface3)}
+.cont-txt{flex:1;min-width:0}.cont-txt b{display:block;font-size:14px;line-height:1.3;overflow-wrap:break-word}
+.cont-txt span{display:block;color:var(--ink-dim);font-size:12px;line-height:1.4;margin-top:2px;overflow-wrap:break-word}
+.cont-seta{font-size:18px;color:var(--ink-faint);flex:0 0 auto}
+.onb-card{border:1px solid var(--gold)!important;background:linear-gradient(150deg,var(--surface),var(--coral-dim) 170%)}
+.onb-card h4{font-size:16px}
+.onb-pular{background:none;border:none;color:var(--ink-dim);font-size:13px;font-weight:700;cursor:pointer;padding:10px 4px 2px;font-family:inherit}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -480,7 +492,8 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
         <div class="hstat"><b id="hsPerc">0%</b><span>📊 <span data-i18n="hs_perc">acerto</span></span></div>
       </div>
     </div>
-    <div class="card" id="painelHoje" style="margin:14px 20px 0;border:1px solid var(--gold)"><b>📌 Hoje</b><div id="hojeTexto" class="muted" style="margin-top:6px"></div><button class="btn" style="margin-top:10px" onclick="continuarEstudando()">▶️ Continuar estudando</button><div class="hoje-frase" id="fraseMotivacional"><img id="fraseImg" alt=""><div class="hoje-frase-txt" id="fraseTexto"></div><span class="pill" onclick="outraFrase()" title="Outra frase">🔀</span></div></div>
+    <div id="primeiroUso"></div>
+    <div class="card" id="painelHoje" style="margin:14px 20px 0;border:1px solid var(--gold)"><b>▶️ Continuar de onde parei</b><div id="hojeTexto" class="muted" style="margin-top:6px"></div><div id="continuarLista"></div><div class="hoje-frase" id="fraseMotivacional"><img id="fraseImg" alt=""><div class="hoje-frase-txt" id="fraseTexto"></div><span class="pill" onclick="outraFrase()" title="Outra frase">🔀</span></div></div>
     <div class="section-label"><h3 data-i18n="sec_ferramentas">FERRAMENTAS</h3></div>
     <div class="tool-grid" id="toolGrid"></div>
     <div class="card premium-banner" id="premiumBanner" onclick="navigate('screen-premium')"><div style="font-size:30px">👑</div><div style="flex:1"><b>Estudo Turbo Premium</b><div class="muted">Sem anúncios + temas exclusivos</div></div><div style="font-size:18px">›</div></div>
@@ -1184,6 +1197,7 @@ Informática</textarea>
     <div class="perfil-grupo">APP</div>
     <div class="card">
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
+      <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
     </div>
     <div class="card" style="border-color:#2A3A46;background:linear-gradient(120deg,#132430,#1B1C24)">
@@ -2092,6 +2106,7 @@ setTimeout(fraseDoDia,600);
 
 
 function renderPainelHoje(){
+  if(typeof renderContinuarDeOndeParei==='function'){ renderContinuarDeOndeParei(); return; }
   var el=document.getElementById('hojeTexto'); if(!el) return;
   var ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null;
   var hoje=todayISO(), tarefas=[];
@@ -2229,6 +2244,8 @@ function renderHome(){
   var ac=DB.questoes.reduce(function(s,q){return s+q.acertos;},0);
   document.getElementById('hsPerc').textContent = tot ? Math.round(ac/tot*100)+'%' : '0%';
   renderToolGrid(); renderHeroTema();
+  if(typeof renderPrimeiroUso==='function') renderPrimeiroUso();
+  if(typeof renderContinuarDeOndeParei==='function') renderContinuarDeOndeParei();
 }
 function renderHeroTema(){
   var tm=temaAtual(), a=document.getElementById('heroFrase'), m=document.getElementById('heroMascote');
@@ -5661,7 +5678,7 @@ var leitorPdf={doc:null, nome:'', pagina:1, total:0, zoom:1, textos:{}, renderiz
 var CORES_MARCACAO={amarelo:'#FFE45C', verde:'#8CF0A4', rosa:'#FFB3D1', azul:'#9AD6FF'};
 function garantirPdfLeitura(){ if(!DB.pdfLeitura||typeof DB.pdfLeitura!=='object') DB.pdfLeitura={}; return DB.pdfLeitura; }
 function registroPdfAtual(){ var r=garantirPdfLeitura(); if(!leitorPdf.nome) return null; if(!r[leitorPdf.nome]) r[leitorPdf.nome]={pagina:1,total:leitorPdf.total,marcadores:[],modo:leitorPdf.modo||'claro'}; return r[leitorPdf.nome]; }
-function salvarPosicaoPdf(){ if(!leitorPdf.doc||!leitorPdf.nome) return; var reg=registroPdfAtual(); if(!reg) return; reg.pagina=leitorPdf.pagina; reg.total=leitorPdf.total; reg.modo=leitorPdf.modo; salvar(); }
+function salvarPosicaoPdf(){ if(!leitorPdf.doc||!leitorPdf.nome) return; var reg=registroPdfAtual(); if(!reg) return; reg.pagina=leitorPdf.pagina; reg.total=leitorPdf.total; reg.modo=leitorPdf.modo; reg.atualizadoEm=Date.now(); salvar(); }
 function atualizarProgressoPdf(){
   var wrap=document.getElementById('pdfProgressoWrap'), barra=document.getElementById('pdfProgressoBarra'), txt=document.getElementById('pdfProgressoTexto');
   if(!wrap||!barra||!txt) return;
@@ -8044,6 +8061,188 @@ function irPassoGerar(n){
   }
   window.scrollTo(0,0);
   if(typeof agendarTraducaoAuto==='function') agendarTraducaoAuto();
+}
+
+/* ===== LOTE 2: primeiro uso guiado + continuar de onde parei ===== */
+var _onbSucesso=false, _contPdf=null, _contVade=null;
+function temDadosDeUso(){
+  function tem(a){ return Array.isArray(a)&&a.length>0; }
+  if(tem(DB.cronogramas)||tem(DB.flashcards)||tem(DB.questoes)||tem(DB.resumos)||tem(DB.erros)||
+     tem(DB.marcacoesPDF)||tem(DB.mapasMentais)||tem(DB.redacoes)||tem(DB.casos)||
+     tem(DB.vadeHistorico)||tem(DB.diasEstudados)) return true;
+  if(DB.pdfLeitura && typeof DB.pdfLeitura==='object' && Object.keys(DB.pdfLeitura).length) return true;
+  return false;
+}
+function deveMostrarPrimeiroUso(){
+  if(!DB.user) return false;
+  if(DB.primeiroUsoAberto) return true;
+  if(DB.primeiroUsoFeito) return false;
+  return !temDadosDeUso();
+}
+function renderPrimeiroUso(){
+  var el=document.getElementById('primeiroUso'); if(!el) return;
+  if(_onbSucesso){
+    if(el.querySelector('#onbSucessoCard')) return;
+    var ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null;
+    var diaHoje=ativo?ativo.dias.find(function(d){return d.dataISO===todayISO();}):null;
+    var t=diaHoje&&diaHoje.tarefas.length?diaHoje.tarefas[0]:null;
+    el.innerHTML='<div class="card onb-card" id="onbSucessoCard" style="margin:14px 20px 0">'+
+      '<h4>🎉 Cronograma pronto!</h4>'+
+      '<div class="muted" style="margin-top:6px;line-height:1.55">'+(ativo?escapeHtml(ativo.nome)+' • '+ativo.dias.length+' dias':'')+
+      (t?'<br>📚 Hoje: <b>'+escapeHtml(t.materia||'')+'</b> — '+escapeHtml(t.topico||''):'')+
+      '<br>É um cronograma inicial com as matérias básicas. Depois, cole o edital do seu cargo em Gerar cronograma para deixar tudo certinho com o seu concurso.</div>'+
+      '<button type="button" class="btn" onclick="navigate(\'screen-crono\')">▶️ Estudar agora</button>'+
+      '<button type="button" class="btn ghost" onclick="primeiroUsoColarEdital()">📋 Colar o edital do meu cargo</button>'+
+      '<button type="button" class="onb-pular" onclick="fecharSucessoPrimeiroUso()">Fechar</button></div>';
+    return;
+  }
+  if(!deveMostrarPrimeiroUso()){ el.innerHTML=''; return; }
+  if(el.querySelector('#onbCargo')) return; /* já aberto: não apaga o que a pessoa digitou */
+  var dados=DB.primeiroUsoDados||{};
+  var refazendo=!!DB.primeiroUsoAberto && temDadosDeUso();
+  el.innerHTML='<div class="card onb-card" style="margin:14px 20px 0">'+
+    '<h4>👋 Vamos montar seu cronograma?</h4>'+
+    '<div class="muted" style="margin-top:6px;line-height:1.55">Responda só 3 perguntinhas e o app já gera seu plano de estudos.'+
+    (refazendo?'<br>Isso cria um <b>novo</b> cronograma — o atual continua salvo.':'')+'</div>'+
+    '<label class="field-label" for="onbCargo">🎯 1. Qual cargo você quer?</label>'+
+    '<input class="field" id="onbCargo" placeholder="Ex.: Técnico do Seguro Social — INSS" autocomplete="off" value="'+escapeHtml(dados.cargo||'')+'">'+
+    '<label class="field-label" for="onbDataProva">📅 2. Quando é a prova? <span class="muted">(se ainda não souber, deixe em branco)</span></label>'+
+    '<input class="field" id="onbDataProva" type="date" value="'+escapeHtml(dados.dataProva||'')+'">'+
+    '<label class="field-label" for="onbHoras">⏰ 3. Quantas horas por dia você consegue estudar?</label>'+
+    '<input class="field" id="onbHoras" type="number" min="0.5" max="16" step="0.5" inputmode="decimal" placeholder="Ex.: 2" value="'+escapeHtml(dados.horas||'')+'">'+
+    '<button type="button" class="btn" onclick="gerarPrimeiroUso()">⚡ Gerar meu cronograma</button>'+
+    '<button type="button" class="onb-pular" onclick="pularPrimeiroUso()">Pular por agora</button></div>';
+}
+function pularPrimeiroUso(){
+  DB.primeiroUsoFeito=true; DB.primeiroUsoAberto=false; _onbSucesso=false; salvar();
+  var el=document.getElementById('primeiroUso'); if(el) el.innerHTML='';
+  if(typeof renderContinuarDeOndeParei==='function') renderContinuarDeOndeParei();
+  toast('Tudo bem! Você pode gerar seu cronograma quando quiser 📅');
+}
+function fecharSucessoPrimeiroUso(){
+  _onbSucesso=false;
+  var el=document.getElementById('primeiroUso'); if(el) el.innerHTML='';
+}
+function primeiroUsoColarEdital(){
+  fecharSucessoPrimeiroUso();
+  navigate('screen-gerar');
+  if(typeof irPassoGerar==='function') irPassoGerar(2);
+}
+function refazerPrimeiroUso(){
+  DB.primeiroUsoAberto=true; _onbSucesso=false; salvar();
+  var el=document.getElementById('primeiroUso'); if(el) el.innerHTML='';
+  navigate('screen-home');
+  renderPrimeiroUso();
+  setTimeout(function(){ var c=document.getElementById('primeiroUso'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); },60);
+}
+function gerarPrimeiroUso(){
+  var cargo=String((document.getElementById('onbCargo')||{}).value||'').trim();
+  var dataProva=String((document.getElementById('onbDataProva')||{}).value||'').trim();
+  var horas=parseFloat(String((document.getElementById('onbHoras')||{}).value||'').replace(',','.'));
+  if(!cargo){ toast('Conta pra gente qual cargo você quer 🎯'); var c=document.getElementById('onbCargo'); if(c) c.focus(); return; }
+  if(!isFinite(horas)||horas<=0) horas=2;
+  horas=Math.min(16,Math.max(0.5,horas));
+  var dias=30;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(dataProva)){
+    var diff=Math.ceil((new Date(dataProva+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000);
+    if(diff>0) dias=Math.max(7,Math.min(365,diff));
+  } else dataProva='';
+  /* Preenche o fluxo existente de gerar cronograma e gera por ele. */
+  var set=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
+  set('cargoPretendido',cargo); set('horasPorDia',horas); set('dataProvaCrono',dataProva); set('dataInicioCrono',todayISO());
+  var mats=document.getElementById('matsInput');
+  if(mats && !mats.value.trim()) mats.value='Português\nRaciocínio Lógico\nDireito Constitucional\nDireito Administrativo\nInformática';
+  if(typeof setDias==='function') setDias(dias);
+  gerarCronograma();
+  var ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null;
+  if(!ativo){ toast('Não consegui gerar agora — tente de novo'); return; }
+  ativo.nome=cargo+' • '+ativo.dias.length+'d';
+  ativo.cargo=cargo;
+  DB.primeiroUsoFeito=true; DB.primeiroUsoAberto=false;
+  DB.primeiroUsoDados={cargo:cargo,dataProva:dataProva,horas:horas};
+  salvar();
+  _onbSucesso=true;
+  var el=document.getElementById('primeiroUso'); if(el) el.innerHTML='';
+  renderHome();
+  setTimeout(function(){ var c=document.getElementById('primeiroUso'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); },60);
+}
+function ultimoPdfLido(){
+  if(typeof leitorPdf!=='undefined' && leitorPdf.doc && leitorPdf.nome)
+    return {nome:leitorPdf.nome,pagina:leitorPdf.pagina,total:leitorPdf.total,aberto:true};
+  var regs=(DB.pdfLeitura&&typeof DB.pdfLeitura==='object')?DB.pdfLeitura:{};
+  var melhor=null;
+  Object.keys(regs).forEach(function(nome){
+    var r=regs[nome]||{};
+    var item={nome:nome,pagina:Number(r.pagina)||1,total:Number(r.total)||0,aberto:false,quando:Number(r.atualizadoEm)||0};
+    if(!melhor || item.quando>melhor.quando) melhor=item;
+  });
+  return melhor;
+}
+function renderContinuarDeOndeParei(){
+  var lista=document.getElementById('continuarLista'); if(!lista) return;
+  var hojeEl=document.getElementById('hojeTexto');
+  var hoje=todayISO(), itens=[], resumoHoje='';
+  var ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null;
+  if(ativo){
+    var diaHoje=ativo.dias.find(function(d){return d.dataISO===hoje;});
+    if(diaHoje && diaHoje.tarefas.length){
+      var pend=diaHoje.tarefas.filter(function(t){return !t.estudada;});
+      resumoHoje='📌 Hoje: '+pend.length+' de '+diaHoje.tarefas.length+' tarefa(s) para fazer';
+      if(pend.length){
+        var t=pend[0];
+        itens.push({ico:'📚',cls:'',titulo:'Hoje: '+(t.materia||'Estudar'),sub:(t.topico||'')+(t.tempoMinutos?' • ⏱️ '+formatarTempo(t.tempoMinutos):'')+' • '+pend.length+' de '+diaHoje.tarefas.length+' tarefas de hoje',ir:'crono'});
+      } else {
+        itens.push({ico:'✅',cls:'teal',titulo:'Tudo feito hoje, parabéns!',sub:'Toque para ver seu cronograma',ir:'crono'});
+      }
+    } else {
+      var prox=ativo.dias.find(function(d){return d.dataISO>hoje && d.tarefas.length;});
+      resumoHoje='📌 Hoje: nenhuma tarefa no cronograma de hoje';
+      if(prox) itens.push({ico:'📅',cls:'',titulo:'Próxima tarefa: '+(prox.tarefas[0].materia||''),sub:(prox.dataBR||'')+' — '+(prox.tarefas[0].topico||''),ir:'crono'});
+    }
+  }
+  var revs=[]; try{ revs=(typeof revisoesPendentes==='function')?revisoesPendentes():[]; }catch(e){}
+  if(revs.length){
+    var atrasadas=revs.filter(function(r){return r.atrasada;}).length;
+    itens.push({ico:'🔁',cls:'gold',titulo:revs.length+(revs.length===1?' revisão esperando':' revisões esperando'),
+      sub:(atrasadas?atrasadas+' vencida(s) • ':'')+'revisão de 1, 7 e 21 dias',ir:'revisao'});
+  }
+  _contPdf=ultimoPdfLido();
+  if(_contPdf) itens.push({ico:'📕',cls:'',titulo:_contPdf.nome,
+    sub:'Você parou na página '+_contPdf.pagina+(_contPdf.total?' de '+_contPdf.total:'')+(_contPdf.aberto?'':' • toque e abra o mesmo PDF para voltar nela'),ir:'pdf'});
+  _contVade=(Array.isArray(DB.vadeHistorico)&&DB.vadeHistorico.length)?DB.vadeHistorico[0]:null;
+  if(_contVade) itens.push({ico:'⚖️',cls:'teal',titulo:_contVade.lei,
+    sub:'Lei em leitura no Vade Mecum'+(_contVade.artigo?' • Art. '+_contVade.artigo:''),ir:'vade'});
+  if(hojeEl) hojeEl.textContent=resumoHoje;
+  if(!itens.length){
+    lista.innerHTML=deveMostrarPrimeiroUso()
+      ? '<div class="muted" style="margin-top:10px;line-height:1.55">Responda as 3 perguntinhas acima e seu plano de hoje aparece aqui. 🚀</div>'
+      : '<div class="muted" style="margin-top:10px;line-height:1.55">Nada para continuar ainda. Gere um cronograma e comece hoje! 🚀</div>'+
+        '<button type="button" class="btn" onclick="navigate(\'screen-gerar\')">⚡ Gerar cronograma</button>';
+    return;
+  }
+  lista.innerHTML=itens.map(function(it){
+    return '<button type="button" class="cont-item" onclick="continuarIr(\''+it.ir+'\')">'+
+      '<span class="cont-ico '+it.cls+'">'+it.ico+'</span>'+
+      '<span class="cont-txt"><b>'+escapeHtml(it.titulo)+'</b><span>'+escapeHtml(it.sub)+'</span></span>'+
+      '<span class="cont-seta">›</span></button>';
+  }).join('');
+}
+function continuarIr(tipo){
+  if(tipo==='crono'){ navigate('screen-crono'); return; }
+  if(tipo==='revisao'){ navigate('screen-revisao'); return; }
+  if(tipo==='pdf'){
+    navigate('screen-pdf');
+    if(_contPdf && _contPdf.aberto && typeof irParaPaginaPdf==='function'){ irParaPaginaPdf(_contPdf.pagina); }
+    else if(_contPdf){
+      var nome=document.getElementById('leitorPdfNome');
+      if(nome) nome.textContent='📕 Você parou em “'+_contPdf.nome+'”, página '+_contPdf.pagina+(_contPdf.total?' de '+_contPdf.total:'')+'. Abra o mesmo PDF aqui e o app volta direto para essa página.';
+      toast('Abra o mesmo PDF e você volta para a página '+_contPdf.pagina+' 📖');
+    }
+    return;
+  }
+  if(tipo==='vade' && _contVade && typeof vadeAbrirPorNome==='function'){
+    vadeAbrirPorNome(_contVade.lei,_contVade.artigo||undefined);
+  }
 }
 
 </script>
