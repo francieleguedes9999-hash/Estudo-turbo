@@ -233,6 +233,10 @@ textarea.field{min-height:88px;resize:vertical}
 mark.mk{border-radius:3px;padding:0 1px;color:#141414}
 mark.mk-amarelo{background:#FFE45C} mark.mk-verde{background:#8CF0A4}
 mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
+.pdf-progress{height:8px;background:var(--surface3);border-radius:99px;overflow:hidden;margin-top:8px}.pdf-progress>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:99px;transition:width .3s}
+#pdfCanvasWrap.pdf-modo-sepia{background:#F3E9D2}#pdfCanvasWrap.pdf-modo-sepia canvas{filter:sepia(.55) brightness(.97) contrast(.95)}
+#pdfCanvasWrap.pdf-modo-escuro{background:#111}#pdfCanvasWrap.pdf-modo-escuro canvas{filter:invert(.92) hue-rotate(180deg) brightness(.92)}
+.pdf-indice-item{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}.pdf-indice-item:active{background:var(--surface2)}
 .cor-dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(255,255,255,.25)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -816,13 +820,30 @@ Informática</textarea>
         <button class="btn sm ghost" onclick="pdfPaginaProxima()">Próxima ▶</button>
       </div>
       <div class="muted" id="pdfPaginaInfo" style="margin-top:6px"></div>
+      <div class="pdf-progress" id="pdfProgressoWrap" style="display:none"><div id="pdfProgressoBarra" style="width:0%"></div></div>
+      <div class="muted" id="pdfProgressoTexto" style="margin-top:4px"></div>
       <div class="pillrow">
         <span class="pill" onclick="pdfZoom(-0.25)">🔍− Zoom</span>
         <span class="pill" onclick="pdfZoom(0.25)">🔍+ Zoom</span>
+        <span class="pill" onclick="pdfModo('claro')">☀️ Claro</span>
+        <span class="pill" onclick="pdfModo('sepia')">📜 Sépia</span>
+        <span class="pill" onclick="pdfModo('escuro')">🌙 Noturno</span>
+        <span class="pill" onclick="toggleMarcadorPdf()">🔖 Marcar página</span>
+        <span class="pill" onclick="toggleIndicePdf()">📑 Sumário</span>
       </div>
       <div class="pdf-canvas-wrap" id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas></div>
       <button class="btn" style="margin-top:12px" onclick="abrirOpcoesTrechoPdf()">✂️ Marcar trecho desta página</button>
       <div class="muted" style="margin-top:6px">Toque no botão e escolha: marcar com cor, mapa mental, flashcards, questões ou resumo.</div>
+    </div>
+    <div class="card" id="pdfIndiceCard" style="display:none">
+      <h4>📑 Sumário do PDF</h4>
+      <div class="muted">Toque num capítulo para ir direto à página.</div>
+      <div id="pdfIndiceLista" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="pdfMarcadoresCard" style="display:none">
+      <h4>🔖 Páginas marcadas</h4>
+      <div class="muted">Suas páginas favoritas deste PDF, para voltar rapidinho.</div>
+      <div id="pdfMarcadoresLista" style="margin-top:8px"></div>
     </div>
     <div class="card">
       <h4>🔎 Buscar no PDF</h4>
@@ -4159,8 +4180,102 @@ function formatarTempo(min){
 }
 
 /* =================== LEITOR DE PDF COM MARCAÇÕES =================== */
-var leitorPdf={doc:null, nome:'', pagina:1, total:0, zoom:1, textos:{}, renderizando:false};
+var leitorPdf={doc:null, nome:'', pagina:1, total:0, zoom:1, textos:{}, renderizando:false, modo:'claro', indice:[]};
 var CORES_MARCACAO={amarelo:'#FFE45C', verde:'#8CF0A4', rosa:'#FFB3D1', azul:'#9AD6FF'};
+function garantirPdfLeitura(){ if(!DB.pdfLeitura||typeof DB.pdfLeitura!=='object') DB.pdfLeitura={}; return DB.pdfLeitura; }
+function registroPdfAtual(){ var r=garantirPdfLeitura(); if(!leitorPdf.nome) return null; if(!r[leitorPdf.nome]) r[leitorPdf.nome]={pagina:1,total:leitorPdf.total,marcadores:[],modo:leitorPdf.modo||'claro'}; return r[leitorPdf.nome]; }
+function salvarPosicaoPdf(){ if(!leitorPdf.doc||!leitorPdf.nome) return; var reg=registroPdfAtual(); if(!reg) return; reg.pagina=leitorPdf.pagina; reg.total=leitorPdf.total; reg.modo=leitorPdf.modo; salvar(); }
+function atualizarProgressoPdf(){
+  var wrap=document.getElementById('pdfProgressoWrap'), barra=document.getElementById('pdfProgressoBarra'), txt=document.getElementById('pdfProgressoTexto');
+  if(!wrap||!barra||!txt) return;
+  if(!leitorPdf.doc||!leitorPdf.total){ wrap.style.display='none'; txt.textContent=''; return; }
+  var pct=Math.max(1,Math.min(100,Math.round(leitorPdf.pagina/leitorPdf.total*100)));
+  wrap.style.display='block'; barra.style.width=pct+'%';
+  txt.textContent='📖 Você leu '+pct+'% — página '+leitorPdf.pagina+' de '+leitorPdf.total;
+}
+function aplicarModoPdf(){
+  var wrap=document.getElementById('pdfCanvasWrap'); if(!wrap) return;
+  wrap.classList.remove('pdf-modo-sepia','pdf-modo-escuro');
+  if(leitorPdf.modo==='sepia') wrap.classList.add('pdf-modo-sepia');
+  if(leitorPdf.modo==='escuro') wrap.classList.add('pdf-modo-escuro');
+}
+function pdfModo(modo){
+  leitorPdf.modo=(modo==='sepia'||modo==='escuro')?modo:'claro';
+  aplicarModoPdf(); salvarPosicaoPdf();
+  toast(leitorPdf.modo==='escuro'?'🌙 Modo noturno do PDF':(leitorPdf.modo==='sepia'?'📜 Modo sépia do PDF':'☀️ Modo claro do PDF'));
+}
+function toggleMarcadorPdf(){
+  if(!leitorPdf.doc){ toast('Abra um PDF primeiro'); return; }
+  var reg=registroPdfAtual(); if(!reg) return;
+  if(!Array.isArray(reg.marcadores)) reg.marcadores=[];
+  var i=reg.marcadores.indexOf(leitorPdf.pagina);
+  if(i===-1){ reg.marcadores.push(leitorPdf.pagina); reg.marcadores.sort(function(a,b){return a-b;}); toast('🔖 Página '+leitorPdf.pagina+' marcada'); }
+  else { reg.marcadores.splice(i,1); toast('Marcador da página '+leitorPdf.pagina+' removido'); }
+  salvar(); renderMarcadoresPdf();
+}
+function renderMarcadoresPdf(){
+  var card=document.getElementById('pdfMarcadoresCard'), el=document.getElementById('pdfMarcadoresLista');
+  if(!card||!el) return;
+  var reg=leitorPdf.nome?garantirPdfLeitura()[leitorPdf.nome]:null;
+  var lista=(reg&&Array.isArray(reg.marcadores))?reg.marcadores:[];
+  card.style.display=leitorPdf.doc?'block':'none';
+  if(!lista.length){ el.innerHTML='<div class="muted" style="margin-top:6px">Nenhuma página marcada ainda. Toque em “🔖 Marcar página” na página que quiser guardar.</div>'; return; }
+  el.innerHTML=lista.map(function(n){
+    return '<div class="list-item" style="cursor:pointer" onclick="irParaPaginaPdf('+n+')"><b>🔖 Página '+n+'</b><span class="mini danger" style="float:right" onclick="event.stopPropagation();excluirMarcadorPdf('+n+')">Excluir</span></div>';
+  }).join('');
+}
+function excluirMarcadorPdf(n){
+  var reg=registroPdfAtual(); if(!reg||!Array.isArray(reg.marcadores)) return;
+  reg.marcadores=reg.marcadores.filter(function(x){return x!==n;});
+  salvar(); renderMarcadoresPdf();
+}
+function toggleIndicePdf(){
+  var card=document.getElementById('pdfIndiceCard'); if(!card) return;
+  if(!leitorPdf.doc){ toast('Abra um PDF primeiro'); return; }
+  var abrir=card.style.display==='none';
+  card.style.display=abrir?'block':'none';
+  if(abrir) card.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function montarIndicePdf(){
+  leitorPdf.indice=[];
+  var el=document.getElementById('pdfIndiceLista');
+  try{
+    var outline=await leitorPdf.doc.getOutline();
+    if(outline&&outline.length){
+      var achatar=async function(itens,nivel){
+        for(var i=0;i<itens.length;i++){
+          var it=itens[i], pagina=null;
+          try{
+            var dest=it.dest;
+            if(typeof dest==='string') dest=await leitorPdf.doc.getDestination(dest);
+            if(Array.isArray(dest)&&dest[0]) pagina=(await leitorPdf.doc.getPageIndex(dest[0]))+1;
+          }catch(e){}
+          if(it.title&&pagina) leitorPdf.indice.push({titulo:String(it.title).trim(),pagina:pagina,nivel:nivel});
+          if(it.items&&it.items.length) await achatar(it.items,nivel+1);
+        }
+      };
+      await achatar(outline,0);
+    }
+  }catch(e){ console.error(e); }
+  if(!leitorPdf.indice.length){
+    /* sem sumário no arquivo: gera pelos títulos do texto */
+    for(var p=1;p<=leitorPdf.total&&leitorPdf.indice.length<120;p++){
+      var txt=await textoDaPaginaPdf(p);
+      var linhas=String(txt||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+      for(var j=0;j<linhas.length;j++){
+        var l=linhas[j];
+        var ehTitulo=(l.length>=4&&l.length<=90&&l===l.toLocaleUpperCase('pt-BR')&&/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4}/.test(l))||/^(cap[ií]tulo|unidade|parte|se[cç][aã]o|t[ií]tulo)\s+[\divx]/i.test(l);
+        if(ehTitulo&&!leitorPdf.indice.some(function(x){return x.titulo===l;})) leitorPdf.indice.push({titulo:l,pagina:p,nivel:0});
+        if(leitorPdf.indice.length>=120) break;
+      }
+    }
+  }
+  if(el){
+    el.innerHTML=leitorPdf.indice.length?leitorPdf.indice.map(function(x){
+      return '<div class="pdf-indice-item" style="padding-left:'+(10+x.nivel*18)+'px" onclick="irParaPaginaPdf('+x.pagina+')">'+escapeHtml(x.titulo)+' <span class="muted">• pág. '+x.pagina+'</span></div>';
+    }).join(''):'<div class="muted" style="margin-top:6px">Este PDF não tem sumário nem títulos detectáveis.</div>';
+  }
+}
 async function abrirPdfLeitor(evt){
   var file=evt.target.files && evt.target.files[0];
   if(!file) return;
@@ -4173,11 +4288,18 @@ async function abrirPdfLeitor(evt){
     leitorPdf.doc=await lib.getDocument({data:new Uint8Array(buffer)}).promise;
     leitorPdf.nome=file.name||'PDF';
     leitorPdf.total=leitorPdf.doc.numPages;
-    leitorPdf.pagina=1; leitorPdf.textos={};
-    document.getElementById('leitorPdfNome').textContent='📕 '+leitorPdf.nome+' • '+leitorPdf.total+' página(s)';
+    leitorPdf.textos={};
+    var regAnterior=garantirPdfLeitura()[leitorPdf.nome];
+    var paginaSalva=(regAnterior&&Number(regAnterior.pagina)>1)?Math.min(leitorPdf.total,Number(regAnterior.pagina)):1;
+    leitorPdf.pagina=paginaSalva;
+    leitorPdf.modo=(regAnterior&&regAnterior.modo)?regAnterior.modo:'claro';
+    document.getElementById('leitorPdfNome').textContent='📕 '+leitorPdf.nome+' • '+leitorPdf.total+' página(s)'+(paginaSalva>1?' • você parou na página '+paginaSalva:'');
     await renderTodasPaginasPdf();
+    aplicarModoPdf(); atualizarProgressoPdf(); renderMarcadoresPdf();
+    if(paginaSalva>1){ atualizarPaginaAtualPdf(); toast('📖 Você parou na página '+paginaSalva+' — continue de onde parou'); }
+    else toast('PDF aberto: '+leitorPdf.total+' página(s). Role para ler tudo 📖');
     renderMarcacoesPdf();
-    toast('PDF aberto: '+leitorPdf.total+' página(s). Role para ler tudo 📖');
+    montarIndicePdf();
   }catch(err){ console.error(err); toast(msgErroArquivo(err)); }
   label.textContent='📄 Abrir PDF do aparelho';
   evt.target.value='';
@@ -4250,6 +4372,28 @@ async function renderTodasPaginasPdf(){
     wrap.appendChild(div);
     await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
   }
+  aplicarModoPdf(); atualizarProgressoPdf();
+  if(!wrap._scrollPdfLigado){
+    wrap._scrollPdfLigado=true; var _t=null;
+    wrap.addEventListener('scroll',function(){
+      clearTimeout(_t); _t=setTimeout(function(){
+        if(!leitorPdf.doc) return;
+        var topo=wrap.getBoundingClientRect().top, melhor=leitorPdf.pagina, menor=1e9;
+        document.querySelectorAll('.pdf-pagina').forEach(function(d){
+          var dist=Math.abs(d.getBoundingClientRect().top-topo);
+          if(dist<menor){ menor=dist; melhor=Number(d.id.replace('pdfPaginaDiv',''))||melhor; }
+        });
+        if(melhor!==leitorPdf.pagina){
+          leitorPdf.pagina=melhor;
+          document.querySelectorAll('.pdf-pagina').forEach(function(d){ d.classList.toggle('atual',d.id==='pdfPaginaDiv'+melhor); });
+          document.getElementById('pdfPaginaInput').value=melhor;
+          document.getElementById('pdfPaginaInfo').textContent='Página '+melhor+' de '+leitorPdf.total+' • role para ler o PDF inteiro';
+          atualizarProgressoPdf(); salvarPosicaoPdf();
+          textoDaPaginaPdf(melhor).then(renderTextoPaginaPdf);
+        }
+      },250);
+    });
+  }
   document.getElementById('pdfPaginaInput').value=leitorPdf.pagina;
   document.getElementById('pdfPaginaInfo').textContent=leitorPdf.total+' página(s) • role para ler o PDF inteiro • zoom '+Math.round(leitorPdf.zoom*100)+'%';
   var txt=await textoDaPaginaPdf(leitorPdf.pagina);
@@ -4261,6 +4405,7 @@ async function atualizarPaginaAtualPdf(){
   if(div){ div.classList.add('atual'); div.scrollIntoView({behavior:'smooth',block:'start'}); }
   document.getElementById('pdfPaginaInput').value=leitorPdf.pagina;
   document.getElementById('pdfPaginaInfo').textContent='Página '+leitorPdf.pagina+' de '+leitorPdf.total+' • role para ler o PDF inteiro';
+  atualizarProgressoPdf(); salvarPosicaoPdf();
   renderTextoPaginaPdf(await textoDaPaginaPdf(leitorPdf.pagina));
 }
 
@@ -4303,7 +4448,7 @@ async function buscarNoPdf(){
 function irParaPaginaPdf(n){
   if(!leitorPdf.doc) return;
   leitorPdf.pagina=Math.max(1,Math.min(leitorPdf.total,n));
-  renderPaginaPdf();
+  atualizarPaginaAtualPdf();
   var wrap=document.getElementById('pdfCanvasWrap');
   if(wrap) wrap.scrollIntoView({behavior:'smooth',block:'center'});
 }
