@@ -679,7 +679,7 @@ Informática</textarea>
     <div id="rkMeuResumo" class="card"><div class="muted">Carregue a competição para ver seus pontos.</div></div>
 
     <div class="card">
-      <h4>👀 De olho na vaga</h4>
+      <h4>👀 De olho na minha posição</h4><div class="muted" style="margin-bottom:6px"><b>Passo 1</b> — seu concurso</div>
       <div class="muted">Cadastre o cargo e as vagas para acompanhar se você está dentro ou fora, e quantos pontos/questões faltam.</div>
       <input class="field" id="rkVagaCargo" maxlength="80" placeholder="Cargo que você quer (ex.: Técnico do INSS)" style="margin-top:10px">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
@@ -690,13 +690,13 @@ Informática</textarea>
       <div id="rkVagaStatus" style="margin-top:10px"><div class="muted">Salve o cargo e as vagas para ver sua situação.</div></div>
     </div>
     <div class="card">
-      <h4>📝 Gabarito e leitura da prova</h4>
+      <h4>📝 Minha prova</h4><div class="muted" style="margin-bottom:6px"><b>Passo 2</b> — suas respostas · <b>Passo 3</b> — gabarito · <b>Passo 4</b> — resultado</div>
       <div class="muted">Cole o gabarito oficial, marque o que você respondeu na folha e confira quantas acertou, errou e deixou em branco.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
         <label class="muted">Tipo de prova<select class="field" id="rkGabTipo" style="margin-top:4px"><option value="AE">Alternativas A–E</option><option value="CE">Certo / Errado</option></select></label>
         <label class="muted">Nº de questões<input class="field" id="rkGabQtd" type="number" min="1" max="300" value="50" style="margin-top:4px"></label>
       </div>
-      <label class="muted" style="display:block;margin-top:10px">Gabarito oficial<textarea class="field" id="rkGabarito" rows="3" placeholder="Ex.: ABCDEABCDE... ou 1-A 2-B 3-C" style="margin-top:4px"></textarea></label>
+      <label class="muted" style="display:block;margin-top:10px">Gabarito oficial ou extraoficial<textarea class="field" id="rkGabarito" rows="3" placeholder="Ex.: ABCDEABCDE... ou 1-A 2-B 3-C" style="margin-top:4px"></textarea></label>
       <label class="muted" style="display:block;margin-top:8px">Suas respostas (opcional, para preencher a folha)<textarea class="field" id="rkMinhasRespostas" rows="2" placeholder="Ex.: ABCDA... use - ou X para em branco" style="margin-top:4px"></textarea></label>
       <button class="btn ghost" onclick="rkGerarFolha()">🧾 Gerar folha de respostas</button>
       <div id="rkFolha" style="margin-top:10px"></div>
@@ -5779,7 +5779,7 @@ function qfSalvarErro(){
   salvar(); toast('Salvo no Caderno de Erros 🚨 Vai entrar na revisão.');
 }
 
-/* ===== De olho na vaga + gabarito (cálculo local) ===== */
+/* ===== De olho na minha posição + gabarito (cálculo local) ===== */
 function rkParseRespostas(texto,tipo,qtd){
   var t=String(texto||'').toUpperCase(), validas=(tipo==='CE'?'CE':'ABCDE'), out=[];
   var pares=t.match(/\d+\s*[-–.):]?\s*([A-ECE\-X])/g);
@@ -5846,7 +5846,7 @@ function rkSalvarVaga(){
   if(!cargo){toast('Digite o cargo que você quer');return;}
   if(!vagas||vagas<1){toast('Digite o número de vagas');return;}
   DB.rankingVaga={cargo:cargo,vagas:vagas,corte:corteRaw===''?null:parseInt(corteRaw,10)};
-  salvar(); rkRenderVagaStatus(); toast('👀 De olho na vaga ativado!');
+  salvar(); rkRenderVagaStatus(); toast('👀 De olho na minha posição ativado!');
 }
 function rkGerarFolha(){
   var tipo=document.getElementById('rkGabTipo').value;
@@ -5895,9 +5895,9 @@ function rkConferirGabarito(){
   if(!Array.isArray(DB.rankings))DB.rankings=[];
   DB.rankings.push(registro); salvar();
   var vagaTxt='';
-  if(est.dentroProva===true) vagaTxt='<div style="color:var(--teal)"><b>✅ Dentro das vagas</b> de '+escapeHtml(vaga.cargo||'seu cargo')+' pela nota de corte informada.</div>';
-  else if(est.dentroProva===false) vagaTxt='<div style="color:var(--danger)"><b>⚠️ Fora das vagas por enquanto:</b> faltam <b>'+est.faltamQuestoes+' questão(ões)</b> para os '+est.corte+' acertos da última vaga.</div>';
-  else if(vaga.vagas) vagaTxt='<div class="muted">Informe os acertos da última vaga em “De olho na vaga” para ver quantas questões faltam.</div>';
+  if(est.dentroProva===true) vagaTxt='<div style="background:var(--teal-dim);border-radius:14px;padding:12px;margin-top:8px;color:var(--teal);font-size:17px"><b>✅ Você está dentro das vagas!</b> de '+escapeHtml(vaga.cargo||'seu cargo')+' pela nota de corte informada.</div>';
+  else if(est.dentroProva===false) vagaTxt='<div style="background:var(--danger-dim);border-radius:14px;padding:12px;margin-top:8px;color:var(--danger);font-size:17px"><b>⚠️ Fora das vagas por enquanto.</b> faltam <b>'+est.faltamQuestoes+' questão(ões)</b> para os '+est.corte+' acertos da última vaga.</div>';
+  else if(vaga.vagas) vagaTxt='<div class="muted">Informe os acertos da última vaga em “De olho na minha posição” para ver quantas questões faltam.</div>';
   var erradas=res.detalhe.filter(function(d){return d.status!=='acerto';}).map(function(d){
     return 'Q'+d.questao+': você '+(d.resposta||'—')+' · gabarito '+d.gabarito;
   }).join('<br>');
