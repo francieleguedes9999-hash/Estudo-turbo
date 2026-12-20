@@ -818,6 +818,8 @@ Informática</textarea>
         <span class="pill" onclick="pdfZoom(0.25)">🔍+ Zoom</span>
       </div>
       <div class="pdf-canvas-wrap" id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas></div>
+      <button class="btn" style="margin-top:12px" onclick="abrirOpcoesTrechoPdf()">✂️ Marcar trecho desta página</button>
+      <div class="muted" style="margin-top:6px">Toque no botão e escolha: marcar com cor, mapa mental, flashcards, questões ou resumo.</div>
     </div>
     <div class="card">
       <h4>🔎 Buscar no PDF</h4>
@@ -827,8 +829,8 @@ Informática</textarea>
       </div>
       <div id="pdfBuscaResultado"></div>
     </div>
-    <div class="card">
-      <h4>📝 Texto da página</h4>
+    <div class="card" id="pdfOpcoesTrecho" style="display:none">
+      <h4>✂️ Trecho da página</h4>
       <div class="muted">Selecione um trecho do texto abaixo (toque e segure) ou cole o trecho no campo. Depois marque com uma cor ou transforme em estudo.</div>
       <div class="pdf-texto" id="pdfTextoPagina" style="margin-top:10px">Abra um PDF para ver o texto da página aqui.</div>
       <label class="field-label" for="pdfTrechoInput">Trecho selecionado / colado</label>
@@ -4167,6 +4169,19 @@ function irParaPaginaPdf(n){
   var wrap=document.getElementById('pdfCanvasWrap');
   if(wrap) wrap.scrollIntoView({behavior:'smooth',block:'center'});
 }
+
+function abrirOpcoesTrechoPdf(){
+  var card=document.getElementById('pdfOpcoesTrecho'); if(!card) return;
+  var abrir=card.style.display==='none';
+  card.style.display=abrir?'block':'none';
+  if(abrir){
+    var txt=document.getElementById('pdfTextoPagina');
+    var campo=document.getElementById('pdfTrechoInput');
+    if(txt&&campo&&!campo.value.trim()) campo.value=(txt.textContent||'').trim().slice(0,1200);
+    card.scrollIntoView({behavior:'smooth'});
+  }
+}
+
 function trechoAtualPdf(){
   var campo=document.getElementById('pdfTrechoInput');
   var v=campo?String(campo.value||'').trim():'';
