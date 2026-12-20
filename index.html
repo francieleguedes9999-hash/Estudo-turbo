@@ -563,6 +563,7 @@ Informática</textarea>
       <div class="field-label">Tema da redação</div>
       <input class="field" id="rdTema" placeholder="Ex: Desafios para combater a desinformação no Brasil">
       <button class="btn ghost" style="margin-top:8px" onclick="rdGerarTemas()">🎯 Gerar temas atuais + textos motivadores <span class="ia-badge">IA</span></button>
+      <button class="btn ghost" onclick="rdTemasProntos()">📚 Temas que caem em concurso</button>
       <div id="rdTemasGerados"></div>
     </div>
     <div class="card">
@@ -600,6 +601,8 @@ Informática</textarea>
         <div><div class="field-label" style="margin-top:0">Banca</div><input class="field" id="cxBanca" placeholder="Ex: Cebraspe, FGV..."></div>
         <div><div class="field-label" style="margin-top:0">Concurso</div><input class="field" id="cxConcurso" placeholder="Ex: TJ, Receita..."></div>
       </div>
+      <div class="field-label">Áreas que caem em concurso (toque para preencher)</div>
+      <div class="pillrow" id="cxAreasRow"></div>
       <button class="btn ghost" onclick="cxGerar()">🎲 Gerar um caso para mim</button>
       <button class="btn ghost" onclick="cxGerarTemas()">🎯 Gerar temas + textos motivadores <span class="ia-badge">IA</span></button>
       <div id="cxTemasGerados"></div>
@@ -644,7 +647,8 @@ Informática</textarea>
       <div id="rkCompeticaoLista" style="margin-top:10px"><div class="muted">Toque em Atualizar para carregar o ranking.</div></div>
     </div>
     <div class="card">
-      <h4>⭐ Como ganhar pontos</h4>
+      <h4>⭐ Como ganhar pontos (XP)</h4>
+      <div class="muted" style="margin-bottom:8px">Cada atividade de estudo vira XP. Suba de nível: 🌱 Iniciante → 📚 Estudante → 🔥 Focado → ⚡ Turbo → 🏆 Aprovado em formação → 👑 Lenda.</div>
       <div class="rd-item">✅ Questão correta <b style="float:right">+5 pontos</b></div>
       <div class="rd-item">📝 Questão respondida <b style="float:right">+1 ponto</b></div>
       <div class="rd-item">🔁 Revisão concluída <b style="float:right">+3 pontos</b></div>
@@ -4188,7 +4192,8 @@ function rdToggleCargo(){
 }
 function rdContar(){
   var txt=document.getElementById('rdTexto').value;
-  document.getElementById('rdContador').textContent=rdPalavras(txt).length+' palavras · '+(txt.trim()?rdParagrafos(txt).length:0)+' parágrafos';
+  var linhas=Math.ceil(rdPalavras(txt).length/9);
+  document.getElementById('rdContador').textContent=rdPalavras(txt).length+' palavras · '+(txt.trim()?rdParagrafos(txt).length:0)+' parágrafos · ≈ '+linhas+' linhas (meta comum: 20–30)';
 }
 function rdLimpar(){
   var ant=document.getElementById('rdTexto').value; if(!ant) return;
@@ -4357,12 +4362,50 @@ function rdCorrigir(){
   salvar(); renderRedacao(true);
   var el=document.getElementById('rdResultado'); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'start'});
 }
+var RD_TEMAS_PRONTOS=[
+ 'Desafios para combater a desinformação no Brasil',
+ 'O papel da tecnologia na educação pública brasileira',
+ 'Violência contra a mulher: causas e formas de enfrentamento',
+ 'Sustentabilidade e desenvolvimento econômico: é possível conciliar?',
+ 'A importância da ética no serviço público',
+ 'Desigualdade social e acesso à justiça no Brasil',
+ 'Saúde mental dos jovens na era das redes sociais',
+ 'Transparência e combate à corrupção na administração pública',
+ 'O envelhecimento da população brasileira e seus impactos',
+ 'Inteligência artificial: benefícios e riscos para a sociedade',
+ 'A valorização do servidor público e a qualidade do atendimento ao cidadão',
+ 'Meio ambiente e mudanças climáticas: responsabilidade de quem?'
+];
+function rdTemasProntos(){
+  var el=document.getElementById('rdTemasGerados');
+  el.innerHTML='<div class="muted" style="margin:8px 0">Toque num tema para usar:</div>'+RD_TEMAS_PRONTOS.map(function(t){
+    return '<div class="rd-item" style="cursor:pointer" onclick="rdUsarTema(this)" data-tema="'+escapeHtml(t)+'">📌 '+escapeHtml(t)+'</div>';
+  }).join('');
+}
+function rdUsarTema(el){
+  document.getElementById('rdTema').value=el.getAttribute('data-tema');
+  toast('Tema escolhido — boa escrita! ✍️');
+  document.getElementById('rdTexto').focus();
+}
+function evolucaoNotasHTML(lista,maxPadrao){
+  if(!lista||lista.length<2) return '';
+  var cron=lista.slice().reverse();
+  var max=Math.max.apply(null,cron.map(function(r){return r.max||maxPadrao;}));
+  var barras=cron.map(function(r){
+    var pct=Math.round((r.nota/(r.max||maxPadrao))*100);
+    return '<div style="flex:1;text-align:center"><div style="height:70px;display:flex;align-items:flex-end;justify-content:center"><div style="width:70%;background:linear-gradient(180deg,var(--teal),var(--coral));border-radius:6px 6px 0 0;height:'+Math.max(6,pct)+'%"></div></div><small>'+r.nota+'</small><br><small class="muted">'+String(r.data||'').slice(5).split('-').reverse().join('/')+'</small></div>';
+  }).join('');
+  var primeira=cron[0], ultima=cron[cron.length-1];
+  var diff=Math.round(((ultima.nota/(ultima.max||maxPadrao))-(primeira.nota/(primeira.max||maxPadrao)))*100);
+  return '<div class="card"><h4>📈 Evolução da nota</h4><div style="display:flex;gap:6px;align-items:flex-end">'+barras+'</div>'+
+    '<div class="muted" style="margin-top:8px">'+(diff>0?'🎉 Você melhorou '+diff+'% desde a primeira!':diff<0?'Continue treinando — a constância vence.':'Nota estável. Bora subir?')+'</div></div>';
+}
 function renderRedacao(manterResultado){
   var el=document.getElementById('rdHistorico'); if(!el) return;
   rdToggleCargo();
   var lista=DB.redacoes||[];
   if(!lista.length){ el.innerHTML=''; return; }
-  el.innerHTML='<div class="card"><h4>🗂️ Últimas correções</h4>'+lista.map(function(r){
+  el.innerHTML=evolucaoNotasHTML(lista,1000)+'<div class="card"><h4>🗂️ Últimas correções</h4>'+lista.map(function(r){
     return '<div class="rd-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
       '<div onclick="rdAbrir('+r.id+')" style="flex:1;cursor:pointer"><b>'+r.nota+'/'+r.max+'</b> · '+escapeHtml((r.tipo||'').toUpperCase())+' · '+r.palavras+' palavras<div class="muted">'+r.data+(r.tema?' · '+escapeHtml(r.tema):'')+'</div></div>'+
       '<span class="pill" onclick="rdExcluir('+r.id+')">🗑️</span></div>';
@@ -4456,12 +4499,38 @@ function cxAvaliar(){
   salvar(); renderCaso();
   var el=document.getElementById('cxResultado'); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'start'});
 }
+var CX_AREAS=[
+ ['Direito Administrativo','Licitações e contratos (Lei 14.133/2021)'],
+ ['Direito Administrativo','Atos administrativos e poder de polícia'],
+ ['Direito Constitucional','Direitos e garantias fundamentais'],
+ ['Direito Constitucional','Organização do Estado e competências'],
+ ['Direito Penal','Crimes contra a administração pública'],
+ ['Direito Processual Penal','Inquérito policial e prisão em flagrante'],
+ ['Direito Civil','Responsabilidade civil'],
+ ['Direito Tributário','Crédito tributário e execução fiscal'],
+ ['Direito do Trabalho','Verbas rescisórias e jornada'],
+ ['Direito Previdenciário','Benefícios do RGPS'],
+ ['Português','Interpretação de texto e gramática'],
+ ['Administração','Gestão de pessoas e liderança']
+];
+function renderCxAreas(){
+  var el=document.getElementById('cxAreasRow'); if(!el||el.innerHTML) return;
+  el.innerHTML=CX_AREAS.map(function(a,i){
+    return '<span class="pill" onclick="cxUsarArea('+i+')">'+escapeHtml(a[0].replace('Direito ',''))+'</span>';
+  }).join('');
+}
+function cxUsarArea(i){
+  var a=CX_AREAS[i]; if(!a) return;
+  document.getElementById('cxMateria').value=a[0];
+  document.getElementById('cxAssunto').value=a[1];
+  toast('📚 '+a[0]+' — toque em Gerar um caso');
+}
 function renderCaso(){
   var el=document.getElementById('cxHistorico'); if(!el) return;
-  cxToggleCargo();
+  cxToggleCargo(); renderCxAreas();
   var lista=DB.casos||[];
   if(!lista.length){ el.innerHTML=''; return; }
-  el.innerHTML='<div class="card"><h4>🗂️ Casos feitos</h4>'+lista.map(function(c){
+  el.innerHTML=evolucaoNotasHTML(lista.map(function(c){return {nota:c.nota,max:100,data:c.data};}),100)+'<div class="card"><h4>🗂️ Casos feitos</h4>'+lista.map(function(c){
     return '<div class="rd-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
       '<div onclick="cxAbrir('+c.id+')" style="flex:1;cursor:pointer"><b>'+c.nota+'/100</b> · '+escapeHtml(c.materia||'Caso')+(c.assunto?' — '+escapeHtml(c.assunto):'')+'<div class="muted">'+c.data+(c.cargo?' · '+escapeHtml(c.cargo):'')+'</div></div>'+
       '<span class="pill" onclick="cxExcluir('+c.id+')">🗑️</span></div>';
@@ -5545,10 +5614,23 @@ async function rkCarregarCompeticao(){
     var nome=(document.getElementById('rkNomeCandidato').value||'').trim();
     var r=await rankingApi({action:'ranking',nome_exibicao:nome||undefined});
     var me=r.meu_resumo||{};if(document.getElementById('rkNomeCandidato') && !document.getElementById('rkNomeCandidato').value)document.getElementById('rkNomeCandidato').value=me.nome_exibicao||'';
-    if(resumo)resumo.innerHTML='<h4>🎯 Sua classificação</h4><div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>PARTICIPANTES</small></div></div><div class="muted" style="margin-top:8px">Questões: '+Number(me.questoes||0)+' · Revisões: '+Number(me.revisoes||0)+' · Flashcards: '+Number(me.flashcards||0)+' · Pomodoros: '+Number(me.pomodoros||0)+'</div>';
+    if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<h4>🎯 Sua classificação</h4><div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>PARTICIPANTES</small></div></div><div class="muted" style="margin-top:8px">Questões: '+Number(me.questoes||0)+' · Revisões: '+Number(me.revisoes||0)+' · Flashcards: '+Number(me.flashcards||0)+' · Pomodoros: '+Number(me.pomodoros||0)+'</div>';
     var rows=r.ranking||[];
     if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=x.posicao||i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=me.posicao===pos && me.nome_exibicao===x.nome_exibicao;return '<div class="rd-item" style="'+(mine?'border:1px solid var(--teal);':'')+'"><div style="display:flex;gap:10px;align-items:center"><b style="min-width:42px">'+medal+'</b><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+'</b><div class="muted">'+Number(x.questoes||0)+' atividades de questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><b>'+Number(x.pontos||0)+' pts</b></div></div>';}).join(''):'<div class="empty"><span class="ic">🏆</span>A competição ainda está começando.<br><span class="muted">Faça atividades de estudo para conquistar os primeiros pontos!</span></div>';
   }catch(e){if(lista)lista.innerHTML='<div class="muted">'+(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para participar da competição.':'Não consegui carregar o ranking agora. Tente novamente.')+'</div>';}
+}
+function rkNivel(pontos){
+  var niveis=[[0,'🌱 Iniciante'],[100,'📚 Estudante'],[300,'🔥 Focado'],[700,'⚡ Turbo'],[1500,'🏆 Aprovado em formação'],[3000,'👑 Lenda do Estudo Turbo']];
+  var atual=niveis[0], proximo=null;
+  niveis.forEach(function(n,i){ if(pontos>=n[0]){ atual=n; proximo=niveis[i+1]||null; } });
+  return {nome:atual[1],base:atual[0],proximo:proximo};
+}
+function rkNivelHTML(pontos){
+  var n=rkNivel(pontos);
+  var pct=n.proximo?Math.round((pontos-n.base)/(n.proximo[0]-n.base)*100):100;
+  return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">'+n.nome+'</b><span class="muted">'+pontos+' XP</span></div>'+
+    '<div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div>'+
+    '<div class="muted" style="margin-top:4px">'+(n.proximo?('Faltam '+(n.proximo[0]-pontos)+' XP para '+n.proximo[1]):'Nível máximo! 👑')+'</div></div>';
 }
 function renderRanking(){rkCarregarCompeticao();}
 function rkAbrir(){rkCarregarCompeticao();}
