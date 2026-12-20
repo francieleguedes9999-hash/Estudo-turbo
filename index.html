@@ -1597,7 +1597,7 @@ function carregarExemploEdital(){
 function normalizarCabecalhoEdital(s){
   return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
 }
-function extrairConteudoProgramatico(txt){
+function extrairConteudoProgramatico(txt,cargo){
   var linhas=String(txt||'').split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
   if(!linhas.length) return '';
   var norm=linhas.map(normalizarCabecalhoEdital);
@@ -1626,6 +1626,25 @@ function extrairConteudoProgramatico(txt){
     if(fimRe.test(norm[k])){fim=k;break;}
   }
   var recorte=linhas.slice(inicio,fim);
+  /* Se o edital traz vários cargos, fica só a parte do cargo pretendido:
+     do título do cargo até o título do próximo cargo. */
+  var cargoNorm=normalizarCabecalhoEdital(cargo||'');
+  if(cargoNorm && cargoNorm.length>=4){
+    var recNorm=recorte.map(normalizarCabecalhoEdital);
+    var posCargo=-1;
+    for(var c=0;c<recNorm.length;c++){ if(recNorm[c].indexOf(cargoNorm)>=0 && recorte[c].length<160){ posCargo=c; break; } }
+    if(posCargo>=0){
+      var fimCargo=recorte.length;
+      for(var d=posCargo+1;d<recNorm.length;d++){
+        if(/^cargo( [0-9]+)?( |$)/.test(recNorm[d]) && recNorm[d].indexOf(cargoNorm)<0){ fimCargo=d; break; }
+      }
+      /* mantém os conhecimentos básicos comuns (antes do primeiro cargo) + a parte do cargo */
+      var basicos=[];
+      var primeiroCargo=recNorm.findIndex(function(n){ return /^cargo( [0-9]+)?( |$)/.test(n); });
+      if(primeiroCargo>0 && posCargo>=primeiroCargo) basicos=recorte.slice(0,primeiroCargo);
+      recorte=basicos.concat(recorte.slice(posCargo,fimCargo));
+    }
+  }
   return recorte.join('\n').trim();
 }
 
@@ -1847,11 +1866,13 @@ async function handlePdfUpload(evt){
     }
     if(!textoFinal.trim()){ toast('Não consegui ler o PDF. Cole o conteúdo programático no campo.'); }
     else{
-      window._editalTextoIntegral='';
-      window._editalPreview=textoFinal;
-      document.getElementById('editalInput').value=textoFinal;
+      var cargoUp=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
+      var recorteUp=extrairConteudoProgramatico(textoFinal,cargoUp);
+      window._editalTextoIntegral=textoFinal;
+      window._editalPreview=recorteUp;
+      document.getElementById('editalInput').value=recorteUp;
       detectarMateriasDoEdital();
-      toast('PDF carregado. Confira as matérias, tópicos e subtópicos antes de gerar.');
+      toast(recorteUp.length<textoFinal.length?'Li o edital e separei só o conteúdo programático'+(cargoUp?' do cargo '+cargoUp:'')+'. Confira antes de gerar.':'PDF carregado. Confira as matérias, tópicos e subtópicos antes de gerar.');
     }
   }catch(err){ console.error(err); toast(msgErroArquivo(err)); }
   label.textContent=labelOriginal;
@@ -2534,7 +2555,34 @@ function renderMapaMentalHTML(mapa){
   svg+='<text x="'+cx+'" y="'+(cy-th/2+28)+'" text-anchor="middle" font-size="22">🧠</text>';
   temaLinhas.forEach(function(l,k){ svg+='<text x="'+cx+'" y="'+(cy+12+(k-(temaLinhas.length-1)/2)*22)+'" text-anchor="middle" font-size="17" font-weight="900" fill="#F4F3F1" font-family="Sora,Inter,Arial,sans-serif">'+escapeHtml(l)+'</text>'; });
   svg+='</g>';
-  return '<div class="card" style="border-color:var(--teal);overflow-x:auto;padding:10px 4px"><svg viewBox="0 0 1000 '+H+'" style="width:100%;min-width:640px;height:auto;display:block" role="img" aria-label="Mapa mental">'+svg+'</svg><div class="muted" style="text-align:center;margin-top:4px">Arraste para o lado para ver o mapa inteiro 👆</div></div>';
+  return '<div class="card mapa-card" style="border-color:var(--teal);overflow-x:auto;padding:10px 4px"><svg viewBox="0 0 1000 '+H+'" style="width:100%;min-width:640px;height:auto;display:block" role="img" aria-label="Mapa mental">'+svg+'</svg><button class="btn" style="margin-top:8px" onclick="abrirMapaCompleto(this)">🔍 Ver mapa completo em tela cheia</button><div class="muted" style="text-align:center;margin-top:4px">Arraste para o lado ou abra em tela cheia para ver tudo 👆</div></div>';
+}
+
+
+/* mapa mental em tela cheia, com zoom */
+function abrirMapaCompleto(btn){
+  var card=btn.closest('.mapa-card'); if(!card) return;
+  var svg=card.querySelector('svg'); if(!svg) return;
+  var ov=document.createElement('div');
+  ov.id='mapaOverlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;flex-direction:column';
+  ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:12px 14px"><b style="flex:1">🧠 Mapa mental completo</b>'
+    +'<button class="btn sm ghost" style="flex:0 0 auto" onclick="zoomMapa(-1)">➖</button>'
+    +'<button class="btn sm ghost" style="flex:0 0 auto" onclick="zoomMapa(0)">⛶ Ajustar</button>'
+    +'<button class="btn sm ghost" style="flex:0 0 auto" onclick="zoomMapa(1)">➕</button>'
+    +'<button class="btn sm" style="flex:0 0 auto" onclick="document.getElementById(\'mapaOverlay\').remove()">✕ Fechar</button></div>'
+    +'<div id="mapaScroll" style="flex:1;overflow:auto;padding:6px"><div id="mapaZoomWrap" style="width:100%"></div></div>'
+    +'<div class="muted" style="text-align:center;padding:8px">Arraste para navegar • ➕ ➖ para aproximar e afastar</div>';
+  document.body.appendChild(ov);
+  var clone=svg.cloneNode(true);
+  clone.style.cssText='width:100%;height:auto;display:block';
+  document.getElementById('mapaZoomWrap').appendChild(clone);
+  window._mapaZoom=100;
+}
+function zoomMapa(dir){
+  var wrap=document.getElementById('mapaZoomWrap'); if(!wrap) return;
+  window._mapaZoom=dir===0?100:Math.max(60,Math.min(320,(window._mapaZoom||100)+dir*40));
+  wrap.style.width=window._mapaZoom+'%';
 }
 
 function gerarResumoMapaLocal(texto,titulo){
@@ -4220,7 +4268,8 @@ async function gerarCronogramaIA(){
   try{
     /* Nova lógica: o texto colado ou o PDF verticalizado é a fonte de verdade.
        Não enviar edital integral para IA nem tentar adivinhar o cargo/seção. */
-    var textoParaGerar=texto;
+    var textoParaGerar=extrairConteudoProgramatico(texto,cargo);
+    if(textoParaGerar && textoParaGerar!==texto) document.getElementById('editalInput').value=textoParaGerar;
     var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(1,Number(m.peso)||1); });
     var pesosInformados=Object.keys(pesosAtuais).map(function(nome){ return {materia:nome,peso:pesosAtuais[nome]}; });
     var opCrono=lerOpcoesCronograma();
