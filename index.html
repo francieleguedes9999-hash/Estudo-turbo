@@ -2820,7 +2820,7 @@ function abrirMapaCompleto(btn){
   var ov=document.createElement('div');
   ov.id='mapaOverlay';
   ov.style.cssText='position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;flex-direction:column';
-  ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:12px 14px"><b style="flex:1">🧠 Mapa mental completo</b>'
+  ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:12px 14px;flex-wrap:wrap"><button class="btn sm" style="flex:0 0 auto" onclick="document.getElementById(\'mapaOverlay\').remove()">← Voltar</button><b style="flex:1;min-width:120px">🧠 Mapa mental</b>'
     +'<button class="btn sm ghost" style="flex:0 0 auto" onclick="zoomMapa(-1)">➖</button>'
     +'<button class="btn sm ghost" style="flex:0 0 auto" onclick="zoomMapa(0)">⛶ Ajustar</button>'
     +'<button class="btn sm ghost" style="flex:0 0 auto" onclick="zoomMapa(1)">➕</button>'
