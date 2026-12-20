@@ -3624,7 +3624,7 @@ function pcNormalizar(q,origem){
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
 function pcExtrairArea(cargo){
   var txt=String(cargo||'');
-  var m=txt.match(/(?:área|area)\s*[:\-–]?\s*([^·|]+)$/i)||txt.match(/especialidade\s*:\s*([^·|]+)$/i);
+  var m=txt.match(/especialidade\s*:\s*([^·|]+)$/i)||txt.match(/(?:área|area)\s*[:\-–]?\s*([^·|]+)$/i);
   if(!m) return '';
   var area=m[1].trim().replace(/[\s\-–]+$/,'');
   return area&&area.length<=60?area:'';
