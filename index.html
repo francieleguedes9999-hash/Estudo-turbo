@@ -444,7 +444,7 @@ Informática</textarea>
         </div>
         <button class="btn" onclick="addQuestao()" data-i18n="quest_salvar_btn">💾 Salvar registro do dia</button>
       </div>
-      <div id="listaQuestoes"></div>
+      <div class="card"><h4>🎯 Desempenho por matéria</h4><div id="qDesempenhoMateria" class="muted">Responda questões para ver seus pontos fortes e fracos por matéria.</div></div><div id="listaQuestoes"></div>
     </div>
 
     <div id="questGerador" style="display:none">
@@ -461,6 +461,18 @@ Informática</textarea>
         <input class="field" id="qgMateria" placeholder="Ex: Matemática, Direito Constitucional...">
         <div class="field-label" data-i18n="qg_assunto_label">Assunto</div>
         <input class="field" id="qgAssunto" placeholder="Ex: Equação do 2º grau">
+        <div class="field-label">📚 Do meu edital / cronograma</div>
+        <div class="row">
+          <select class="field" id="qgEditalMateria" onchange="qgEscolherEditalMateria()"><option value="">Matéria do cronograma…</option></select>
+          <select class="field" id="qgEditalTopico" onchange="qgEscolherEditalTopico()"><option value="">Tópico…</option></select>
+        </div>
+        <div class="field-label">Modo</div>
+        <div class="pillrow">
+          <span class="pill on" id="qgModo-treino" onclick="qgSetModo('treino')">🎯 Treino (explicação na hora)</span>
+          <span class="pill" id="qgModo-simulado" onclick="qgSetModo('simulado')">⏱️ Simulado cronometrado</span>
+        </div>
+        <div class="field-label">Filtro</div>
+        <select class="field" id="qgFiltro"><option value="novas">✨ Só questões novas</option><option value="todas">Todas</option><option value="erradas">❌ Só as que eu errei</option></select>
         <div class="row" style="margin-top:8px">
           <div>
             <div class="field-label" style="margin-top:0" data-i18n="qg_nivel_label">Nível</div>
@@ -492,7 +504,7 @@ Informática</textarea>
           </div>
           <div>
             <div class="field-label" style="margin-top:0" data-i18n="qg_qtd_label">Quantidade</div>
-            <select class="field" id="qgQtd"><option>5</option><option selected>10</option><option>20</option></select>
+            <select class="field" id="qgQtd"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select>
           </div>
         </div>
         <button class="btn" onclick="qgGerar()" style="margin-top:14px" data-i18n="qg_gerar_btn">⚡ Gerar questões</button>
@@ -524,6 +536,7 @@ Informática</textarea>
         <div id="qgResLista"></div>
         <div class="row" style="margin-top:8px">
           <button class="btn ghost" onclick="qgRefazer()" data-i18n="qg_refazer">🔁 Refazer</button>
+          <button class="btn ghost" onclick="qgRevisarErradas()">❌ Revisar as erradas</button>
           <button class="btn" onclick="qgVoltarInicio()" data-i18n="qg_novas">🤖 Gerar novas</button>
         </div>
         <div class="muted" style="margin-top:10px" data-i18n="qg_salvo_desempenho">✅ Este resultado já foi somado ao seu desempenho.</div>
@@ -2478,6 +2491,7 @@ function onQtdQuestoesInput(){
   if(a.value==='') a.max=qtd;
 }
 function renderQuestoes(){
+  if(typeof qgDesempenhoPorMateria==='function') qgDesempenhoPorMateria();
   var hojeBR=new Date().toLocaleDateString('pt-BR');
   var hojeItens=DB.questoes.filter(function(q){return q.data===hojeBR;});
   var hojeTotal=hojeItens.reduce(function(s,q){return s+q.total;},0);
@@ -2561,15 +2575,77 @@ function setQuestSubTab(tab){
   document.getElementById('qtab-gerador').classList.toggle('on', tab==='gerador');
   document.getElementById('questRegistro').style.display = tab==='registro' ? 'block' : 'none';
   document.getElementById('questGerador').style.display = tab==='gerador' ? 'block' : 'none';
+  if(tab==='gerador') qgPopularEdital();
 }
 
 var qgIdioma='pt', qgBanco=[], qgIdx=0, qgRespostas={}, qgTempos={}, qgTimerInt=null, qgSeg=0, qgPausado=false, qgTela='form';
+var qgModo='treino', qgSimuladoRestante=0, qgEditalMapa={};
 
 var QG_I18N={
  pt:{escolha:'Escolha uma alternativa', certo:'Certo', errado:'Errado'},
  es:{escolha:'Elige una opción', certo:'Cierto', errado:'Falso'},
  en:{escolha:'Choose an option', certo:'True', errado:'False'}
 };
+
+function qgSetModo(m){ qgModo=m; ['treino','simulado'].forEach(function(x){ var b=document.getElementById('qgModo-'+x); if(b) b.classList.toggle('on',x===m); }); }
+function qgMateriasDoCronograma(){
+  var mapa={};
+  var ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null;
+  if(ativo&&ativo.dias) ativo.dias.forEach(function(d){ (d.tarefas||[]).forEach(function(t){ if(!t.materia) return; mapa[t.materia]=mapa[t.materia]||{}; var top=t.assunto||t.topico; if(top) mapa[t.materia][top]=1; (t.subtopicos||[]).forEach(function(st){ if(st) mapa[t.materia][st]=1; }); }); });
+  (DB.materias||[]).forEach(function(m){ if(m&&m.nome) mapa[m.nome]=mapa[m.nome]||{}; });
+  if(window._estruturaEdital&&window._estruturaEdital.materias) Object.keys(window._estruturaEdital.materias).forEach(function(nome){ mapa[nome]=mapa[nome]||{}; (window._estruturaEdital.materias[nome]||[]).forEach(function(a){ if(a.assunto) mapa[nome][a.assunto]=1; }); });
+  return mapa;
+}
+function qgPopularEdital(){
+  qgEditalMapa=qgMateriasDoCronograma();
+  var sel=document.getElementById('qgEditalMateria'); if(!sel) return;
+  var atual=sel.value;
+  sel.innerHTML='<option value="">Matéria do cronograma…</option>'+Object.keys(qgEditalMapa).map(function(m){ return '<option'+(m===atual?' selected':'')+'>'+escapeHtml(m)+'</option>'; }).join('');
+  qgEscolherEditalMateria(true);
+}
+function qgEscolherEditalMateria(manter){
+  var sel=document.getElementById('qgEditalMateria'), top=document.getElementById('qgEditalTopico'); if(!sel||!top) return;
+  var mat=sel.value;
+  if(mat && !manter) document.getElementById('qgMateria').value=mat;
+  var tops=mat?Object.keys(qgEditalMapa[mat]||{}):[];
+  top.innerHTML='<option value="">Tópico…</option>'+tops.map(function(t){ return '<option>'+escapeHtml(t)+'</option>'; }).join('');
+}
+function qgEscolherEditalTopico(){
+  var top=document.getElementById('qgEditalTopico'); if(top&&top.value) document.getElementById('qgAssunto').value=top.value;
+}
+function qgBancoErradas(){
+  return (DB.erros||[]).filter(function(e){ return e.origem==='questoes' && e.ops && e.correta; }).map(function(e,i){ return {id:i, pergunta:e.pergunta, ops:e.ops, correta:e.correta, explicacao:e.explicacao||''}; });
+}
+function qgAplicarFiltro(qs){
+  var f=(document.getElementById('qgFiltro')||{}).value||'novas';
+  if(f==='novas'){ var vistas=DB.qgVistas||[]; var novas=qs.filter(function(q){ return vistas.indexOf(q.pergunta)<0; }); return novas.length?novas:qs; }
+  return qs;
+}
+function qgRevisarErradas(){
+  var erradas=qgBanco.filter(function(q,i){ var r=qgRespostas[i]; return !(r&&r.correta); });
+  if(!erradas.length){ toast('Você não errou nenhuma 🎉'); return; }
+  qgBanco=erradas; qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
+  document.getElementById('qgTelaResult').style.display='none';
+  document.getElementById('qgTelaProva').style.display='block';
+  qgStartTimer(); qgRenderQuestao();
+}
+function qgDesempenhoPorMateria(){
+  var el=document.getElementById('qDesempenhoMateria'); if(!el) return;
+  var mapa={};
+  (DB.questoes||[]).forEach(function(q){
+    var nome=String(q.materia||'Geral').replace(/^🤖\s*/,'').split(' — ')[0].trim()||'Geral';
+    mapa[nome]=mapa[nome]||{total:0,acertos:0}; mapa[nome].total+=q.total||0; mapa[nome].acertos+=q.acertos||0;
+  });
+  var nomes=Object.keys(mapa).filter(function(n){ return mapa[n].total>0; });
+  if(!nomes.length){ el.innerHTML='Responda questões para ver seus pontos fortes e fracos por matéria.'; return; }
+  nomes.sort(function(a,b){ return (mapa[a].acertos/mapa[a].total)-(mapa[b].acertos/mapa[b].total); });
+  el.innerHTML=nomes.map(function(n){
+    var m=mapa[n], perc=Math.round(m.acertos/m.total*100), fraco=perc<60;
+    return '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+(fraco?'🔴 ':'')+escapeHtml(n)+'</b><span>'+perc+'% · '+m.acertos+'/'+m.total+'</span></div>'+
+    '<div style="height:10px;border-radius:6px;background:var(--surface3);margin-top:4px;overflow:hidden"><div style="height:100%;width:'+perc+'%;background:'+(fraco?'var(--danger)':(perc<80?'var(--gold)':'var(--teal)'))+'"></div></div>'+
+    (fraco?'<div class="muted" style="margin-top:2px">⚠️ Ponto fraco — treine mais esta matéria</div>':'')+'</div>';
+  }).join('');
+}
 function qgSetIdioma(l){
   qgIdioma=l;
   document.querySelectorAll('#questGerador .pillrow .pill').forEach(function(p){ if(p.id && p.id.indexOf('qgLang-')===0) p.classList.remove('on'); });
@@ -2586,14 +2662,34 @@ function qgFmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%
 function qgStartTimer(){
   clearInterval(qgTimerInt); qgSeg=0; qgPausado=false;
   document.getElementById('qgBtnPausar').textContent=T('qg_pausar');
+  if(qgModo==='simulado' && qgSimuladoRestante>0){
+    document.getElementById('qgTimer').textContent='⏱️ '+qgFmt(qgSimuladoRestante);
+    qgTimerInt=setInterval(function(){ if(qgPausado) return; qgSeg++; qgSimuladoRestante--; var el=document.getElementById('qgTimer'); if(el) el.textContent='⏱️ '+qgFmt(Math.max(0,qgSimuladoRestante)); if(qgSimuladoRestante<=0){ clearInterval(qgTimerInt); toast('⏰ Tempo esgotado!'); qgMostrarResultado(); } },1000);
+    return;
+  }
   document.getElementById('qgTimer').textContent=qgFmt(0);
   qgTimerInt=setInterval(function(){ if(!qgPausado){ qgSeg++; document.getElementById('qgTimer').textContent=qgFmt(qgSeg); } },1000);
+}
+function qgIniciarProva(){
+  qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
+  qgTela='prova';
+  document.getElementById('qgTelaForm').style.display='none';
+  document.getElementById('qgTelaResult').style.display='none';
+  document.getElementById('qgTelaProva').style.display='block';
+  qgStartTimer(); qgRenderQuestao();
 }
 function qgPausarTimer(){
   qgPausado=!qgPausado;
   document.getElementById('qgBtnPausar').textContent=qgPausado?T('qg_continuar'):T('qg_pausar');
 }
 async function qgGerar(){
+  if(((document.getElementById('qgFiltro')||{}).value)==='erradas'){
+    var erradas=qgBancoErradas();
+    var qtdE=parseInt(document.getElementById('qgQtd').value,10)||10;
+    if(!erradas.length){ toast('Nenhuma questão errada salva ainda — responda questões primeiro ❌'); return; }
+    qgBanco=erradas.slice(0,qtdE); qgRespostas={}; qgTempos={}; qgIdx=0;
+    qgIniciarProva(); return;
+  }
   var mat=document.getElementById('qgMateria').value.trim()||'Geral';
   var ass=document.getElementById('qgAssunto').value.trim()||'Conhecimentos gerais';
   var banca=document.getElementById('qgBanca').value.trim()||(document.getElementById('qgTipoProva').selectedIndex===1?'Banca geral':'ENEM');
@@ -2649,7 +2745,7 @@ async function qgGerar(){
     document.getElementById('qgLoadingIA').style.display='block';
     try{
       var qb=await qgGerarIA(mat,ass,banca,tipo,ctxExtra,tipoQ,qtd,nivel);
-      qgBanco=qb; qgRespostas={}; qgTempos={}; qgIdx=0;
+      qgBanco=qgAplicarFiltro(qb); qgRespostas={}; qgTempos={}; qgIdx=0;
       document.getElementById('qgLoadingIA').style.display='none';
       qgTela='prova';
       document.getElementById('qgTelaResult').style.display='none';
@@ -2660,7 +2756,7 @@ async function qgGerar(){
       console.error(e);
       document.getElementById('qgLoadingIA').style.display='none';
       document.getElementById('qgTelaForm').style.display='block';
-      toast('IA indisponível agora — gerando questões-modelo locais');
+      toast('IA indisponível ou sem login — usando questões-modelo locais, sem travar 📴');
     }
   }
   qgGerarLocal();
@@ -2720,7 +2816,7 @@ function qgGerarLocal(){
 function qgRenderQuestao(){
   if(qgIdx>=qgBanco.length){ qgMostrarResultado(); return; }
   var q=qgBanco[qgIdx], r=qgRespostas[qgIdx];
-  var mostrando=!!(r&&r.confirmada);
+  var mostrando=!!(r&&r.confirmada) && qgModo!=='simulado';
   document.getElementById('qgBadgeProgress').textContent='Q '+(qgIdx+1)+'/'+qgBanco.length;
   document.getElementById('qgPergunta').textContent=q.pergunta;
   var html='';
@@ -2743,7 +2839,7 @@ function qgRenderQuestao(){
     btn.disabled=false;
   } else {
     expl.style.display='none'; expl.innerHTML='';
-    btn.textContent=T('qg_confirmar');
+    btn.textContent=(qgModo==='simulado')?((qgIdx===qgBanco.length-1)?'🏁 Entregar simulado':'Confirmar e avançar →'):T('qg_confirmar');
     btn.disabled=!r;
   }
   document.getElementById('qgBtnVoltar').disabled=false;
@@ -2759,6 +2855,7 @@ function qgAcaoPrincipal(){
   if(!r){ toast(T('qg_escolha')); return; }
   if(!r.confirmada){
     r.confirmada=true; qgTempos[qgIdx]=qgSeg;
+    if(qgModo==='simulado'){ qgIdx++; qgSeg=0; qgRenderQuestao(); return; }
     qgRenderQuestao();
   } else {
     qgIdx++;
@@ -2781,7 +2878,9 @@ function qgMostrarResultado(){
     '<div class="statbox"><b>'+acertos+'/'+total+'</b><small>'+T('qg_acertos_col')+'</small></div>'+
     '<div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Math.round(acertos/total*100)+'%</b><small>%</small></div>'+
     '<div class="statbox"><b>'+Math.floor(totalSeg/60)+'m '+(totalSeg%60)+'s</b><small>'+T('qg_tempo_col')+'</small></div></div>'+
-    '<div class="muted" style="margin-top:8px;text-align:center">'+T('qg_media_seg')+': '+media+'s</div>';
+    '<div class="muted" style="margin-top:8px;text-align:center">'+T('qg_media_seg')+': '+media+'s</div>'+
+    '<div style="text-align:center;font-weight:800;margin-top:6px">🏆 Nota: '+(total?(acertos/total*10).toFixed(1).replace('.',','):'0')+' / 10'+(qgModo==='simulado'?' (simulado cronometrado)':'')+'</div>'+
+    (erros?'<div class="muted" style="margin-top:6px;text-align:center">🔁 As '+erros+' errada(s) entraram no caderno de erros e na revisão espaçada (1, 7 e 21 dias). Toque em “Revisar as erradas” para refazer agora.</div>':'');
   var lista='';
   qgBanco.forEach(function(q,i){
     var r=qgRespostas[i], tt=qgTempos[i]||0, ok=!!(r&&r.correta);
@@ -2809,9 +2908,10 @@ function qgMostrarResultado(){
     var r=qgRespostas[i]; if(r&&r.correta) return;
     var jaTem=DB.erros.some(function(e){ return e.origem==='questoes' && e.pergunta===q.pergunta; });
     if(jaTem) return;
-    DB.erros.unshift({id:Date.now()+i, materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
+    DB.erros.unshift({id:Date.now()+i, materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
     errosNovos++;
   });
+  DB.qgVistas=(DB.qgVistas||[]).concat(qgBanco.map(function(q){return q.pergunta;})).slice(-500);
   salvar(); renderQuestoes(); renderHome();
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
 }
