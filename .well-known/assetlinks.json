@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.franguedes25.estudoturboia",
-    "sha256_cert_fingerprints": ["EF:2F:EC:74:50:AE:26:2C:74:32:EC:73:CB:1E:00:C8:D0:A2:FE:7A:F9:51:EB:E9:39:EC:16:D4:30:CF:C9:BA"]
+    "sha256_cert_fingerprints": [
+      "86:C2:80:C5:49:CD:72:2F:04:6A:58:98:B9:72:A9:B7:E9:BD:40:5A:94:D5:14:4A:E0:37:C2:B6:33:03:73:23",
+      "EF:2F:EC:74:50:AE:26:2C:74:32:EC:73:CB:1E:00:C8:D0:A2:FE:7A:F9:51:EB:E9:39:EC:16:D4:30:CF:C9:BA"
+    ]
   }
 }]
