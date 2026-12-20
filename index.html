@@ -2682,7 +2682,7 @@ function normalizarCabecalhoEdital(s){
    ou somem. Cabecalho de grupo e titulo de disciplina em caixa alta
    sempre comecam linha nova. */
 function separarCabecalhosEdital(linhas){
-  var disciplinas=['LÍNGUA PORTUGUESA','ÉTICA NO SERVIÇO PÚBLICO','NOÇÕES DE INFORMÁTICA','RACIOCÍNIO LÓGICO-MATEMÁTICO','RACIOCÍNIO LÓGICO','NOÇÕES DE DIREITO CONSTITUCIONAL','NOÇÕES DE DIREITO ADMINISTRATIVO','NOÇÕES DE DIREITO PREVIDENCIÁRIO','LEGISLAÇÃO PREVIDENCIÁRIA','DIREITO PREVIDENCIÁRIO','DIREITO CONSTITUCIONAL','DIREITO ADMINISTRATIVO','DIREITO PENAL','DIREITO CIVIL','DIREITO TRIBUTÁRIO','DIREITO DO TRABALHO','ADMINISTRAÇÃO PÚBLICA','ADMINISTRAÇÃO GERAL','CONTABILIDADE','ESTATÍSTICA','ARQUIVOLOGIA','ATUALIDADES','LÍNGUA INGLESA','LÍNGUA ESPANHOLA','MATEMÁTICA','INFORMÁTICA','PORTUGUÊS','ÉTICA','REDAÇÃO OFICIAL','CONHECIMENTOS BANCÁRIOS','SEGURIDADE SOCIAL','SERVIÇO SOCIAL'];
+  var disciplinas=['MATEMÁTICA FINANCEIRA E ESTATÍSTICA','ADMINISTRAÇÃO GERAL E PÚBLICA','CONTABILIDADE GERAL E AVANÇADA','COMÉRCIO INTERNACIONAL E LEGISLAÇÃO ADUANEIRA','MATEMÁTICA FINANCEIRA','FLUÊNCIA EM DADOS','LEGISLAÇÃO TRIBUTÁRIA','LEGISLAÇÃO ADUANEIRA','COMÉRCIO INTERNACIONAL','AUDITORIA','LÍNGUA PORTUGUESA','ÉTICA NO SERVIÇO PÚBLICO','NOÇÕES DE INFORMÁTICA','RACIOCÍNIO LÓGICO-MATEMÁTICO','RACIOCÍNIO LÓGICO','NOÇÕES DE DIREITO CONSTITUCIONAL','NOÇÕES DE DIREITO ADMINISTRATIVO','NOÇÕES DE DIREITO PREVIDENCIÁRIO','LEGISLAÇÃO PREVIDENCIÁRIA','DIREITO PREVIDENCIÁRIO','DIREITO CONSTITUCIONAL','DIREITO ADMINISTRATIVO','DIREITO PENAL','DIREITO CIVIL','DIREITO TRIBUTÁRIO','DIREITO DO TRABALHO','ADMINISTRAÇÃO PÚBLICA','ADMINISTRAÇÃO GERAL','CONTABILIDADE','ESTATÍSTICA','ARQUIVOLOGIA','ATUALIDADES','LÍNGUA INGLESA','LÍNGUA ESPANHOLA','MATEMÁTICA','INFORMÁTICA','PORTUGUÊS','ÉTICA','REDAÇÃO OFICIAL','CONHECIMENTOS BANCÁRIOS','SEGURIDADE SOCIAL','SERVIÇO SOCIAL'];
   var reDisc=new RegExp('\\s+(?=(?:'+disciplinas.join('|')+')\\s*:)','g');
   var out=[];
   (linhas||[]).forEach(function(linha){
@@ -2691,7 +2691,7 @@ function separarCabecalhosEdital(linhas){
       .replace(/\s+(?=(?:DOS\s+)?OBJETOS DE AVALIAÇÃO\b)/g,'\n')
       .split('\n');
     partes.forEach(function(parte){
-      parte.replace(reDisc,'\n').split('\n').forEach(function(x){
+      parte.replace(reDisc,function(m,off,str){ return /\bE\s*$/.test(str.slice(0,off))?m:'\n'; }).split('\n').forEach(function(x){
         x=x.trim(); if(!x) return;
         if(out.length && /NOÇÕES DE$/.test(out[out.length-1])) out[out.length-1]+=' '+x;
         else out.push(x);
@@ -2703,7 +2703,7 @@ function separarCabecalhosEdital(linhas){
 function extrairConteudoProgramatico(txt,cargo){
   var linhas=separarCabecalhosEdital(String(txt||'').split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean));
   if(!linhas.length) return '';
-  var conhecidas=['lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','administracao publica','contabilidade','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','direito do trabalho','legislacao tributaria','comercio internacional','auditoria','direito economico','financas publicas','economia','contabilidade geral','contabilidade de custos','legislacao aduaneira','direito aduaneiro','administracao financeira e orcamentaria','gestao de pessoas','seguranca da informacao','redes de computadores','banco de dados','tecnologia da informacao'];
+  var conhecidas=['matematica financeira e estatistica','administracao geral e publica','contabilidade geral e avancada','comercio internacional e legislacao aduaneira','matematica financeira','fluencia em dados','lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','administracao publica','contabilidade','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','direito do trabalho','legislacao tributaria','comercio internacional','auditoria','direito economico','financas publicas','economia','contabilidade geral','contabilidade de custos','legislacao aduaneira','direito aduaneiro','administracao financeira e orcamentaria','gestao de pessoas','seguranca da informacao','redes de computadores','banco de dados','tecnologia da informacao'];
   /* Habilidades nao tem nada a ver com o cronograma: fora a secao
      inteira, ate a proxima materia/grupo/cargo. */
   (function(){
@@ -3036,7 +3036,7 @@ function parseEdital(txt,cargo){
   /* Só disciplinas de verdade. Assunto dentro da matéria (seguridade
      social, segurado facultativo, empresa e empregador doméstico,
      prazo...) NUNCA entra nesta lista nem vira matéria. */
-  var conhecidas=['Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Direito Previdenciário','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Direito Processual Civil','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Direito Eleitoral','Direito Ambiental','Direito Financeiro','Direito Empresarial','Conhecimentos Bancários','Noções de Direito das Pessoas com Deficiência','Seguridade Social','Serviço Social','Normas Institucionais','Regime Jurídico Único','Lógica de Programação','Banco de Dados','Engenharia de Software','Desenvolvimento Web','Normativos da PDPJ-BR','Arquitetura de Desenvolvimento da PDPJ-BR','Redação Oficial','Língua Inglesa','Língua Espanhola','Noções de Informática','Ética no Serviço Público','Direito Penal','Direito Civil','Políticas Públicas','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Física','Química','Biologia','Inglês','Espanhol','Ética','Redação','Legislação Tributária','Comércio Internacional','Auditoria','Direito Econômico','Finanças Públicas','Economia','Contabilidade Geral','Contabilidade de Custos','Legislação Aduaneira','Direito Aduaneiro','Gestão de Pessoas','Segurança da Informação','Redes de Computadores'];
+  var conhecidas=['Matemática Financeira e Estatística','Administração Geral e Pública','Contabilidade Geral e Avançada','Comércio Internacional e Legislação Aduaneira','Matemática Financeira','Fluência em Dados','Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Direito Previdenciário','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Direito Processual Civil','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Direito Eleitoral','Direito Ambiental','Direito Financeiro','Direito Empresarial','Conhecimentos Bancários','Noções de Direito das Pessoas com Deficiência','Seguridade Social','Serviço Social','Normas Institucionais','Regime Jurídico Único','Lógica de Programação','Banco de Dados','Engenharia de Software','Desenvolvimento Web','Normativos da PDPJ-BR','Arquitetura de Desenvolvimento da PDPJ-BR','Redação Oficial','Língua Inglesa','Língua Espanhola','Noções de Informática','Ética no Serviço Público','Direito Penal','Direito Civil','Políticas Públicas','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Física','Química','Biologia','Inglês','Espanhol','Ética','Redação','Legislação Tributária','Comércio Internacional','Auditoria','Direito Econômico','Finanças Públicas','Economia','Contabilidade Geral','Contabilidade de Custos','Legislação Aduaneira','Direito Aduaneiro','Gestão de Pessoas','Segurança da Informação','Redes de Computadores'];
   function tituloProibido(nome){
     var n=normalizarCabecalhoEdital(nome);
     return !n || /^(conhecimentos|conteudo|programa|objetos|habilidades|habilidade|das provas|dos criterios|das inscricoes|do resultado|dos recursos|importante|observacao|atencao|anexo|cargo|disposicoes|das disposicoes|dos disposicoes|cronograma|curso de formacao|topicos do edital|gex|gerencia executiva|gerencias executivas|quadro de vagas|vagas|lotacao|localidades|cidade|cidades|municipio|unidade de lotacao)/.test(n)
@@ -3567,7 +3567,7 @@ function normalizarTextoConteudoIA(texto){
       l=l.toUpperCase()+':';
     return l;
   }).filter(Boolean);
-  var disciplinasIA=['lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','raciocinio logico matematico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','legislacao tributaria','comercio internacional','auditoria','administracao publica','administracao geral','administracao financeira e orcamentaria','contabilidade','contabilidade geral','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','ingles','lingua espanhola','espanhol','direito do trabalho','direito economico','financas publicas','economia','tecnologia da informacao','seguranca da informacao','banco de dados','redes de computadores','gestao de pessoas'];
+  var disciplinasIA=['matematica financeira e estatistica','administracao geral e publica','contabilidade geral e avancada','comercio internacional e legislacao aduaneira','matematica financeira','fluencia em dados','lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','raciocinio logico matematico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','legislacao tributaria','comercio internacional','auditoria','administracao publica','administracao geral','administracao financeira e orcamentaria','contabilidade','contabilidade geral','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','ingles','lingua espanhola','espanhol','direito do trabalho','direito economico','financas publicas','economia','tecnologia da informacao','seguranca da informacao','banco de dados','redes de computadores','gestao de pessoas'];
   var out=[];
   linhas.forEach(function(l){
     var grupoInline=l.match(/^(conhecimentos\s+(?:básicos|basicos|gerais|específicos|especificos))\s*[-–—:]\s*(.+)$/i);
@@ -3641,6 +3641,70 @@ function validarConteudoIA(texto,cargo){
   if(r) return r;
   return {ok:false,texto:norm,motivo:'nao achei basicos/especificos desse cargo no texto da IA'};
 }
+
+/* Cargo grande (ex.: Auditor Fiscal da RFB, ~13 disciplinas) vinha
+   cortado: a IA devolvia só 5 matérias resumidas e o app aceitava a
+   primeira resposta válida. Agora a completude é conferida: faltando
+   matéria/tópico, pede o restante em partes (básicos, depois
+   específicos) e junta tudo antes de mostrar/salvar no cache. */
+function completudeConteudoIA(parsed){
+  if(!parsed||!parsed.ordem||!parsed.ordem.length)
+    return {completo:false,materias:0,topicos:0,temBasicos:false,temEspecificos:false,motivo:'sem matérias'};
+  var topicos=0, temBasicos=false, temEspecificos=false;
+  parsed.ordem.forEach(function(nome){
+    var grupo=(parsed.grupos||{})[nome]||'';
+    if(/b[aá]sic|gerais/i.test(grupo)) temBasicos=true;
+    if(/espec/i.test(grupo)) temEspecificos=true;
+    (parsed.materias[nome]||[]).forEach(function(a){ topicos+=Math.max(1,(a.topicos||[]).length); });
+  });
+  var materias=parsed.ordem.length;
+  var media=materias?topicos/materias:0;
+  var completo=temBasicos&&temEspecificos&&(
+    (materias>=10&&topicos>=55&&media>=5)||
+    (materias>=6&&topicos>=100)||
+    (materias>=8&&media>=10&&topicos>=90));
+  var motivo=!temBasicos?'faltam os conhecimentos básicos'
+    :!temEspecificos?'faltam os conhecimentos específicos'
+    :materias<6?'só '+materias+' matéria(s)'
+    :media<5?'tópicos resumidos demais ('+topicos+' em '+materias+' matérias)'
+    :'poucos tópicos ('+topicos+')';
+  return {completo:completo,materias:materias,topicos:topicos,media:media,
+    temBasicos:temBasicos,temEspecificos:temEspecificos,motivo:completo?'':motivo};
+}
+function juntarEstruturasEdital(a,b){
+  /* União de duas estruturas validadas do MESMO cargo: matéria que
+     já existe ganha os tópicos que faltavam, matéria nova entra no
+     grupo dela. Nada é descartado nem duplicado. */
+  var out={materias:{},ordem:[],grupos:{},cargo:(a&&a.cargo)||(b&&b.cargo)||''};
+  [a,b].forEach(function(p){
+    if(!p||!p.ordem) return;
+    p.ordem.forEach(function(nome){
+      var chave=normalizarCabecalhoEdital(nome);
+      var existente=out.ordem.find(function(x){return normalizarCabecalhoEdital(x)===chave;});
+      if(!existente){
+        existente=nome; out.ordem.push(nome);
+        out.materias[nome]=[]; out.grupos[nome]=(p.grupos||{})[nome]||'';
+      } else if(!out.grupos[existente] && (p.grupos||{})[nome]){
+        out.grupos[existente]=(p.grupos||{})[nome];
+      }
+      (p.materias[nome]||[]).forEach(function(ass){
+        var chaveAss=normalizarCabecalhoEdital(ass.assunto);
+        var alvo=out.materias[existente].find(function(x){return normalizarCabecalhoEdital(x.assunto)===chaveAss;});
+        if(!alvo){ alvo={assunto:ass.assunto,topicos:[]}; out.materias[existente].push(alvo); }
+        (ass.topicos||[]).forEach(function(t){
+          if(!alvo.topicos.some(function(y){return normalizarCabecalhoEdital(y)===normalizarCabecalhoEdital(t);}))
+            alvo.topicos.push(t);
+        });
+        if(!alvo.topicos.length) alvo.topicos=[alvo.assunto];
+      });
+    });
+  });
+  /* Básicos primeiro, específicos depois, mantendo a ordem interna. */
+  out.ordem=out.ordem.filter(function(n){return !/espec/i.test(out.grupos[n]||'');})
+    .concat(out.ordem.filter(function(n){return /espec/i.test(out.grupos[n]||'');}));
+  return out;
+}
+
 /* "Auditor fiscal da receita federal" digitado no campo do concurso,
    com cargo antigo salvo no outro campo, fazia a IA pesquisar um cargo
    e o parser conferir outro. Reconcilia antes de pesquisar. */
@@ -3702,6 +3766,9 @@ async function buscarConteudoPesquisado(cargo,concurso){
     if(!(idadeDias>=0) || idadeDias>180) return null;
     var validacao=validarConteudoIA(row.conteudo_texto,cargo);
     if(!validacao.ok) return null;
+    /* Cache incompleto (ex.: cargo grande com só 5 matérias) não é
+       entregue: pesquisa de novo e o resultado completo substitui. */
+    if(!completudeConteudoIA(validacao.parsed).completo) return null;
     return {row:row,validacao:validacao};
   }catch(e){ console.warn('Cache de conteúdo pesquisado indisponível',e); return null; }
 }
@@ -3716,8 +3783,9 @@ async function salvarConteudoPesquisado(dados){
     if(!autorId) return; /* escrita so de usuario logado (RLS) */
     var parsed=dados.parsed;
     var validacao=parsed?estruturaEditalValida(parsed):{ok:false,totalTopicos:0};
-    /* So conteudo validado entra no cache: nunca texto cru nao confirmado. */
-    if(!validacao.ok || !(parsed.ordem.length>=2 || validacao.totalTopicos>=10)) return;
+    /* So conteudo validado E completo entra no cache: nunca texto cru
+       nao confirmado nem cargo grande cortado/resumido. */
+    if(!validacao.ok || !completudeConteudoIA(parsed).completo) return;
     if(!dados.texto || dados.texto.length<200) return;
     var payload={
       chave:chaveConteudoPesquisado(dados.cargo,dados.concurso),
@@ -3812,14 +3880,14 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
   }
   try{
     await garantirIA();
-    var formatoObrigatorio='\nFORMATO OBRIGATÓRIO da resposta, sem introdução, sem conclusão e sem markdown (nada de ** ou #):\nCONHECIMENTOS BÁSICOS\nLÍNGUA PORTUGUESA: 1 Compreensão e interpretação de textos; 2 Ortografia oficial; 3 Emprego do sinal indicativo de crase.\nÉTICA NO SERVIÇO PÚBLICO: 1 Ética e moral; 2 Princípios e valores.\nCONHECIMENTOS ESPECÍFICOS\nNOME DA MATÉRIA ESPECÍFICA EM CAIXA ALTA: 1 Primeiro assunto; 2 Segundo assunto; 3 Terceiro assunto.\nOu seja: grupo em linha própria, cada matéria em CAIXA ALTA seguida de dois-pontos, tópicos numerados e separados por ponto e vírgula, todas as matérias dos básicos e dos específicos desse cargo, com os assuntos nomeados um a um (nada de resumir em frase corrida nem de listar só os nomes das matérias).';
+    var formatoObrigatorio='\nFORMATO OBRIGATÓRIO da resposta, sem introdução, sem conclusão e sem markdown (nada de ** ou #):\nCONHECIMENTOS BÁSICOS\nLÍNGUA PORTUGUESA: 1 Compreensão e interpretação de textos; 2 Ortografia oficial; 3 Emprego do sinal indicativo de crase.\nÉTICA NO SERVIÇO PÚBLICO: 1 Ética e moral; 2 Princípios e valores.\nCONHECIMENTOS ESPECÍFICOS\nNOME DA MATÉRIA ESPECÍFICA EM CAIXA ALTA: 1 Primeiro assunto; 2 Segundo assunto; 3 Terceiro assunto.\nOu seja: grupo em linha própria, cada matéria em CAIXA ALTA seguida de dois-pontos, tópicos numerados e separados por ponto e vírgula, todas as matérias dos básicos e dos específicos desse cargo, com os assuntos nomeados um a um (nada de resumir em frase corrida nem de listar só os nomes das matérias). Cargo grande tem muitas matérias (10 a 15 ou mais) e cada matéria tem muitos tópicos: liste TODAS as matérias e TODOS os tópicos de cada uma, sem resumir, sem abreviar e sem cortar no meio — resposta longa e completa é o esperado.';
     var instrucaoPesquisa='Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado, no campo "conteudoProgramatico": primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'+formatoObrigatorio;
     var temaPesquisa='Conteúdo programático do concurso '+concurso+' — cargo '+cargo;
     function montarPayload(instrucao){
       return {acao:'pesquisar_conteudo_programatico',concurso:concurso,orgao:concurso,cargo:cargo,
         tema:temaPesquisa,assunto:temaPesquisa,pergunta:temaPesquisa,query:temaPesquisa,busca:temaPesquisa,
         termoBusca:concurso+' '+cargo+' conteúdo programático edital',
-        retornarNiveis:true,formato:'conteudo_programatico_estruturado',
+        retornarNiveis:true,formato:'conteudo_programatico_estruturado',completo:true,respostaLonga:true,maxTokens:12000,max_tokens:12000,
         prompt:instrucao,mensagem:instrucao,contexto:instrucao,instrucao:instrucao};
     }
     var payload=montarPayload(instrucaoPesquisa);
@@ -3837,7 +3905,7 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
       if(candWeb.texto && candWeb.texto.length>300){
         fontesWeb=candWeb.texto;
         var valWeb=validarConteudoIA(candWeb.texto,cargo);
-        if(valWeb.ok){
+        if(valWeb.ok && completudeConteudoIA(valWeb.parsed).completo){
           candWeb.texto=valWeb.texto;
           window._editalTextoIntegral=null; window._editalPreview=null;
           window._origemConteudoEdital='ia';
@@ -3854,7 +3922,7 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
       }
     }catch(eWeb){ console.warn('Pesquisa web indisponível, usando a IA do app',eWeb); }
     if(fontesWeb){
-      var instrucaoFontes='Organize o conteúdo programático do cargo '+cargo+' do concurso '+concurso+' usando SOMENTE as fontes pesquisadas na internet abaixo (não invente matéria nem tópico fora delas; se o edital novo ainda não saiu, as fontes são do edital anterior e informe isso em anoEdital/editalAnterior/fonte). Retorne no campo "conteudoProgramatico" primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros, sem regras da prova, sem vagas/lotação e sem conteúdo de outro cargo. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve).'+formatoObrigatorio+'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,18000);
+      var instrucaoFontes='Organize o conteúdo programático do cargo '+cargo+' do concurso '+concurso+' usando SOMENTE as fontes pesquisadas na internet abaixo (não invente matéria nem tópico fora delas; se o edital novo ainda não saiu, as fontes são do edital anterior e informe isso em anoEdital/editalAnterior/fonte). Retorne no campo "conteudoProgramatico" primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros, sem regras da prova, sem vagas/lotação e sem conteúdo de outro cargo. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve).'+formatoObrigatorio+'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,24000);
       payload=montarPayload(instrucaoFontes);
       instrucaoEstrita=instrucaoFontes;
     }
@@ -3882,6 +3950,46 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
         else erro=new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele ('+validacao.motivo+'). Ele ficou na Opção 1 para você conferir e ajustar, ou cole o conteúdo programático do edital.');
       }catch(e){ erro=e; console.error('Pesquisa IA tentativa '+(ti+1),e); }
     }
+    /* Veio válido mas incompleto (cargo grande cortado/resumido, ex.:
+       só 5 matérias do Auditor Fiscal): pede o restante em partes —
+       primeiro os específicos, depois os básicos — e junta tudo.
+       Só gasta chamada extra quando falta conteúdo. */
+    if(achado && !completudeConteudoIA(achado.parsed).completo){
+      var gruposComplemento=['CONHECIMENTOS ESPECÍFICOS','CONHECIMENTOS BÁSICOS'];
+      for(var gc=0;gc<gruposComplemento.length;gc++){
+        /* Sem parar no meio: específicos completos + básicos cortados
+           ainda é cargo grande incompleto. Pede os dois blocos. */
+        var grupoFalta=gruposComplemento[gc];
+        var jaTem=(achado.parsed.ordem||[]).join(', ');
+        var instrucaoParte='A resposta anterior do conteúdo programático do cargo '+cargo+' do concurso '+concurso+' veio INCOMPLETA (só '+achado.parsed.ordem.length+' matérias: '+jaTem+'). Agora retorne SOMENTE o bloco '+grupoFalta+' desse cargo, COMPLETO: TODAS as matérias desse bloco no edital mais recente (se o novo ainda não saiu, o anterior), cada matéria com TODOS os tópicos dela nomeados um a um, sem resumir, sem abreviar e sem cortar. Não repita o outro bloco, sem regras da prova e sem conteúdo de outro cargo. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve) e anoEdital/editalAnterior/fonte.'+formatoObrigatorio+(fontesWeb?'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,24000):'');
+        var funcoesParte=['ia-pesquisar-conteudo','ia-gerar-resumo'];
+        for(var fp=0;fp<funcoesParte.length;fp++){
+          try{
+            if(out) out.innerHTML='<div class="muted">O conteúdo veio incompleto ('+escapeHtml(completudeConteudoIA(achado.parsed).motivo)+'). Pedindo o restante: '+escapeHtml(grupoFalta.toLowerCase())+' completos...</div>';
+            var corpoParte=funcoesParte[fp]==='ia-gerar-resumo'
+              ?Object.assign({texto:instrucaoParte},montarPayload(instrucaoParte))
+              :montarPayload(instrucaoParte);
+            var rParte=await IA.chamar(funcoesParte[fp],corpoParte,{timeoutMs:75000});
+            if(rParte && rParte.erro) throw new Error(rParte.erro);
+            var candParte=interpretarPesquisaConteudoIA(rParte);
+            var valParte=validarConteudoIA(candParte.texto,cargo);
+            if(!valParte.ok) continue;
+            var junto=juntarEstruturasEdital(achado.parsed,valParte.parsed);
+            var antes=completudeConteudoIA(achado.parsed), depois=completudeConteudoIA(junto);
+            if(depois.materias>antes.materias || depois.topicos>antes.topicos){
+              achado.parsed=junto;
+              achado.niveis=Object.assign({},achado.niveis||{},candParte.niveis||{});
+              achado.texto=serializarEstruturaEdital(junto);
+              achado.recorte=achado.texto;
+              if(candParte.anoEdital && !achado.anoEdital) achado.anoEdital=candParte.anoEdital;
+              if(candParte.editalAnterior) achado.editalAnterior=true;
+            }
+            break;
+          }catch(eParte){ console.warn('Complemento '+grupoFalta+' via '+funcoesParte[fp]+' falhou',eParte); }
+        }
+      }
+      achado.completude=completudeConteudoIA(achado.parsed);
+    }
     if(!achado){
       /* Nao mostrar o aviso de "regras da prova" do edital colado para
          texto da IA: a mensagem tem que ser honesta sobre a pesquisa. */
@@ -3902,15 +4010,21 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
     window._origemConteudoEdital='ia';
     document.getElementById('editalInput').value=achado.texto;
     salvarRascunhoEdital({partes:1});
-    var parsed=detectarMateriasDoEdital(true,'ia')||aplicarEstruturaValidadaIA(achado);
+    var parsed=detectarMateriasDoEdital(true,'ia');
+    if(achado.parsed && (!parsed
+      || completudeConteudoIA(achado.parsed).materias>completudeConteudoIA(parsed).materias
+      || completudeConteudoIA(achado.parsed).topicos>completudeConteudoIA(parsed).topicos))
+      parsed=aplicarEstruturaValidadaIA(achado)||parsed;
     if(!parsed) throw new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele. Ele ficou na Opção 1 para você conferir e ajustar.');
     aplicarNiveisSugeridos(parsed,achado.niveis);
     /* Guarda para a proxima pessoa que pesquisar esse cargo nao
        gastar pesquisa de novo (so conteudo validado entra). */
     salvarConteudoPesquisado({cargo:cargo,concurso:concurso,texto:achado.texto,parsed:parsed,niveis:achado.niveis||{},fonte:(fontesWeb?'web':'ia'),anoEdital:achado.anoEdital,editalAnterior:achado.editalAnterior});
     var resumo=resumoGruposEdital(parsed);
+    var compFinal=completudeConteudoIA(parsed);
+    var avisoIncompleto=compFinal.completo?'':'<br>⚠️ <b>Esse conteúdo ainda parece incompleto</b> ('+escapeHtml(compFinal.motivo)+') — confira com o edital e, se faltar matéria, toque em pesquisar de novo ou cole o conteúdo na Opção 1.';
     var avisoAnterior=achado.editalAnterior?' ⚠️ <b>É do edital anterior'+(achado.anoEdital?' ('+escapeHtml(String(achado.anoEdital))+')':'')+', porque o edital novo ainda não saiu</b> — confira e ajuste quando o novo for publicado.':(achado.anoEdital?' Edital de '+escapeHtml(String(achado.anoEdital))+'.':'');
-    if(out) out.innerHTML='<div class="ia-note">🤖 <b>Conteúdo pesquisado pela IA</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+'), já separado e com nível de dificuldade sugerido em cada matéria.<br>'+resumo+avisoAnterior+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
+    if(out) out.innerHTML='<div class="ia-note">🤖 <b>Conteúdo pesquisado pela IA</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+'), já separado e com nível de dificuldade sugerido em cada matéria.<br>'+resumo+avisoAnterior+avisoIncompleto+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
     toast('Conteúdo pesquisado pela IA! Confira antes de gerar.');
   }catch(e){
     console.error(e);
