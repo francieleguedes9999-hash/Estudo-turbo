@@ -321,6 +321,24 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 .rk-xp-item b{display:inline-block;margin-top:7px;background:var(--teal-dim);color:var(--teal);border-radius:999px;padding:3px 9px;font-size:11.5px}
 .rk-niveis{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .rk-niveis span{background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;color:var(--ink-dim)}
+.rk-materias{background:var(--surface2);border:1px dashed var(--teal);border-radius:16px;padding:13px 14px;margin-top:12px}
+.rk-mat-row{display:grid;grid-template-columns:1fr 86px 38px;gap:8px;align-items:end;margin-top:9px}
+.rk-mat-row .rk-label{margin:0}
+.rk-mat-faixa{font-size:11px;color:var(--ink-dim);font-weight:700;margin-top:3px}
+.rk-mat-del{width:38px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface3);color:var(--danger);font-size:16px;cursor:pointer}
+.rk-mat-resumo{margin-top:10px;font-size:12.5px;line-height:1.5}
+.rk-mat-resumo.ok{color:var(--teal);font-weight:800}
+.rk-mat-resumo.aviso{color:var(--gold);font-weight:800}
+.rk-desemp{margin-top:12px}
+.rk-desemp-item{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:9px}
+.rk-desemp-item.fraca{border-color:var(--danger);box-shadow:0 0 0 2px var(--danger-dim)}
+.rk-desemp-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rk-desemp-nome{font-family:'Sora',sans-serif;font-weight:800;font-size:15px}
+.rk-desemp-pct{font-family:'Sora',sans-serif;font-weight:800;font-size:17px;white-space:nowrap}
+.rk-desemp-bar{height:10px;border-radius:999px;background:var(--surface3);overflow:hidden;margin:9px 0}
+.rk-desemp-fill{height:100%;border-radius:999px}
+.rk-desemp-nums{font-size:12.5px;color:var(--ink-dim);line-height:1.5}
+.rk-fraca-badge{display:inline-block;background:var(--danger-dim);color:var(--danger);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
 .rk-vazio{text-align:center;padding:22px 12px;color:var(--ink-dim);font-size:13px;line-height:1.55}
 .rk-vazio .ic{display:block;font-size:38px;margin-bottom:8px}
 
@@ -799,6 +817,13 @@ Informática</textarea>
         <label class="rk-label">Tipo de prova<select class="field" id="rkGabTipo" onchange="rkGarantirFolha()"><option value="AE">Alternativas A–E</option><option value="CE">Certo / Errado</option></select></label>
         <label class="rk-label">Nº de questões<input class="field" id="rkGabQtd" type="number" min="1" max="300" value="50" oninput="rkGarantirFolha()" onchange="rkGarantirFolha(true)"></label>
       </div>
+      <div class="rk-materias">
+        <b>📚 Questões por matéria</b> <span class="muted">(opcional, igual ao De Olho na Vaga)</span>
+        <div class="rk-sub" style="margin-top:4px">Divida a prova por matéria para ver quantas você acertou e errou em Português, Informática etc. Ex.: Português 20 questões (1–20), Informática 10 (21–30).</div>
+        <div id="rkMateriasLista"></div>
+        <button type="button" class="btn ghost" style="margin-top:10px" onclick="rkAddMateria()">➕ Adicionar matéria</button>
+        <div id="rkMateriasResumo" class="rk-mat-resumo"></div>
+      </div>
       <div class="rk-aviso">✍️ <b>Passo 2 — suas respostas:</b> é só tocar nas bolinhas, igual ao cartão-resposta. Tocou de novo, fica em branco.</div>
       <div id="rkFolha"></div>
       <div class="rk-aviso">🔑 <b>Passo 3 — gabarito:</b> preencha as bolinhas do gabarito <b>extraoficial/provável</b> antes de sair o oficial e troque depois; ao conferir de novo, a nota e a posição são recalculadas.</div>
@@ -1211,6 +1236,7 @@ var DB = {
   redacoes:[],
   casos:[],
   rankings:[],
+  rankingMaterias:[],
   premium:{ativo:false, ate:null},
   lembrete:{ativo:false, hora:'20:00', ultimo:''},
   pomoCiclosData:{data:'', ciclos:0},
@@ -3191,6 +3217,7 @@ function pcEntregar(tempoEsgotado){
   });
   var total=qs.length,nota=total?Math.round(acertos/total*1000)/100:0;
   pcResultado={total:total,acertos:acertos,erros:erros,brancos:brancos,nota:nota,percentual:total?Math.round(acertos/total*1000)/10:0,tempoEsgotado:!!tempoEsgotado};
+  pcResultado.materias=(typeof rkDesempenhoDeDetalhe==='function')?rkDesempenhoDeDetalhe(qs.map(function(q,i){return {materia:q.materia||'Sem matéria informada',status:!pcRespostas[i]?'branco':(pcRespostas[i]===q.correta?'acerto':'erro')};})):[];
   var rotulo='📝 Prova completa — '+pcTitulo(pcAtual);
   DB.questoes.unshift({id:Date.now(),materia:rotulo,total:total,acertos:acertos,erros:erros+brancos,perc:Math.round(pcResultado.percentual),data:new Date().toLocaleDateString('pt-BR')});
   var errosNovos=0;
@@ -3217,6 +3244,7 @@ function pcEntregar(tempoEsgotado){
     '<div class="statbox" style="background:var(--danger-dim)"><b style="color:var(--danger)">'+erros+'</b><small>❌ ERROS</small></div>'+
     '<div class="statbox"><b>'+brancos+'</b><small>⚪ EM BRANCO</small></div></div>'+
     ((erros+brancos)?'<div class="muted" style="margin-top:10px;text-align:center">🔁 '+(erros+brancos)+' questão(ões) para revisar entraram no Caderno de Erros e na revisão espaçada (1, 7 e 21 dias).</div>':'<div class="muted" style="margin-top:10px;text-align:center">🏆 Gabaritou!</div>')+
+    ((typeof rkDesempenhoHTML==='function')?rkDesempenhoHTML(pcResultado.materias):'')+
     '<button class="btn" style="margin-top:12px" onclick="pcEnviarPosicao()">👀 Mandar resultado para “De olho na minha posição”</button>'+
     '<button class="btn ghost" style="margin-top:8px" onclick="pcComentarIA()">🤖 Gabarito comentado pela IA</button>'+
     '<div id="pcComentarioIA" style="margin-top:10px"></div>'+
@@ -3248,7 +3276,7 @@ function pcEnviarPosicao(){
   if(pcEnviadoPosicao){navigate('screen-ranking');return;}
   var vaga=DB.rankingVaga||{};
   if(!Array.isArray(DB.rankings)) DB.rankings=[];
-  DB.rankings.push({id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:pcAtual.cargo||vaga.cargo||'Prova completa',uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'',total:pcResultado.total,acertos:pcResultado.acertos,erros:pcResultado.erros,brancos:pcResultado.brancos,nota:pcResultado.nota,percentual:pcResultado.percentual,origem:'prova-completa',prova:pcTitulo(pcAtual)});
+  DB.rankings.push({id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:pcAtual.cargo||vaga.cargo||'Prova completa',uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'',total:pcResultado.total,acertos:pcResultado.acertos,erros:pcResultado.erros,brancos:pcResultado.brancos,nota:pcResultado.nota,percentual:pcResultado.percentual,materias:pcResultado.materias||[],origem:'prova-completa',prova:pcTitulo(pcAtual)});
   pcEnviadoPosicao=true;salvar();
   toast('👀 Resultado mandado para “De olho na minha posição”');
   navigate('screen-ranking');
@@ -6315,6 +6343,8 @@ function rkRenderVagaStatus(){
     if(est.dentroProva===true) linhas.push('<span style="color:var(--teal)"><b>✅ Dentro das vagas</b> pela nota de corte informada.</span>');
     else if(est.dentroProva===false) linhas.push('<span style="color:var(--danger)"><b>⚠️ Fora das vagas por enquanto:</b> faltam <b>'+est.faltamQuestoes+' questão(ões)</b> para alcançar os '+est.corte+' acertos da última vaga.</span>');
     else linhas.push('<span class="muted">Informe os acertos da última vaga para saber quantas questões faltam.</span>');
+    var _fraca=rkMateriaMaisFraca(ult.materias);
+    if(_fraca) linhas.push('📚 Matéria mais fraca na última prova: <b>'+escapeHtml(_fraca.materia)+'</b> ('+_fraca.acertos+'/'+_fraca.total+' acertos · '+String(_fraca.percentual).replace('.',',')+'%).');
   } else linhas.push('<span class="muted">Confira um gabarito abaixo para ver sua nota em relação às vagas.</span>');
   if(est.posicaoRanking){
     if(est.dentroRanking) linhas.push('<span style="color:var(--teal)">🏆 No ranking do app você está em <b>#'+est.posicaoRanking+'</b>, dentro das '+est.vagas+' vagas.</span>');
@@ -6363,7 +6393,7 @@ function rkGarantirFolha(normalizar){
     f[k]=arr;
   });
   window._rkFolha=f;
-  rkRenderFolha();
+  rkRenderFolha(); rkAtualizarResumoMaterias();
   return f;
 }
 function rkGerarFolha(){
@@ -6421,8 +6451,92 @@ function rkRenderHistoricoGabarito(){
   var h=(Array.isArray(DB.rankings)?DB.rankings:[]).slice(-5).reverse();
   if(!h.length){el.innerHTML='';return;}
   el.innerHTML='<div class="rk-card-head"><div class="rk-ico gold">🗂️</div><div><h4 class="rk-title">Histórico de provas</h4><div class="rk-sub">Suas últimas conferências de gabarito.</div></div></div>'+h.map(function(x){
-    return '<div class="rk-rank-item"><b>'+escapeHtml(x.cargo||'Prova')+'</b> · '+escapeHtml(x.data||'')+'<br><span class="muted">✅ '+x.acertos+'/'+x.total+' acertos · ❌ '+x.erros+' erros · ⚪ '+x.brancos+' em branco · ⭐ nota '+String(x.nota).replace('.',',')+'</span></div>';
+    var mats=(x.materias&&x.materias.length)?'<br><span class="muted">📚 '+x.materias.map(function(m){return escapeHtml(m.materia)+' '+m.acertos+'/'+m.total;}).join(' · ')+'</span>':'';
+    return '<div class="rk-rank-item"><b>'+escapeHtml(x.cargo||'Prova')+'</b> · '+escapeHtml(x.data||'')+'<br><span class="muted">✅ '+x.acertos+'/'+x.total+' acertos · ❌ '+x.erros+' erros · ⚪ '+x.brancos+' em branco · ⭐ nota '+String(x.nota).replace('.',',')+'</span>'+mats+'</div>';
   }).join('');
+}
+
+/* ===== Desempenho por matéria (De olho na minha posição) ===== */
+function rkMateriasDef(){
+  if(!Array.isArray(DB.rankingMaterias)) DB.rankingMaterias=[];
+  return DB.rankingMaterias;
+}
+function rkMateriasSoma(){return rkMateriasDef().reduce(function(a,m){return a+(parseInt(m.qtd,10)||0);},0);}
+function rkRenderMaterias(){
+  var el=document.getElementById('rkMateriasLista'); if(!el)return;
+  var mats=rkMateriasDef(), inicio=1;
+  el.innerHTML=mats.map(function(m,i){
+    var q=parseInt(m.qtd,10)||0, faixa=q>0?('Questões '+inicio+'–'+(inicio+q-1)):'Informe a quantidade';
+    inicio+=q;
+    return '<div class="rk-mat-row">'+
+      '<label class="rk-label">Matéria<input class="field" maxlength="50" placeholder="Ex.: Português" value="'+escapeHtml(m.nome||'')+'" oninput="rkMateriaInput('+i+',\'nome\',this.value)"><span class="rk-mat-faixa" id="rkMatFaixa'+i+'">'+faixa+'</span></label>'+
+      '<label class="rk-label">Questões<input class="field" type="number" min="1" max="300" placeholder="20" value="'+(m.qtd||'')+'" oninput="rkMateriaInput('+i+',\'qtd\',this.value)"></label>'+
+      '<button type="button" class="rk-mat-del" title="Remover matéria" aria-label="Remover matéria" onclick="rkRemMateria('+i+')">✕</button></div>';
+  }).join('');
+  rkAtualizarResumoMaterias();
+}
+function rkAtualizarResumoMaterias(){
+  var el=document.getElementById('rkMateriasResumo'); if(!el)return;
+  var mats=rkMateriasDef(), total=rkFolhaQtd(false)||0, soma=rkMateriasSoma(), inicio=1;
+  mats.forEach(function(m,i){
+    var q=parseInt(m.qtd,10)||0, f=document.getElementById('rkMatFaixa'+i);
+    if(f) f.textContent=q>0?('Questões '+inicio+'–'+(inicio+q-1)):'Informe a quantidade';
+    inicio+=q;
+  });
+  if(!mats.length){el.className='rk-mat-resumo muted';el.textContent='Sem divisão por matéria, o resultado mostra só o total. Toque em “Adicionar matéria” para ver o desempenho de cada uma.';return;}
+  if(total && soma===total){el.className='rk-mat-resumo ok';el.textContent='✅ Perfeito: '+soma+' de '+total+' questões divididas por matéria.';}
+  else if(total && soma<total){el.className='rk-mat-resumo aviso';el.textContent='⚠️ Faltam '+(total-soma)+' questão(ões): você dividiu '+soma+' de '+total+'. O restante aparece como “Sem matéria informada”.';}
+  else if(total && soma>total){el.className='rk-mat-resumo aviso';el.textContent='⚠️ Passou '+(soma-total)+' questão(ões): você dividiu '+soma+', mas a prova tem '+total+'. Ajuste as quantidades.';}
+  else {el.className='rk-mat-resumo muted';el.textContent=soma+' questão(ões) divididas por matéria.';}
+}
+function rkAddMateria(){
+  var mats=rkMateriasDef(), total=rkFolhaQtd(false)||0, falta=Math.max(0,total-rkMateriasSoma());
+  mats.push({nome:'',qtd:falta||''}); salvar(); rkRenderMaterias();
+  var inputs=document.querySelectorAll('#rkMateriasLista input'); if(inputs.length>=2) inputs[inputs.length-2].focus();
+}
+function rkRemMateria(i){rkMateriasDef().splice(i,1); salvar(); rkRenderMaterias();}
+function rkMateriaInput(i,campo,valor){
+  var mats=rkMateriasDef(); if(!mats[i])return;
+  mats[i][campo]=(campo==='qtd')?(parseInt(valor,10)||''):valor;
+  salvar(); rkAtualizarResumoMaterias();
+}
+function rkMateriaDaQuestao(idx,total){
+  var mats=rkMateriasDef(); if(!mats.length) return '';
+  var inicio=0;
+  for(var i=0;i<mats.length;i++){
+    var q=parseInt(mats[i].qtd,10)||0;
+    if(idx>=inicio && idx<inicio+q) return String(mats[i].nome||'').trim()||'Matéria sem nome';
+    inicio+=q;
+  }
+  return 'Sem matéria informada';
+}
+function rkDesempenhoDeDetalhe(detalhe){
+  var ordem=[], mapa={};
+  (detalhe||[]).forEach(function(d){
+    var nome=String(d.materia||'').trim()||'Sem matéria informada';
+    if(!mapa[nome]){mapa[nome]={materia:nome,total:0,acertos:0,erros:0,brancos:0};ordem.push(nome);}
+    var m=mapa[nome]; m.total++;
+    if(d.status==='acerto')m.acertos++; else if(d.status==='erro')m.erros++; else m.brancos++;
+  });
+  return ordem.map(function(n){var m=mapa[n];m.percentual=m.total?Math.round(m.acertos/m.total*1000)/10:0;return m;});
+}
+function rkMateriaMaisFraca(lista){
+  if(!lista||lista.length<2) return null;
+  return lista.slice().sort(function(a,b){return (a.percentual-b.percentual)||(b.erros-a.erros)||(b.brancos-a.brancos);})[0];
+}
+function rkDesempenhoHTML(lista){
+  if(!lista||!lista.length) return '';
+  var fraca=rkMateriaMaisFraca(lista);
+  return '<div class="rk-desemp"><div class="rk-card-head"><div class="rk-ico teal">📚</div><div><h4 class="rk-title">Desempenho por matéria</h4><div class="rk-sub">Quantos você acertou e errou em cada matéria.</div></div></div>'+
+    lista.map(function(m){
+      var cor=m.percentual>=70?'var(--teal)':(m.percentual>=50?'var(--gold)':'var(--danger)');
+      var ehFraca=fraca&&m.materia===fraca.materia;
+      return '<div class="rk-desemp-item'+(ehFraca?' fraca':'')+'">'+
+        '<div class="rk-desemp-top"><span class="rk-desemp-nome">'+escapeHtml(m.materia)+(ehFraca?'<span class="rk-fraca-badge">⚠️ matéria mais fraca</span>':'')+'</span>'+
+        '<span class="rk-desemp-pct" style="color:'+cor+'">'+String(m.percentual).replace('.',',')+'%</span></div>'+
+        '<div class="rk-desemp-bar"><div class="rk-desemp-fill" style="width:'+Math.max(0,Math.min(100,m.percentual))+'%;background:'+cor+'"></div></div>'+
+        '<div class="rk-desemp-nums">✅ <b>'+m.acertos+' acerto(s)</b> · ❌ <b>'+m.erros+' erro(s)</b> · ⚪ '+m.brancos+' em branco · de '+m.total+' questão(ões)</div></div>';
+    }).join('')+'</div>';
 }
 function rkConferirGabarito(){
   var f=rkGarantirFolha(true); if(!f)return;
@@ -6432,9 +6546,10 @@ function rkConferirGabarito(){
   var gab=f.gabarito;
   if(!gab.some(function(x){return x;})){toast('Preencha as bolinhas do gabarito primeiro');return;}
   var res=rkCalcularGabarito(gab,f.respostas);
+  var desempenho=rkMateriasDef().length?rkDesempenhoDeDetalhe(res.detalhe.map(function(d,i){return {materia:rkMateriaDaQuestao(i,res.total),status:d.status};})):[];
   var vaga=DB.rankingVaga||{}, est=rkEstimarVaga(res.acertos);
   var registro={id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:vaga.cargo||'Prova',uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'',
-    total:res.total,acertos:res.acertos,erros:res.erros,brancos:res.brancos,nota:res.nota,percentual:res.percentual};
+    total:res.total,acertos:res.acertos,erros:res.erros,brancos:res.brancos,nota:res.nota,percentual:res.percentual,materias:desempenho};
   if(!Array.isArray(DB.rankings))DB.rankings=[];
   DB.rankings.push(registro); salvar();
   var vagaTxt='';
@@ -6449,7 +6564,7 @@ function rkConferirGabarito(){
     '<div class="qg-statgrid" style="margin-top:10px"><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+res.acertos+'</b><small>✅ ACERTOS</small></div>'+
     '<div class="statbox" style="background:var(--danger-dim)"><b style="color:var(--danger)">'+res.erros+'</b><small>❌ ERROS</small></div>'+
     '<div class="statbox"><b>'+res.brancos+'</b><small>⚪ EM BRANCO</small></div></div>'+
-    vagaTxt+rkListasRegiaoHTML()+
+    rkDesempenhoHTML(desempenho)+vagaTxt+rkListasRegiaoHTML()+
     (erradas?'<div class="rk-resultado"><b>🔍 Para revisar:</b><br><span class="muted">'+erradas+'</span></div>':'<div class="rk-resultado dentro"><div class="rk-resultado-titulo">🏆 Gabaritou!</div>Nenhuma questão para revisar.</div>');
   rkRenderVagaStatus(); rkRenderHistoricoGabarito();
   toast('✅ Gabarito conferido e salvo no histórico');
@@ -6465,7 +6580,7 @@ function rkInitVaga(){
   if(uf&&vaga.uf)uf.value=vaga.uf;
   if(lc&&vaga.local)lc.value=vaga.local;
   if(co&&vaga.cota)co.value=vaga.cota;
-  rkRenderVagaStatus(); rkRenderHistoricoGabarito(); rkGarantirFolha();
+  rkRenderMaterias(); rkRenderVagaStatus(); rkRenderHistoricoGabarito(); rkGarantirFolha();
 }
 function renderRanking(){rkInitVaga();rkCarregarCompeticao();}
 function rkAbrir(){rkCarregarCompeticao();}
