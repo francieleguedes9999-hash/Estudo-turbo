@@ -691,7 +691,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div style="border:2px solid var(--teal);border-radius:16px;padding:12px">
           <h4 style="margin:0">📋 Opção 1 — Colar o conteúdo programático</h4>
           <div class="muted" style="margin-top:5px;line-height:1.55">Cole aqui o conteúdo programático do cargo, do jeito que estiver — sem precisar exportar PDF toda hora. <b>Conteúdo muito grande?</b> Cole uma parte de cada vez: ela fica salva neste aparelho e você pode sair, voltar e acrescentar as outras partes depois, sem perder nada.</div>
-          <textarea class="field" id="editalInput" style="margin-top:10px;min-height:200px" placeholder="Cole aqui o conteúdo programático, do jeito que estiver..." data-i18n-ph="ph_edital" oninput="agendarSalvarRascunhoEdital()"></textarea>
+          <textarea class="field" id="editalInput" style="margin-top:10px;min-height:200px" placeholder="Cole aqui o conteúdo programático, do jeito que estiver..." data-i18n-ph="ph_edital" oninput="window._origemConteudoEdital='colado';agendarSalvarRascunhoEdital()"></textarea>
           <div class="muted" id="editalRascunhoInfo" aria-live="polite" style="margin-top:6px;line-height:1.5">💾 O que você colar fica salvo neste aparelho, mesmo se sair e voltar depois.</div>
           <div class="row" style="margin-top:8px;flex-wrap:wrap">
             <span class="pill" onclick="abrirAcrescentarParteEdital()">➕ Acrescentar outra parte</span>
@@ -701,7 +701,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
           <div id="editalAcrescentarBox" style="display:none;margin-top:10px;border:1px dashed var(--teal);border-radius:14px;padding:12px">
             <label class="field-label" for="editalParteInput" style="margin-top:0">➕ Próxima parte do conteúdo</label>
             <div class="muted" style="line-height:1.55">Cole aqui a outra parte. Ela entra no fim do conteúdo que já está colado — <b>nada do que já estava é apagado</b>.</div>
-            <textarea class="field" id="editalParteInput" style="margin-top:8px;min-height:140px" placeholder="Cole aqui a próxima parte do conteúdo programático..." oninput="agendarSalvarRascunhoEdital()"></textarea>
+            <textarea class="field" id="editalParteInput" style="margin-top:8px;min-height:140px" placeholder="Cole aqui a próxima parte do conteúdo programático..." oninput="window._origemConteudoEdital='colado';agendarSalvarRascunhoEdital()"></textarea>
             <div class="row" style="margin-top:8px;flex-wrap:wrap">
               <button type="button" class="btn sm" style="height:44px" onclick="adicionarParteEdital()">✅ Adicionar esta parte</button>
               <span class="pill" onclick="fecharAcrescentarParteEdital()">Cancelar</span>
@@ -2568,6 +2568,7 @@ function salvarRascunhoEdital(opcoes){
       var cargoEl=document.getElementById('cargoPretendido');
       localStorage.setItem(EDITAL_RASCUNHO_KEY, JSON.stringify({
         texto:texto, parte:parte, partes:_editalPartes,
+        origem:window._origemConteudoEdital||'colado',
         cargo:cargoEl?String(cargoEl.value||''):'',
         atualizadoEm:new Date().toISOString()
       }));
@@ -2598,6 +2599,7 @@ function restaurarRascunhoEdital(){
         var d=JSON.parse(raw);
         if(d && (String(d.texto||'').trim() || String(d.parte||'').trim())){
           el.value=String(d.texto||'');
+          if(d.origem) window._origemConteudoEdital=d.origem;
           _editalPartes=Number(d.partes)||(String(d.texto||'').trim()?1:0);
           var cargoEl=document.getElementById('cargoPretendido');
           if(cargoEl && !String(cargoEl.value||'').trim() && d.cargo) cargoEl.value=String(d.cargo);
@@ -2635,6 +2637,7 @@ function adicionarParteEdital(){
   if(!parte.trim()){ toast('Cole a próxima parte primeiro 📋'); parteEl.focus(); return; }
   var atual=String(el.value||'');
   var tinhaTexto=!!atual.trim();
+  window._origemConteudoEdital='colado';
   el.value=tinhaTexto
     ? atual.replace(/\s+$/,'')+'\n\n'+parte.replace(/^\s+/,'').replace(/\s+$/,'')
     : parte.replace(/^\s+/,'').replace(/\s+$/,'');
@@ -2653,6 +2656,7 @@ function adicionarParteEdital(){
 function carregarExemploEdital(){
   var el=document.getElementById('editalInput');
   var aplicar=function(){
+    window._origemConteudoEdital='colado';
     el.value=
 'PORTUGUÊS\n1. Morfologia\n1.1 Verbo\n1.2 Substantivo\n1.3 Crase\n2. Sintaxe\n2.1 Concordância verbal e nominal\n2.2 Regência\nDIREITO CONSTITUCIONAL\n1. Remédios constitucionais\n1.1 Habeas Corpus\n1.2 Mandado de Segurança\nDIREITO ADMINISTRATIVO\n1. Atos administrativos\n1.1 Elementos e atributos';
     salvarRascunhoEdital({partes:1});
@@ -2699,7 +2703,7 @@ function separarCabecalhosEdital(linhas){
 function extrairConteudoProgramatico(txt,cargo){
   var linhas=separarCabecalhosEdital(String(txt||'').split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean));
   if(!linhas.length) return '';
-  var conhecidas=['lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','administracao publica','contabilidade','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','direito do trabalho'];
+  var conhecidas=['lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','administracao publica','contabilidade','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','direito do trabalho','legislacao tributaria','comercio internacional','auditoria','direito economico','financas publicas','economia','contabilidade geral','contabilidade de custos','legislacao aduaneira','direito aduaneiro','administracao financeira e orcamentaria','gestao de pessoas','seguranca da informacao','redes de computadores','banco de dados','tecnologia da informacao'];
   /* Habilidades nao tem nada a ver com o cronograma: fora a secao
      inteira, ate a proxima materia/grupo/cargo. */
   (function(){
@@ -3032,7 +3036,7 @@ function parseEdital(txt,cargo){
   /* Só disciplinas de verdade. Assunto dentro da matéria (seguridade
      social, segurado facultativo, empresa e empregador doméstico,
      prazo...) NUNCA entra nesta lista nem vira matéria. */
-  var conhecidas=['Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Direito Previdenciário','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Direito Processual Civil','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Direito Eleitoral','Direito Ambiental','Direito Financeiro','Direito Empresarial','Conhecimentos Bancários','Noções de Direito das Pessoas com Deficiência','Seguridade Social','Serviço Social','Normas Institucionais','Regime Jurídico Único','Lógica de Programação','Banco de Dados','Engenharia de Software','Desenvolvimento Web','Normativos da PDPJ-BR','Arquitetura de Desenvolvimento da PDPJ-BR','Redação Oficial','Língua Inglesa','Língua Espanhola','Noções de Informática','Ética no Serviço Público','Direito Penal','Direito Civil','Políticas Públicas','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Física','Química','Biologia','Inglês','Espanhol','Ética','Redação'];
+  var conhecidas=['Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Direito Previdenciário','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Direito Processual Civil','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Direito Eleitoral','Direito Ambiental','Direito Financeiro','Direito Empresarial','Conhecimentos Bancários','Noções de Direito das Pessoas com Deficiência','Seguridade Social','Serviço Social','Normas Institucionais','Regime Jurídico Único','Lógica de Programação','Banco de Dados','Engenharia de Software','Desenvolvimento Web','Normativos da PDPJ-BR','Arquitetura de Desenvolvimento da PDPJ-BR','Redação Oficial','Língua Inglesa','Língua Espanhola','Noções de Informática','Ética no Serviço Público','Direito Penal','Direito Civil','Políticas Públicas','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Física','Química','Biologia','Inglês','Espanhol','Ética','Redação','Legislação Tributária','Comércio Internacional','Auditoria','Direito Econômico','Finanças Públicas','Economia','Contabilidade Geral','Contabilidade de Custos','Legislação Aduaneira','Direito Aduaneiro','Gestão de Pessoas','Segurança da Informação','Redes de Computadores'];
   function tituloProibido(nome){
     var n=normalizarCabecalhoEdital(nome);
     return !n || /^(conhecimentos|conteudo|programa|objetos|habilidades|habilidade|das provas|dos criterios|das inscricoes|do resultado|dos recursos|importante|observacao|atencao|anexo|cargo|disposicoes|das disposicoes|dos disposicoes|cronograma|curso de formacao|topicos do edital|gex|gerencia executiva|gerencias executivas|quadro de vagas|vagas|lotacao|localidades|cidade|cidades|municipio|unidade de lotacao)/.test(n)
@@ -3505,7 +3509,9 @@ function interpretarPesquisaConteudoIA(r){
       var grupo=m.grupo||m.tipo||'';
       if(grupo&&grupo!==grupoAnt){ out.push(String(grupo).toUpperCase()); grupoAnt=grupo; }
       var tops=[];
-      (m.topicos||m.assuntos||m.conteudo||[]).forEach(function(t){
+      var listaTops=m.topicos||m.assuntos||m.conteudo||[];
+      if(typeof listaTops==='string') listaTops=listaTops.split(/;|\n/);
+      (Array.isArray(listaTops)?listaTops:[]).forEach(function(t){
         if(typeof t==='string') tops.push(t);
         else if(t){ tops.push(t.assunto||t.nome||t.topico||'');
           (t.topicos||t.subtopicos||[]).forEach(function(x){ tops.push(typeof x==='string'?x:(x.nome||x.topico||'')); }); }
@@ -3533,9 +3539,12 @@ function interpretarPesquisaConteudoIA(r){
   if(texto.charAt(0)==='{'){ try{ var dentro=interpretarPesquisaConteudoIA(JSON.parse(texto)); if(dentro.texto) return dentro; }catch(_){} }
   if(!texto && Array.isArray(fonte.materias)) texto=serializarMaterias(fonte.materias);
   if(!texto && Array.isArray(fonte.estrutura)) texto=serializarMaterias(fonte.estrutura);
+  if(!texto && fonte.materias && typeof fonte.materias==='object')
+    texto=serializarMaterias(Object.keys(fonte.materias).map(function(k){return {materia:k,topicos:fonte.materias[k]};}));
   if(!texto && (fonte.basicos||fonte.especificos)){
-    texto=['CONHECIMENTOS BÁSICOS',serializarMaterias(fonte.basicos||[]),
-           'CONHECIMENTOS ESPECÍFICOS',serializarMaterias(fonte.especificos||[])].filter(Boolean).join('\n');
+    var parteGrupo=function(x){ return typeof x==='string'?x.trim():serializarMaterias(x||[]); };
+    texto=['CONHECIMENTOS BÁSICOS',parteGrupo(fonte.basicos),
+           'CONHECIMENTOS ESPECÍFICOS',parteGrupo(fonte.especificos)].filter(Boolean).join('\n');
   }
   return {texto:texto.trim(),niveis:niveis,anoEdital:fonte.anoEdital||fonte.ano||'',editalAnterior:!!(fonte.editalAnterior||fonte.anterior),fonte:fonte.fonte||fonte.referencia||''};
 }
@@ -3547,14 +3556,37 @@ function normalizarTextoConteudoIA(texto){
   var t=String(texto||'').replace(/\r/g,'').replace(/```[a-z]*\n?/gi,'\n');
   t=t.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/`([^`]+)`/g,'$1');
   var linhas=t.split('\n').map(function(l){
-    return l.replace(/^\s*#{1,6}\s*/,'').replace(/^\s*>\s*/,'').replace(/\s+/g,' ').trim();
+    var tituloMd=/^\s*#{1,6}\s+/.test(l);
+    l=l.replace(/^\s*#{1,6}\s*/,'').replace(/^\s*>\s*/,'').replace(/^\s*[-•*–—]\s+/,'').replace(/\s+/g,' ').trim();
+    /* Titulo markdown de materia ("### Direito Tributário") vira
+       "DIREITO TRIBUTÁRIO:" — sem os dois-pontos o parser junta o
+       titulo com a linha de topicos e a materia some no grupo. */
+    if(tituloMd && l && l.indexOf(':')<0 && l.indexOf(';')<0 && !/[.]$/.test(l)
+       && l.split(/\s+/).length<=9
+       && !/^conhecimentos\s+(básicos|basicos|gerais|específicos|especificos)\b/i.test(l))
+      l=l.toUpperCase()+':';
+    return l;
   }).filter(Boolean);
+  var disciplinasIA=['lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','raciocinio logico matematico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','legislacao tributaria','comercio internacional','auditoria','administracao publica','administracao geral','administracao financeira e orcamentaria','contabilidade','contabilidade geral','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','ingles','lingua espanhola','espanhol','direito do trabalho','direito economico','financas publicas','economia','tecnologia da informacao','seguranca da informacao','banco de dados','redes de computadores','gestao de pessoas'];
   var out=[];
   linhas.forEach(function(l){
     var grupoInline=l.match(/^(conhecimentos\s+(?:básicos|basicos|gerais|específicos|especificos))\s*[-–—:]\s*(.+)$/i);
     if(grupoInline){ out.push(grupoInline[1].toUpperCase()); l=grupoInline[2].trim(); if(!l) return; }
     var rotulo=l.match(/^(?:matéria|materia|disciplina)\s*:\s*(.+)$/i);
     if(rotulo) l=rotulo[1].trim();
+    /* "Conteúdo: a; b; c" / "Tópicos: ..." sob a matéria: o rótulo
+       não é matéria nem tópico, só o que vem depois dele. */
+    var rotuloTop=l.match(/^(?:conteúdo|conteudo|tópicos|topicos|assuntos|programa)\s*:\s*(.+)$/i);
+    if(rotuloTop) l=rotuloTop[1].trim();
+    /* Matéria numerada conhecida com dois-pontos ("1. Direito
+       Tributário: 1.1 ...") é matéria, não tópico: sem isto a regra
+       abaixo trocava o ":" por vírgula e a matéria sumia. */
+    var matNum=l.match(/^\d{1,2}[.)]\s+([^:;]{3,70}):\s*(.+)$/);
+    if(matNum && disciplinasIA.indexOf(normalizarCabecalhoEdital(matNum[1]))>=0)
+      l=matNum[1].trim().toUpperCase()+': '+matNum[2].trim();
+    /* Disciplina conhecida sozinha na linha e titulo de materia. */
+    if(disciplinasIA.indexOf(normalizarCabecalhoEdital(l))>=0)
+      l=l.toUpperCase()+':';
     /* Titulo de materia numerado sozinho ("1. Língua Portuguesa")
        vira titulo em caixa alta; senao o parser le como topico. */
     /* Topico numerado com dois-pontos ("1 Seguridade social: conceito")
@@ -3580,12 +3612,34 @@ function normalizarTextoConteudoIA(texto){
 function validarConteudoIA(texto,cargo){
   var norm=normalizarTextoConteudoIA(texto);
   if(norm.length<200) return {ok:false,texto:norm,motivo:'texto curto demais'};
-  var recorte=extrairConteudoProgramatico(norm,cargo);
-  if(!recorte.trim()) return {ok:false,texto:norm,motivo:'nao achei basicos/especificos desse cargo no texto da IA'};
-  var parsed=parseEdital(recorte,cargo);
-  var v=estruturaEditalValida(parsed);
-  var ok=v.ok && (parsed.ordem.length>=2 || v.totalTopicos>=10);
-  return {ok:ok,texto:norm,recorte:recorte,parsed:parsed,totalTopicos:v.totalTopicos,motivo:v.motivo};
+  function tentar(recorte){
+    if(!recorte || !recorte.trim()) return null;
+    var parsed=parseEdital(recorte,cargo);
+    var v=estruturaEditalValida(parsed);
+    if(v.ok && (parsed.ordem.length>=2 || v.totalTopicos>=10))
+      return {ok:true,texto:norm,recorte:recorte,parsed:parsed,totalTopicos:v.totalTopicos,motivo:''};
+    return {ok:false,texto:norm,recorte:recorte,parsed:parsed,totalTopicos:v.totalTopicos,motivo:v.motivo};
+  }
+  /* 1) recorte pelo cargo escrito; 2) sem cargo (a IA pode ter
+     nomeado o cargo de outro jeito, ex. Auditor-Fiscal da Receita
+     Federal do Brasil — sem cargo, dois cargos no texto ainda
+     devolvem vazio, nunca mistura); 3) texto da IA já organizado em
+     básicos/específicos, sem regras de prova e com um bloco só de
+     específicos: parse direto, sem reprocessar como edital. */
+  var r=tentar(extrairConteudoProgramatico(norm,cargo));
+  if(r && r.ok) return r;
+  var r2=tentar(extrairConteudoProgramatico(norm,''));
+  if(r2 && r2.ok) return r2;
+  var normTxt=normalizarCabecalhoEdital(norm);
+  var blocosEsp=(normTxt.match(/conhecimentos especificos/g)||[]).length;
+  var temRegras=/(das inscricoes|disposicoes gerais|disposicoes finais|resultado final|folha de respostas|local de prova|quadro de vagas|lotacao)/.test(normTxt);
+  if(!temRegras && blocosEsp<=1 && /conhecimentos (basicos|gerais|especificos)/.test(normTxt)){
+    var r3=tentar(norm);
+    if(r3 && r3.ok) return r3;
+    if(r3 && (!r || r3.totalTopicos>(r.totalTopicos||0))) r=r3;
+  }
+  if(r) return r;
+  return {ok:false,texto:norm,motivo:'nao achei basicos/especificos desse cargo no texto da IA'};
 }
 /* "Auditor fiscal da receita federal" digitado no campo do concurso,
    com cargo antigo salvo no outro campo, fazia a IA pesquisar um cargo
@@ -3658,9 +3712,10 @@ async function pesquisarConteudoProgramaticoIA(){
         if(valWeb.ok){
           candWeb.texto=valWeb.texto;
           window._editalTextoIntegral=null; window._editalPreview=null;
+          window._origemConteudoEdital='ia';
           document.getElementById('editalInput').value=candWeb.texto;
           salvarRascunhoEdital({partes:1});
-          var parsedWeb=detectarMateriasDoEdital(true);
+          var parsedWeb=detectarMateriasDoEdital(true,'ia')||aplicarEstruturaValidadaIA(valWeb);
           if(parsedWeb){
             if(out) out.innerHTML='<div class="ia-note">🔎 <b>Conteúdo pesquisado na internet</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
             toast('Conteúdo pesquisado na internet! Confira antes de gerar.');
@@ -3694,7 +3749,7 @@ async function pesquisarConteudoProgramaticoIA(){
         var candidato=interpretarPesquisaConteudoIA(r);
         var validacao=validarConteudoIA(candidato.texto,cargo);
         if(validacao.texto.length>melhorTexto.length) melhorTexto=validacao.texto;
-        if(validacao.ok){ candidato.texto=validacao.texto; achado=candidato; }
+        if(validacao.ok){ candidato.texto=validacao.texto; candidato.recorte=validacao.recorte; candidato.parsed=validacao.parsed; achado=candidato; }
         else erro=new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele ('+validacao.motivo+'). Ele ficou na Opção 1 para você conferir e ajustar, ou cole o conteúdo programático do edital.');
       }catch(e){ erro=e; console.error('Pesquisa IA tentativa '+(ti+1),e); }
     }
@@ -3703,17 +3758,22 @@ async function pesquisarConteudoProgramaticoIA(){
          texto da IA: a mensagem tem que ser honesta sobre a pesquisa. */
       if(melhorTexto){
         window._editalTextoIntegral=null; window._editalPreview=null;
+        window._origemConteudoEdital='ia';
         document.getElementById('editalInput').value=melhorTexto;
         salvarRascunhoEdital({partes:1});
-        var previewFalha=document.getElementById('estruturaEditalPreview');
-        if(previewFalha) previewFalha.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ A IA não trouxe o conteúdo separado</h4><div class="muted" style="margin-top:6px;line-height:1.55">O texto que a IA trouxe ficou na <b>Opção 1</b>, mas não consegui separar matérias e tópicos dele com segurança, então não gerei nada a partir dele. Confira e ajuste o texto, tente pesquisar de novo ou cole o conteúdo programático do edital.</div></div>';
       }
+      /* Só a mensagem da pesquisa (Opção 2): nenhum card embaixo,
+         muito menos o de "regras da prova" do arquivo/PDF. */
+      var previewFalha=document.getElementById('estruturaEditalPreview');
+      if(previewFalha) previewFalha.innerHTML='';
+      window._estruturaEdital=null; window._pesosEdital=null;
       throw erro||new Error('sem resposta');
     }
     window._editalTextoIntegral=null; window._editalPreview=null;
+    window._origemConteudoEdital='ia';
     document.getElementById('editalInput').value=achado.texto;
     salvarRascunhoEdital({partes:1});
-    var parsed=detectarMateriasDoEdital(true);
+    var parsed=detectarMateriasDoEdital(true,'ia')||aplicarEstruturaValidadaIA(achado);
     if(!parsed) throw new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele. Ele ficou na Opção 1 para você conferir e ajustar.');
     /* Nivel sugerido pela IA; onde ela nao sugeriu, estima pelo
        tamanho/especifica. A pessoa confere e ajusta nas pilulas. */
@@ -3750,17 +3810,41 @@ async function pesquisarConteudoProgramaticoIA(){
   btn.disabled=false; btn.textContent=orig;
 }
 
-function detectarMateriasDoEdital(silencioso){
+/* A validação da IA já separou matérias/tópicos com o mesmo parser.
+   Se a segunda passada (detectar) divergir, vale a estrutura
+   validada — nunca o aviso de arquivo/regras da prova. */
+function aplicarEstruturaValidadaIA(validado){
+  if(!validado || !validado.parsed || !validado.parsed.ordem || !validado.parsed.ordem.length) return null;
+  var parsed=validado.parsed;
+  window._origemConteudoEdital='ia';
+  window._estruturaEdital=parsed;
+  window._pesosEdital=pesosDoEdital(parsed,validado.recorte||validado.texto||'');
+  if(validado.recorte){
+    document.getElementById('editalInput').value=validado.recorte;
+    window._editalPreview=validado.recorte;
+    salvarRascunhoEdital();
+  }
+  document.getElementById('matsInput').value=parsed.ordem.join('\n');
+  onMatsInput(); renderEstruturaEdital();
+  return parsed;
+}
+function detectarMateriasDoEdital(silencioso,origem){
   var el=document.getElementById('editalInput');
   var txt=el.value;
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
   var fonte=(window._editalTextoIntegral && (!txt.trim() || txt===window._editalPreview))?window._editalTextoIntegral:txt;
   if(!String(fonte||'').trim()){ if(!silencioso) toast('Envie o PDF ou cole o conteúdo programático primeiro'); return null; }
+  if(origem) window._origemConteudoEdital=origem;
+  var origemAtual=origem||window._origemConteudoEdital||(window._editalTextoIntegral?'arquivo':'colado');
   var recorte=extrairConteudoProgramatico(fonte,cargo);
   var preview=document.getElementById('estruturaEditalPreview');
   if(!recorte.trim()){
     window._estruturaEdital=null; window._pesosEdital=null;
-    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não achei o conteúdo programático</h4><div class="muted" style="margin-top:6px;line-height:1.55">Nesse arquivo eu só encontrei regras da prova (inscrição, duração, local, resultado). Não vou inventar matéria nem entregar o conteúdo de outro cargo. Se o edital tiver dois cargos, confira o <b>nome completo do cargo</b> (ex.: Técnico do seguro social, não só “técnico”), ou cole só a parte dos <b>objetos de avaliação / conteúdo programático</b> desse cargo.</div></div>';
+    /* O aviso de "regras da prova" é só do arquivo/PDF ou do texto
+       colado. Texto pesquisado pela IA nunca mostra esse card:
+       ela não enviou arquivo nenhum. */
+    if(preview && origemAtual==='ia') preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ A IA não trouxe o conteúdo separado</h4><div class="muted" style="margin-top:6px;line-height:1.55">O texto que a IA trouxe ficou na <b>Opção 1</b>, mas não confirmei matérias e tópicos dele com segurança, então não gerei nada a partir dele. Confira e ajuste o texto, tente pesquisar de novo ou cole o conteúdo programático do edital.</div></div>';
+    else if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não achei o conteúdo programático</h4><div class="muted" style="margin-top:6px;line-height:1.55">Nesse '+(origemAtual==='arquivo'?'arquivo':'texto')+' eu só encontrei regras da prova (inscrição, duração, local, resultado). Não vou inventar matéria nem entregar o conteúdo de outro cargo. Se o edital tiver dois cargos, confira o <b>nome completo do cargo</b> (ex.: Técnico do seguro social, não só “técnico”), ou cole só a parte dos <b>objetos de avaliação / conteúdo programático</b> desse cargo.</div></div>';
     if(!silencioso) toast('Não confirmei o conteúdo desse cargo sem risco de pegar outro. Nada foi inventado — confira o nome completo do cargo.');
     return null;
   }
@@ -3769,7 +3853,7 @@ function detectarMateriasDoEdital(silencioso){
   var validacao=estruturaEditalValida(parsed);
   if(!validacao.ok){
     window._estruturaEdital=null; window._pesosEdital=null;
-    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Conteúdo não confirmado</h4><div class="muted" style="margin-top:6px;line-height:1.55">Não consegui separar matérias e tópicos de verdade ('+escapeHtml(validacao.motivo)+'). Para não gerar cronograma errado, parei aqui. Cole a parte dos objetos de avaliação/conteúdo programático do cargo e toque em Detectar de novo.</div></div>';
+    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Conteúdo não confirmado</h4><div class="muted" style="margin-top:6px;line-height:1.55">Não consegui separar matérias e tópicos de verdade ('+escapeHtml(validacao.motivo)+'). Para não gerar cronograma errado, parei aqui. '+(origemAtual==='ia'?'O texto da IA ficou na <b>Opção 1</b> para você conferir e ajustar, ou tente pesquisar de novo.':'Cole a parte dos objetos de avaliação/conteúdo programático do cargo e toque em Detectar de novo.')+'</div></div>';
     if(!silencioso) toast('Não confirmei matérias e tópicos de verdade — cronograma não gerado.');
     return null;
   }
@@ -3924,9 +4008,10 @@ async function handlePdfUpload(evt){
       var recorteUp=extrairConteudoProgramatico(textoFinal,cargoUp);
       window._editalTextoIntegral=textoFinal;
       window._editalPreview=recorteUp;
+      window._origemConteudoEdital='arquivo';
       document.getElementById('editalInput').value=recorteUp;
       salvarRascunhoEdital({partes:1});
-      var detectado=detectarMateriasDoEdital(true);
+      var detectado=detectarMateriasDoEdital(true,'arquivo');
       toast(detectado?('Li o edital e separei só o conteúdo programático'+(cargoUp?' do cargo '+cargoUp:'')+'. Confira antes de gerar.'):'Não achei o conteúdo programático nesse PDF. Confira o cargo ou cole só essa parte — nada foi inventado.');
     }
   }catch(err){ console.error(err); toast(msgErroArquivo(err)); }
@@ -7225,7 +7310,7 @@ function limparEdital(){
   var parteEl=document.getElementById('editalParteInput');
   var antParte=parteEl?parteEl.value:'';
   var antPartes=_editalPartes;
-  var antIntegral=window._editalTextoIntegral, antPreview=window._editalPreview;
+  var antIntegral=window._editalTextoIntegral, antPreview=window._editalPreview, antOrigem=window._origemConteudoEdital;
   if(!ant && !antParte && !antIntegral) return;
   var totalChars=String(ant||'').length+String(antParte||'').length;
   confirmarAcao('Limpar o conteúdo colado?',
@@ -7242,7 +7327,7 @@ function limparEdital(){
       pushUndo(function(){
         el.value=ant; if(parteEl) parteEl.value=antParte;
         if(antParte) abrirAcrescentarParteEdital();
-        window._editalTextoIntegral=antIntegral; window._editalPreview=antPreview;
+        window._editalTextoIntegral=antIntegral; window._editalPreview=antPreview; window._origemConteudoEdital=antOrigem;
         salvarRascunhoEdital({partes:antPartes});
         detectarMateriasDoEdital(true);
       },'Edital limpo');
