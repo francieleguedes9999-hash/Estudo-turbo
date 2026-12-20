@@ -307,6 +307,15 @@ html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 .rk-folha-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .rk-folha-head b{font-size:14.5px}
 .rk-folha-conta{font-size:11.5px;font-weight:800;color:var(--teal);background:var(--teal-dim);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.rk-folha-mini{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:11px 13px;margin-top:12px}
+.rk-folha-mini-txt{flex:1;min-width:0}
+.rk-folha-mini-txt b{display:block;font-size:14px}
+.rk-folha-mini-txt span{display:block;font-size:12px;color:var(--ink-dim);margin-top:2px}
+.rk-folha-btn{width:auto;margin:0;padding:10px 16px;flex:0 0 auto}
+.rk-folha-fechar{width:auto;margin:0;padding:7px 13px;font-size:12.5px;flex:0 0 auto}
+.rk-folha-desc{font-size:12.5px;color:var(--ink-dim);line-height:1.5;margin-top:6px}
+.rk-folha-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.rk-folha-acoes .btn{flex:1;min-width:150px}
 .rk-cor-aviso{background:var(--surface3);border:1px dashed var(--gold);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:12.5px;line-height:1.5;color:var(--ink)}
 .rk-cor-badge{display:inline-block;background:linear-gradient(120deg,var(--gold),var(--coral));color:#1A0E07;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;vertical-align:middle}
 .rk-colar{margin-top:14px;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
@@ -831,9 +840,7 @@ Informática</textarea>
         <button type="button" class="btn ghost" style="margin-top:10px" onclick="rkAddMateria()">➕ Adicionar matéria</button>
         <div id="rkMateriasResumo" class="rk-mat-resumo"></div>
       </div>
-      <div class="rk-aviso">✍️ <b>Passo 2 — suas respostas:</b> é só tocar nas bolinhas, igual ao cartão-resposta. Tocou de novo, fica em branco.</div>
       <div id="rkFolha"></div>
-      <div class="rk-aviso">🔑 <b>Passo 3 — gabarito:</b> preencha as bolinhas do gabarito <b>extraoficial/provável</b> antes de sair o oficial e troque depois; ao conferir de novo, a nota e a posição são recalculadas.</div>
       <div id="rkFolhaGabarito"></div>
       <div class="rk-materias">
         <b>🔄 Gabarito compartilhado</b>
@@ -6569,11 +6576,24 @@ function rkGerarFolha(){
   rkSincronizarTextosFolha(); rkRenderFolha();
   toast('🧾 Bolinhas preenchidas pelo texto colado');
 }
+function rkAlternarFolha(qual){
+  window._rkFolhaAberta=(window._rkFolhaAberta===qual)?'':qual;
+  rkRenderFolha();
+}
 function rkFolhaHTML(qual){
   var f=window._rkFolha, opts=f.tipo==='CE'?['C','E']:['A','B','C','D','E'];
   var arr=f[qual], feitas=arr.filter(function(x){return x;}).length;
-  var titulo=qual==='gabarito'?'🔑 Gabarito':'✍️ Suas respostas';
-  var html=rkCorAvisoHTML()+'<div class="rk-folha-head"><b>'+titulo+'</b><span class="rk-folha-conta">'+feitas+' de '+f.qtd+' preenchidas</span></div>';
+  var titulo=qual==='gabarito'?'🔑 Passo 3 — Gabarito':'✍️ Passo 2 — Suas respostas';
+  var desc=qual==='gabarito'
+    ?'Preencha as bolinhas do gabarito <b>extraoficial/provável</b> antes de sair o oficial e troque depois; ao conferir de novo, a nota e a posição são recalculadas.'
+    :'É só tocar nas bolinhas, igual ao cartão-resposta. Tocou de novo, fica em branco.';
+  if(window._rkFolhaAberta!==qual){
+    return '<div class="rk-folha-mini"><div class="rk-folha-mini-txt"><b>'+titulo+'</b><span>'+feitas+' de '+f.qtd+' preenchidas</span></div>'
+      +'<button type="button" class="btn rk-folha-btn" aria-expanded="false" onclick="rkAlternarFolha(\''+qual+'\')">✏️ Preencher</button></div>';
+  }
+  var html=rkCorAvisoHTML()+'<div class="rk-folha-head"><b>'+titulo+'</b><span class="rk-folha-conta">'+feitas+' de '+f.qtd+' preenchidas</span>'
+    +'<button type="button" class="btn ghost rk-folha-fechar" aria-expanded="true" onclick="rkAlternarFolha(\''+qual+'\')">Fechar</button></div>'
+    +'<div class="rk-folha-desc">'+desc+'</div>';
   for(var i=0;i<f.qtd;i++){
     html+='<div class="rk-folha-row"><span class="rk-folha-num">'+(i+1)+'</span><div class="rk-bolhas">';
     opts.forEach(function(o){
@@ -6583,7 +6603,8 @@ function rkFolhaHTML(qual){
     });
     html+='</div></div>';
   }
-  html+='<button type="button" class="btn ghost" onclick="rkLimparFolha(\''+qual+'\')">🧹 Limpar '+(qual==='gabarito'?'o gabarito':'minhas respostas')+'</button>';
+  html+='<div class="rk-folha-acoes"><button type="button" class="btn ghost" onclick="rkLimparFolha(\''+qual+'\')">🧹 Limpar '+(qual==='gabarito'?'o gabarito':'minhas respostas')+'</button>'
+    +'<button type="button" class="btn" onclick="rkAlternarFolha(\''+qual+'\')">✔️ Pronto, fechar</button></div>';
   return html;
 }
 function rkRenderFolha(){
