@@ -755,13 +755,14 @@ Informática</textarea>
           </div>
           <div>
             <div class="field-label" style="margin-top:0" data-i18n="qg_qtd_label">Quantidade</div>
-            <select class="field" id="qgQtd"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select>
+            <select class="field" id="qgQtd"><option value="5">5</option><option value="10" selected>10</option><option value="20">20 📺</option></select>
           </div>
         </div>
         <button class="btn" onclick="qgGerar()" style="margin-top:14px" data-i18n="qg_gerar_btn">⚡ Gerar questões</button>
+        <button class="btn ghost" id="qgBtnPremiado" onclick="qgGerar20ComAnuncio()" style="margin-top:8px">📺 Assistir anúncio e gerar 20 questões</button>
         <div id="qgLoadingIA" class="muted" style="display:none;margin-top:10px;text-align:center">🤖 Gerando questões com IA...</div>
         <div class="ia-note">Com o Supabase configurado, as questões são geradas por IA (com explicação) e ficam salvas num banco compartilhado — pedidos iguais reaproveitam. Sem isso, seguem sendo questões-modelo locais.</div>
-        <div class="muted" style="margin-top:8px" data-i18n="qg_form_footer">Gera até 20 de uma vez, mostra 1 por vez. A explicação aparece depois de confirmar.</div>
+        <div class="muted" style="margin-top:8px" data-i18n="qg_form_footer">Até 10 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.</div>
       </div>
 
       <div id="qgTelaProva" class="card" style="display:none">
@@ -1013,6 +1014,7 @@ Informática</textarea>
       <button class="btn" onclick="addFlashcard()" data-i18n="flash_add_btn">➕ Adicionar flashcard</button>
     </div>
     </div>
+    <div id="flashAnuncio"></div>
     <div class="flashwrap" id="listaFlash"></div>
   </div>
 
@@ -1036,6 +1038,7 @@ Informática</textarea>
       <button class="btn" onclick="addResumo()" data-i18n="resumos_salvar_btn">➕ Salvar resumo</button>
     </div>
     </div>
+    <div id="resumoAnuncio"></div>
     <div id="listaResumos"></div>
   </div>
 
@@ -1104,6 +1107,7 @@ Informática</textarea>
       <div class="progress-outer"><div class="progress-inner" id="seqBarra" style="width:0%"></div></div>
       <div class="muted" style="margin-top:8px" id="seqFalta">Faltam 7 dias para o troféu da semana</div>
     </div>
+    <div id="seqAnuncio"></div>
 <div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔔</span><span class="q-acc-txt"><b>Lembrete</b><span>Aviso diário para manter a sequência</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="lembreteCard"><h4>🔔 Lembrete para manter a sequência</h4>
       <div class="muted">Um aviso por dia, só se você ainda não tiver estudado.</div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
@@ -1191,6 +1195,7 @@ Informática</textarea>
         <span class="pill" id="appLang-es" onclick="setIdiomaApp('es')">🇪🇸 Español</span>
       </div>
     </div>
+    <div id="idiomaAnuncio"></div>
     <div class="perfil-grupo">LEGAL</div>
     <div class="card">
       <button class="btn ghost" onclick="abrirLegal('privacidade')" data-i18n="perfil_privacidade">📄 Política de Privacidade</button>
@@ -1458,7 +1463,7 @@ var I18N = {
   tool_redacao_l:'Corretor de Redação', tool_caso_l:'Estudo de Caso', tool_ranking_l:'Meu Ranking', qg_cargo_label:'Cargo', qg_escol_label:'Nível do cargo', qg_escol_fund:'Fundamental', qg_escol_medio:'Médio', qg_escol_tec:'Técnico', qg_escol_sup:'Superior',
   qg_banca_label:'Banca', qg_tipoprova_label:'Tipo de prova', qg_concurso:'Concurso Público', qg_vestibular:'Vestibular', qg_outro:'Outro',
   qg_qual_label:'Qual?', qg_tipoq_label:'Tipo de questão', qg_tipoq_abcde:'Múltipla Escolha A-E', qg_tipoq_ce:'Certo e Errado',
-  qg_qtd_label:'Quantidade', qg_gerar_btn:'⚡ Gerar questões', qg_form_footer:'Gera até 20 de uma vez, mostra 1 por vez. A explicação aparece depois de confirmar.',
+  qg_qtd_label:'Quantidade', qg_gerar_btn:'⚡ Gerar questões', qg_form_footer:'Até 10 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.',
   qg_pausar:'Pausar', qg_continuar:'Continuar', qg_voltar:'← Voltar', qg_confirmar:'Confirmar resposta', qg_proxima:'Próxima →', qg_verresultado:'Ver resultado',
   qg_resultado_h:'🏁 Resultado', qg_refazer:'🔁 Refazer', qg_novas:'🤖 Gerar novas', qg_salvo_desempenho:'✅ Este resultado já foi somado ao seu desempenho.',
   qg_acertou:'Você acertou!', qg_errou:'Você errou!', qg_correta:'Correta', qg_explicacao:'Explicação:', qg_escolha:'Escolha uma alternativa',
@@ -1518,7 +1523,7 @@ var I18N = {
   tool_redacao_l:'Essay Grader', tool_caso_l:'Case Study', tool_ranking_l:'My Ranking', qg_cargo_label:'Position', qg_escol_label:'Position level', qg_escol_fund:'Basic education', qg_escol_medio:'High school', qg_escol_tec:'Technical', qg_escol_sup:'College degree',
   qg_banca_label:'Exam board', qg_tipoprova_label:'Exam type', qg_concurso:'Civil Service Exam', qg_vestibular:'College Entrance', qg_outro:'Other',
   qg_qual_label:'Which one?', qg_tipoq_label:'Question type', qg_tipoq_abcde:'Multiple Choice A-E', qg_tipoq_ce:'True or False',
-  qg_qtd_label:'Quantity', qg_gerar_btn:'⚡ Generate questions', qg_form_footer:'Generates up to 20 at once, shows 1 at a time. Explanation appears after confirming.',
+  qg_qtd_label:'Quantity', qg_gerar_btn:'⚡ Generate questions', qg_form_footer:'Up to 10 questions are free. To generate 20, watch a rewarded ad — Premium generates 20 directly, with no ad. Shows 1 at a time.',
   qg_pausar:'Pause', qg_continuar:'Resume', qg_voltar:'← Back', qg_confirmar:'Confirm answer', qg_proxima:'Next →', qg_verresultado:'See result',
   qg_resultado_h:'🏁 Result', qg_refazer:'🔁 Redo', qg_novas:'🤖 Generate new', qg_salvo_desempenho:'✅ This result was already added to your performance.',
   qg_acertou:'Correct!', qg_errou:'Wrong!', qg_correta:'Correct answer', qg_explicacao:'Explanation:', qg_escolha:'Choose an option',
@@ -1578,7 +1583,7 @@ var I18N = {
   tool_redacao_l:'Corrector de redacción', tool_caso_l:'Estudio de caso', tool_ranking_l:'Mi Ranking', qg_cargo_label:'Cargo', qg_escol_label:'Nivel del cargo', qg_escol_fund:'Básico', qg_escol_medio:'Medio', qg_escol_tec:'Técnico', qg_escol_sup:'Superior',
   qg_banca_label:'Entidad', qg_tipoprova_label:'Tipo de examen', qg_concurso:'Oposición', qg_vestibular:'Admisión Universitaria', qg_outro:'Otro',
   qg_qual_label:'¿Cuál?', qg_tipoq_label:'Tipo de pregunta', qg_tipoq_abcde:'Opción Múltiple A-E', qg_tipoq_ce:'Verdadero y Falso',
-  qg_qtd_label:'Cantidad', qg_gerar_btn:'⚡ Generar preguntas', qg_form_footer:'Genera hasta 20 a la vez, muestra 1 por vez. La explicación aparece después de confirmar.',
+  qg_qtd_label:'Cantidad', qg_gerar_btn:'⚡ Generar preguntas', qg_form_footer:'Hasta 10 preguntas son gratis. Para generar 20, mira un anuncio premiado — Premium genera 20 directo, sin anuncio. Muestra 1 por vez.',
   qg_pausar:'Pausar', qg_continuar:'Continuar', qg_voltar:'← Volver', qg_confirmar:'Confirmar respuesta', qg_proxima:'Siguiente →', qg_verresultado:'Ver resultado',
   qg_resultado_h:'🏁 Resultado', qg_refazer:'🔁 Rehacer', qg_novas:'🤖 Generar nuevas', qg_salvo_desempenho:'✅ Este resultado ya se sumó a tu rendimiento.',
   qg_acertou:'¡Acertaste!', qg_errou:'¡Fallaste!', qg_correta:'Correcta', qg_explicacao:'Explicación:', qg_escolha:'Elige una opción',
@@ -3223,7 +3228,7 @@ async function qgGerar(){
     var erradas=qgBancoErradas();
     var qtdE=parseInt(document.getElementById('qgQtd').value,10)||10;
     if(!erradas.length){ toast('Nenhuma questão errada salva ainda — responda questões primeiro ❌'); return; }
-    qgBanco=erradas.slice(0,qtdE); qgRespostas={}; qgTempos={}; qgIdx=0;
+    qgBanco=erradas.slice(0,qtdE); qgRespostas={}; qgTempos={}; qgIdx=0; qgRodadaPremiada=false;
     qgIniciarProva(); return;
   }
   var mat=document.getElementById('qgMateria').value.trim()||'Geral';
@@ -3239,7 +3244,14 @@ async function qgGerar(){
   }
   var ctxExtra=(cargo?' | '+cargo:'')+(escol?' | '+escol:'');
   var tipoQ=document.getElementById('qgTipoQ').value;
-  var qtd=parseInt(document.getElementById('qgQtd').value,10)||10;
+  var qtd=Math.min(ANUNCIO_QTD_PREMIADA,parseInt(document.getElementById('qgQtd').value,10)||10);
+  qgRodadaPremiada=false;
+  if(qtd>ANUNCIO_QTD_LIVRE && anunciosAtivos() && !qgPremioLiberado){
+    toast('Até 10 questões são livres. Para 20, toque em “📺 Assistir anúncio e gerar 20 questões”');
+    var btnPremio=document.getElementById('qgBtnPremiado'); if(btnPremio) btnPremio.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  if(qtd>ANUNCIO_QTD_LIVRE && qgPremioLiberado) qgRodadaPremiada=true;
   var nivel=document.getElementById('qgNivel').value;
   qgBanco=[]; qgRespostas={}; qgTempos={}; qgIdx=0;
   for(var i=0;i<qtd;i++){
@@ -3792,6 +3804,7 @@ function avaliarFlash(nivel){
   renderFlashSessao();
 }
 function renderFlashcards(){
+  if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
   renderPastasBar('flash'); popularPastaSelect('flash');
   var el=document.getElementById('listaFlash');
   var filtro=filtroPasta.flash;
@@ -3817,6 +3830,7 @@ function addFlashcard(){
   if(!p){ toast('Digite a pergunta'); return; }
   var novoFlashId=Date.now();
   DB.flashcards.unshift({id:novoFlashId, pergunta:p, resposta:r, materia:(document.getElementById('fMateria')||{}).value?document.getElementById('fMateria').value.trim():'', srs:{intervalo:0,proxima:null,revisoes:0,acertos:0}, pastaId: pastaVal?parseInt(pastaVal):null});
+  registrarGeracaoAnuncio('flashcards',1);
   rankingRegistrarAtividade('flashcard_criado','flashcard-create-'+novoFlashId,'flashcard-criado');
   document.getElementById('fPergunta').value=''; document.getElementById('fResposta').value='';
   salvar(); renderFlashcards(); toast('Flashcard adicionado');
@@ -3994,6 +4008,7 @@ function removerMapaMentalResumo(id){
   salvar(); renderResumos(); toast('Mapa mental removido. O resumo foi preservado.');
 }
 function renderResumos(){
+  if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
   renderPastasBar('resumos'); popularPastaSelect('resumos');
   var el=document.getElementById('listaResumos');
   var filtro=filtroPasta.resumos;
@@ -4018,6 +4033,7 @@ function addResumo(){
   var pastaVal=document.getElementById('rPastaSelect').value;
   if(!txt){ toast('Escreva seu resumo antes de salvar'); return; }
   DB.resumos.unshift({id:Date.now(), titulo:t||'Sem título', texto:txt, data:new Date().toLocaleDateString('pt-BR'), origem:'manual', pastaId: pastaVal?parseInt(pastaVal):null, mapaMental:null});
+  registrarGeracaoAnuncio('resumos',1);
   document.getElementById('rTitulo').value=''; document.getElementById('rTexto').value='';
   salvar(); renderResumos(); toast('Resumo salvo');
 }
@@ -4603,6 +4619,7 @@ var APP_CONFIG={
   VAPID_PUBLIC_KEY:'',      // chave pública VAPID (para notificações com o app fechado)
   ANUNCIOS:true,           // true = mostra espaços de anúncio para quem NÃO é Premium (Premium nunca vê)
   ADMOB_BANNER_ID:'',      // futuro: ID do bloco de anúncio do AdMob — trocar só em anuncioHTML() quando conectar a rede real
+  ADMOB_REWARDED_ID:'',    // futuro: ID do anúncio premiado do AdMob — trocar só em mostrarAnuncioPremiado()
   PREMIUM:{
     preco:'R$ 6,99',        // ← coloque o valor
     periodo:'/mês',         // '/mês', '/ano' ou 'pagamento único'
@@ -4777,9 +4794,96 @@ function atualizarAnuncios(){
   var ad=document.getElementById('adSlot'), banner=document.getElementById('premiumBanner');
   if(ad) ad.style.display=mostrar?'flex':'none';
   if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
+  var seqAd=document.getElementById('seqAnuncio'); if(seqAd) seqAd.innerHTML=anuncioHTML('sequencia');
+  var idiAd=document.getElementById('idiomaAnuncio'); if(idiAd) idiAd.innerHTML=anuncioHTML('idiomas');
+  if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
 }
 function mostrarAnuncioQuestao(origem){
-  var el=document.getElementById('qgAnuncio'); if(el) el.innerHTML=anuncioHTML(origem||'questoes-ia');
+  var el=document.getElementById('qgAnuncio'); if(!el) return;
+  /* Quem já assistiu ao premiado não vê banner em cima na mesma rodada. */
+  if(qgRodadaPremiada && (!origem || origem==='questoes-ia')){ el.innerHTML=''; return; }
+  el.innerHTML=anuncioHTML(origem||'questoes-ia');
+}
+/* ===== Anúncios sem abusar: regras =====
+   - Questões com IA: até 10 livres; 20 só com anúncio premiado (ou Premium).
+   - Flashcards/resumos: 1 espaço discreto a cada 10 gerações, sem interromper no meio.
+   - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
+   - Nada de anúncio na saída da conta. */
+var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
+var qgPremioLiberado=false, qgRodadaPremiada=false;
+var anuncioGeracaoMostrado={flashcards:false,resumos:false};
+function anunciosAtivos(){ return !!(APP_CONFIG.ANUNCIOS && !isPremium()); }
+function anuncioContadores(){
+  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0};
+  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false};
+  return DB.anunciosGeracoes;
+}
+function atualizarAnunciosGeracao(){
+  anuncioContadores();
+  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-10'],resumos:['resumoAnuncio','screen-resumos','resumos-10']};
+  Object.keys(mapa).forEach(function(tipo){
+    var el=document.getElementById(mapa[tipo][0]); if(!el) return;
+    var tela=document.getElementById(mapa[tipo][1]);
+    var naTela=!!(tela && tela.classList.contains('active'));
+    if(!anunciosAtivos()){ el.innerHTML=''; DB.anunciosPendentes[tipo]=false; anuncioGeracaoMostrado[tipo]=false; return; }
+    if(DB.anunciosPendentes[tipo]){
+      el.innerHTML=anuncioHTML(mapa[tipo][2]);
+      if(naTela){ DB.anunciosPendentes[tipo]=false; anuncioGeracaoMostrado[tipo]=true; }
+      return;
+    }
+    if(anuncioGeracaoMostrado[tipo] && naTela) return; /* já mostrado nesta visita: fica, sem repetir */
+    el.innerHTML=''; anuncioGeracaoMostrado[tipo]=false;
+  });
+}
+function registrarGeracaoAnuncio(tipo,quantidade){
+  var q=Math.max(0,parseInt(quantidade,10)||0); if(!q) return;
+  var c=anuncioContadores();
+  var antes=Number(c[tipo])||0, depois=antes+q;
+  c[tipo]=depois;
+  if(anunciosAtivos() && Math.floor(depois/ANUNCIO_A_CADA_GERACOES)>Math.floor(antes/ANUNCIO_A_CADA_GERACOES)){
+    DB.anunciosPendentes[tipo]=true; anuncioGeracaoMostrado[tipo]=false;
+  }
+  atualizarAnunciosGeracao();
+}
+/* Anúncio premiado: PONTO ÚNICO (placeholder).
+   Ainda NÃO há rede real conectada: mostra contagem clara de 5s só para
+   demonstrar o fluxo, sem fingir receita. Quando conectar o AdMob rewarded
+   (APP_CONFIG.ADMOB_REWARDED_ID), trocar só o miolo desta função e resolver
+   true apenas quando a recompensa for concedida de verdade. */
+function mostrarAnuncioPremiado(local){
+  return new Promise(function(resolve){
+    if(!anunciosAtivos()){ resolve(true); return; }
+    var antigo=document.getElementById('anuncioPremiadoOverlay'); if(antigo) antigo.remove();
+    var ov=document.createElement('div');
+    ov.id='anuncioPremiadoOverlay';
+    ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
+    ov.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center" role="dialog" aria-modal="true" aria-label="Anúncio premiado">'
+      +'<div style="font-size:44px">📺</div><h3 style="margin:8px 0">Anúncio premiado</h3>'
+      +'<div class="muted">Espaço reservado — o anúncio de verdade entra aqui quando a rede for conectada. Aguarde a contagem para liberar <b>20 questões</b>.</div>'
+      +'<div id="anuncioPremiadoContagem" style="font-size:34px;font-weight:900;margin:14px 0">5</div>'
+      +'<button type="button" class="btn" id="anuncioPremiadoBtn" disabled>⏳ Aguarde 5s…</button>'
+      +'<button type="button" class="btn ghost" id="anuncioPremiadoCancelar">Agora não</button>'
+      +'<div class="muted" style="margin-top:8px">Até 10 questões continuam livres, sem anúncio. Premium gera 20 direto.</div></div>';
+    document.body.appendChild(ov);
+    var restante=5, btn=ov.querySelector('#anuncioPremiadoBtn'), cont=ov.querySelector('#anuncioPremiadoContagem');
+    var timer=setInterval(function(){
+      restante--;
+      if(restante>0){ cont.textContent=restante; btn.textContent='⏳ Aguarde '+restante+'s…'; }
+      else { clearInterval(timer); cont.textContent='✅'; btn.disabled=false; btn.textContent='✅ Liberar 20 questões'; }
+    },1000);
+    function fechar(ok){ clearInterval(timer); ov.remove(); resolve(ok); }
+    btn.onclick=function(){ if(!btn.disabled) fechar(true); };
+    ov.querySelector('#anuncioPremiadoCancelar').onclick=function(){ fechar(false); };
+  });
+}
+async function qgGerar20ComAnuncio(){
+  var sel=document.getElementById('qgQtd'); if(sel) sel.value='20';
+  if(anunciosAtivos()){
+    var ok=await mostrarAnuncioPremiado('questoes-ia-20');
+    if(!ok){ toast('Sem problema — até 10 questões são livres ⚡'); return; }
+  }
+  qgPremioLiberado=true;
+  try{ await qgGerar(); }finally{ qgPremioLiberado=false; }
 }
 function renderPremium(){
   var el=document.getElementById('premiumConteudo'); if(!el) return;
@@ -5988,6 +6092,7 @@ function gerarFlashcardsDoTexto(texto, origem){
     DB.flashcards.unshift({id:Date.now()+i, pergunta:pergunta, resposta:resposta, pastaId:null});
     criados++;
   });
+  registrarGeracaoAnuncio('flashcards',criados);
   salvar();
   toast(criados+' flashcard(s) criado(s)'+(origem?' de '+origem:'')+' 🧠 Veja em Flashcards');
   return criados;
@@ -6059,6 +6164,7 @@ async function resumirPdfInteiro(evt){
           return '\n▸ '+s.nome+' (páginas '+s.paginas+')\n'+(s.pontos.length?s.pontos.map(function(x){return '• '+x;}).join('\n'):'• (páginas sem texto aproveitável)');
         }).join('\n');
     DB.resumos.unshift({id:Date.now(),titulo:titulo,texto:textoResumo,data:new Date().toLocaleDateString('pt-BR'),origem:'pdf-inteiro',pastaId:null,mapaMental:{tema:titulo,ramos:ramos}});
+    registrarGeracaoAnuncio('resumos',1);
     salvar(); renderResumos();
     status.textContent='✅ Resumo pronto: li as '+total+' páginas e resumi o assunto todo, parte a parte. Está salvo aqui embaixo, já com mapa mental.';
     toast('Resumo do PDF inteiro pronto 📚');
@@ -6073,6 +6179,7 @@ function gerarResumoDoTexto(texto, titulo, origem){
             data:new Date().toLocaleDateString('pt-BR'), origem:origem||'trecho', pastaId:null,
             mapaMental:organizado.mapaMental};
   DB.resumos.unshift(item);
+  registrarGeracaoAnuncio('resumos',1);
   salvar();
   toast('Resumo salvo 📄 Veja em Resumos (já com mapa mental)');
   return item;
@@ -7796,11 +7903,13 @@ function vadeResumirArtigo(idx){
   var titulo=vadeLeitura.lei.nome+' — Art. '+d.artigo;
   var org=gerarResumoMapaLocal(trecho,titulo);
   DB.resumos.unshift({id:Date.now(),titulo:titulo,texto:org.resumo,data:new Date().toLocaleDateString('pt-BR'),origem:'vademecum',pastaId:null,mapaMental:org.mapaMental});
+  registrarGeracaoAnuncio('resumos',1);
   salvar(); toast('Resumo salvo em Resumos 📄');
 }
 function vadeFlashArtigo(idx){
   var d=(vadeLeitura.dados.dispositivos||[])[idx]; if(!d) return;
   DB.flashcards.unshift({id:Date.now(),pergunta:'O que diz o Art. '+d.artigo+' — '+vadeLeitura.lei.nome+'?',resposta:String(d.texto||'').replace(/\*\*/g,'').trim(),pastaId:null});
+  registrarGeracaoAnuncio('flashcards',1);
   salvar(); toast('Flashcard criado 🧠');
 }
 function vadeMapaArtigo(idx){
