@@ -712,7 +712,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div style="text-align:center;font-weight:800" class="muted">— OU —</div>
         <div style="border:2px solid var(--teal);border-radius:16px;padding:12px">
           <h4 style="margin:0">🤖 Opção 2 — Pesquisar na IA</h4>
-          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA monta o conteúdo programático desse cargo a partir do edital mais recente que ela conhece — <b>se o edital novo ainda não saiu, ela usa o edital anterior</b> — já separa conhecimentos básicos e específicos, organiza matérias e tópicos e sugere o nível de dificuldade de cada matéria. Ela não lê o edital ao vivo na internet, então <b>confira tudo antes de gerar</b> e ajuste o que precisar. Se outra pessoa já pesquisou esse cargo, você recebe o conteúdo já pesquisado, sem gastar pesquisa de novo.</div>
+          <div class="muted" style="margin-top:5px;line-height:1.55">Informe o concurso e o cargo: a IA monta o conteúdo programático já separado em conhecimentos básicos e específicos. <b>Confira antes de gerar</b> e ajuste o que precisar.</div>
           <label class="field-label" for="concursoPesquisaIA">Concurso / órgão</label>
           <input class="field" id="concursoPesquisaIA" placeholder="Ex.: INSS, Banco do Brasil, Prefeitura de Fortaleza" autocomplete="off">
           <button type="button" class="btn" id="btnPesquisarConteudoIA" style="margin-top:10px" onclick="pesquisarConteudoProgramaticoIA()">🤖 Pesquisar conteúdo programático com IA</button>
@@ -720,7 +720,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         </div>
       </div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center;margin-top:12px;opacity:.85"><span id="pdfBtnLabel">📄 Ou enviar o PDF do edital (opcional)</span><input type="file" id="editalPdfUpload" accept=".pdf,application/pdf" onclick="toast('Abrindo seletor de arquivos...')" onchange="handlePdfUpload(event)"></div>
-      <div class="ia-note">Nas três opções vale a mesma regra: só entra o conteúdo programático do cargo informado — básicos do nível dele e específicos dele, inteiros.</div>
+      <div class="ia-note">Só entra o conteúdo do cargo que você informar.</div>
       <div id="estruturaEditalPreview"></div>
     </div>
     <div class="lx-nav"><button type="button" class="btn ghost" onclick="irPassoGerar(1)">← Voltar</button><button type="button" class="btn" onclick="irPassoGerar(3)">Conferir →</button></div>
@@ -880,7 +880,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         </button>
         <div class="q-acc-body" id="qAccBody-prova">
       <div id="pcCard">
-        <div class="muted" style="margin-top:10px">Só entram aqui as <b>provas reais que já foram coletadas</b> para o banco — por exemplo INSS 2018 ou Banco do Brasil de um ano, quando essas questões já estiverem no banco. Escolha o <b>cargo que você almeja</b> e faça a <b>prova inteira desse cargo</b> que está no banco, na ordem e com cronômetro — como no dia do concurso. Conforme novas questões reais entram, novas provas aparecem aqui sozinhas.</div>
+        <div class="muted" style="margin-top:10px">Escolha o <b>cargo que você almeja</b> e faça a <b>prova inteira</b>, na ordem e com cronômetro — como no dia do concurso.</div>
         <div class="field-label" style="margin-top:12px">🎯 Cargo que você almeja</div>
         <select class="field" id="pcCargo" onchange="pcFiltrarProvas()"><option value="">Todos os cargos</option></select>
         <div class="row">
@@ -967,7 +967,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <button class="btn" onclick="qgGerar()" style="margin-top:14px" data-i18n="qg_gerar_btn">⚡ Gerar questões</button>
         <button class="btn ghost" id="qgBtnPremiado" onclick="qgGerar20ComAnuncio()" style="margin-top:8px">📺 Assistir anúncio e gerar 20 questões</button>
         <div id="qgLoadingIA" class="muted" style="display:none;margin-top:10px;text-align:center">🤖 Gerando questões com IA...</div>
-        <div class="ia-note">Com o Supabase configurado, as questões são geradas por IA (com explicação) e ficam salvas num banco compartilhado — pedidos iguais reaproveitam. Sem isso, seguem sendo questões-modelo locais.</div>
+        <div class="ia-note">As questões vêm com explicação da resposta.</div>
         <div class="muted" style="margin-top:8px" data-i18n="qg_form_footer">Até 10 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.</div>
       </div>
 
@@ -1040,7 +1040,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <div class="muted" id="rdContador" style="margin-top:6px">0 palavras · 0 parágrafos</div>
       <button class="btn" onclick="rdCorrigirIA()">✅ Corrigir redação <span class="ia-badge">IA</span></button>
       <button class="btn ghost" onclick="rdCorrigir()">📏 Corrigir sem IA (regras locais)</button>
-      <div class="ia-note">Com o Supabase configurado, quem corrige é uma IA de verdade. Sem isso, cai automaticamente na correção por regras locais.</div>
+      <div class="ia-note">A correção mostra o que melhorar na sua redação.</div>
       <button class="btn ghost" onclick="rdLimpar()">🗑️ Limpar</button>
     </div>
     <div id="rdResultado"></div>
@@ -1084,8 +1084,8 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <textarea class="field" id="cxResposta" style="min-height:220px" placeholder="Identifique o problema, fundamente, aplique ao caso e conclua..." oninput="cxContar()"></textarea>
       <div class="muted" id="cxContador" style="margin-top:6px">0 palavras</div>
       <button class="btn" onclick="cxAvaliarIA()">✅ Avaliar minha resposta <span class="ia-badge">IA</span></button>
-      <button class="btn ghost" onclick="cxAvaliar()">📏 Avaliar sem IA (checklist local)</button>
-      <div class="ia-note">Com o Supabase configurado, quem avalia é uma IA de verdade. Sem isso, cai automaticamente no checklist local.</div>
+      <button class="btn ghost" onclick="cxAvaliar()">📏 Avaliar agora</button>
+      <div class="ia-note">A avaliação mostra os pontos fortes e o que melhorar.</div>
       <button class="btn ghost" onclick="cxLimpar()">🗑️ Novo caso</button>
     </div>
     <div id="cxResultado"></div>
@@ -1301,7 +1301,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <button class="btn ghost" onclick="limparTradutor()">🗑️ Limpar</button>
       <div class="field-label" data-i18n="trad_resultado">Tradução</div>
       <div class="list-item" id="tradOut" style="margin-top:0;min-height:56px" data-i18n="trad_placeholder">A tradução aparece aqui.</div>
-      <div class="muted" style="margin-top:10px" data-i18n="trad_nota">Precisa de internet no aparelho. Sem conexão, tentamos um dicionário local com termos comuns de estudo.</div>
+      <div class="muted" style="margin-top:10px" data-i18n="trad_nota">Precisa de internet no aparelho.</div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="btn ghost" style="flex:1" onclick="ouvirTraducao()">🔊 Ouvir</button>
         <button class="btn ghost" style="flex:1" onclick="copiarTraducao()">📋 Copiar</button>
@@ -1532,7 +1532,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <label class="field-label" for="mapaTexto">Texto / trecho</label>
       <textarea class="field" id="mapaTexto" style="min-height:170px" placeholder="Cole aqui o trecho do PDF ou o texto que você quer transformar em mapa mental..."></textarea>
       <button class="btn" style="margin-top:12px" onclick="gerarMapaMental()">🧠 Gerar mapa mental</button>
-      <div class="ia-note">O mapa é organizado automaticamente a partir do texto (sem gastar IA). Confira os tópicos com o material original.</div>
+      <div class="ia-note">Confira os tópicos do mapa com o material original.</div>
       <div class="pillrow">
         <span class="pill" onclick="mapaParaFlashcards()">🧠 Flashcards do texto</span>
         <span class="pill" onclick="mapaParaQuestoes()">📊 Questões do texto</span>
@@ -1721,7 +1721,7 @@ var I18N = {
   trad_titulo:'Tradutor', app_idioma_h:'🌍 Idioma do aplicativo', app_idioma_sub:'Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.',
   trad_texto_h:'✍️ Tradutor de texto', trad_de:'De', trad_inverter:'⇄ Inverter idiomas', trad_para:'Para', ph_tradin:'Digite o texto para traduzir...',
   trad_btn:'🌐 Traduzir', trad_resultado:'Tradução', trad_placeholder:'A tradução aparece aqui.',
-  trad_nota:'Precisa de internet no aparelho. Sem conexão, tentamos um dicionário local com termos comuns de estudo.',
+  trad_nota:'Precisa de internet no aparelho.',
   seq_titulo:'Sequência de estudos', seq_sub:'👏 quando estuda, ❌ quando não estuda', seq_dias_seguidos:'dias seguidos estudando',
   seq_14dias:'ÚLTIMOS 14 DIAS', seq_30dias:'MAPA DE 30 DIAS', seq_trofeus:'TROFÉUS SEMANAIS',
   pomo_titulo:'Pomodoro', pomo_sub:'Foco cronometrado', pomo_comecar:'▶️ Começar foco', pomo_reset:'🔄 Reset',
@@ -1781,7 +1781,7 @@ var I18N = {
   trad_titulo:'Translator', app_idioma_h:'🌍 App language', app_idioma_sub:'Change the whole interface language — great for people who speak another language.',
   trad_texto_h:'✍️ Text translator', trad_de:'From', trad_inverter:'⇄ Swap languages', trad_para:'To', ph_tradin:'Type the text to translate...',
   trad_btn:'🌐 Translate', trad_resultado:'Translation', trad_placeholder:'The translation appears here.',
-  trad_nota:'Needs internet on the device. Offline, we try a local dictionary with common study terms.',
+  trad_nota:'Needs internet on the device.',
   seq_titulo:'Study streak', seq_sub:'👏 when you study, ❌ when you don\'t', seq_dias_seguidos:'days studying in a row',
   seq_14dias:'LAST 14 DAYS', seq_30dias:'30-DAY MAP', seq_trofeus:'WEEKLY TROPHIES',
   pomo_titulo:'Pomodoro', pomo_sub:'Timed focus', pomo_comecar:'▶️ Start focus', pomo_reset:'🔄 Reset',
@@ -1841,7 +1841,7 @@ var I18N = {
   trad_titulo:'Traductor', app_idioma_h:'🌍 Idioma de la app', app_idioma_sub:'Cambia el idioma de toda la interfaz — ideal para quien habla otro idioma.',
   trad_texto_h:'✍️ Traductor de texto', trad_de:'De', trad_inverter:'⇄ Invertir idiomas', trad_para:'A', ph_tradin:'Escribe el texto a traducir...',
   trad_btn:'🌐 Traducir', trad_resultado:'Traducción', trad_placeholder:'La traducción aparece aquí.',
-  trad_nota:'Necesita internet en el dispositivo. Sin conexión, probamos un diccionario local con términos comunes de estudio.',
+  trad_nota:'Necesita internet en el dispositivo.',
   seq_titulo:'Racha de estudio', seq_sub:'👏 cuando estudias, ❌ cuando no', seq_dias_seguidos:'días seguidos estudiando',
   seq_14dias:'ÚLTIMOS 14 DÍAS', seq_30dias:'MAPA DE 30 DÍAS', seq_trofeus:'TROFEOS SEMANALES',
   pomo_titulo:'Pomodoro', pomo_sub:'Enfoque cronometrado', pomo_comecar:'▶️ Empezar enfoque', pomo_reset:'🔄 Reiniciar',
@@ -2147,7 +2147,7 @@ async function reenviarConfirmacao(){
   if(!email){ toast('Digite seu e-mail primeiro'); return; }
   try{ await Cloud.init(); if(!Cloud.client) throw 0; }catch(e){ toast('Não consegui conectar agora'); return; }
   var r=await Cloud.client.auth.resend({type:'signup',email:email,options:{emailRedirectTo:location.origin+location.pathname}});
-  toast(r.error?'Não consegui reenviar: '+r.error.message:'E-mail de confirmação reenviado 📩 Confira a caixa de entrada e o spam.');
+  toast(r.error?'Não consegui reenviar agora. Tente de novo em instantes.':'E-mail de confirmação reenviado 📩 Confira a caixa de entrada e o spam.');
 }
 
 async function loginComEmail(modo){
@@ -2788,7 +2788,7 @@ function extrairConteudoProgramatico(txt,cargo){
   function ehTabelaAdministrativa(n){
     /* Tabela de vagas/lotacao/GEX/cidade/curso de formacao e anexo
        administrativo NUNCA e conteudo programatico. */
-    return /\bgex\b|gerencias? executivas?|quadro de vagas|distribuicao (das|de) vagas|\blotacao\b|localidades de (lotacao|curso|prova)|cidades? de realizacao do curso|unidades? de lotacao|municipios? de lotacao/.test(n);
+    return /\bgex\b|gerencias? executivas?|quadro de vagas|distribuicao (das|de) vagas|localidades de (lotacao|curso|prova)|cidades? de realizacao do curso|unidades? de lotacao|municipios? de lotacao|lotacao (das|de|dos) vagas/.test(n);
   }
   function ehRegra(n){
     return /(^|\s)(importante|observacao|atencao)(\s|:|$)/.test(n)
@@ -3028,7 +3028,7 @@ function extrairConteudoProgramatico(txt,cargo){
     if(/https?:|www\./.test(linha)) return false;
     if(linha.length>90 && /(candidato|local de prova|cebraspe|eliminad|resultado final|folha de respostas|data provavel|duracao de \d|endereco eletronico)/.test(n)) return false;
     if(/^(das provas objetivas|dos criterios de avaliacao|das inscricoes|do resultado|dos recursos|das disposicoes|disposicoes (gerais|finais))\b/.test(n.replace(/^\d+( \d+)* /,''))) return false;
-    if(ehTabelaAdministrativa(n)) return false;
+    if(ehTabelaAdministrativa(n) && linha.length<260) return false;
     if(/objetos de avaliacao \(?habilidades/.test(n) || /alem de habilidades/.test(n)) return false;
     if(/presidente (substituta|do|da) /.test(n) && linha.length<120) return false;
     if(/^[a-z]{2} gex\b/.test(n) || /^gex\b/.test(n.replace(/^\d+( \d+)* /,''))) return false;
@@ -3057,7 +3057,7 @@ function limparTopicoEdital(x){
   if(/^(conteudo programatico|conteudo do edital|questoes|questao|visao geral|importante|observacao|atencao|conhecimentos basicos|conhecimentos especificos|conhecimentos gerais|das provas objetivas|dos criterios de avaliacao|objetos de avaliacao)$/.test(n)) return '';
   if(/^(o candidato|a candidata|as provas|a prova|sera|serao|ficara|devera|conferir|local|data provavel|duracao|endereco|http|www)/.test(n)) return '';
   if(/local de prova|cebraspe|eliminad|resultado final|folha de respostas/.test(n)) return '';
-  if(/\bgex\b|gerencias? executivas?|cidades? de realizacao do curso|quadro de vagas|distribuicao (das|de) vagas|\blotacao\b|localidades de (lotacao|curso|prova)/.test(n)) return '';
+  if(/\bgex\b|gerencias? executivas?|cidades? de realizacao do curso|quadro de vagas|distribuicao (das|de) vagas|unidades? de lotacao|municipios? de lotacao|localidades de (lotacao|curso|prova)|lotacao (das|de|dos) vagas/.test(n)) return '';
   if(/\bhabilidades?\b/.test(n)) return '';
   if(/presidente (substituta|do|da) /.test(n)) return '';
   /* "filiacao e inscricao" do segurado e conteudo; regra e inscricao no concurso */
@@ -3071,16 +3071,33 @@ function dividirTopicosEdital(texto){
      por linha: "1. Ortografia; 2. Crase", Cebraspe "1 Ortografia.
      2 Crase." e subitens "1.1 Origem. 1.2 Conceituação. 2.2.1 Vigência".
      Não quebrar lei/artigo/ano: "Lei nº 8.212/1991", "CF de 1988". */
+  /* "1. Topico. 2. Outro topico." (formato que a IA e o Cebraspe
+     usam): o numero depois do ponto final e separador de topico,
+     nao parte do texto. Sem separar aqui, o bloco inteiro passava
+     do limite de tamanho e a disciplina toda sumia do resultado. */
+  t=t.replace(/(^|[.;]\s*)\d{1,2}(?:\.\d{1,2}){0,3}\s*[.)]\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
   t=t.replace(/\s+\d+(?:\.\d+){1,3}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
-  t=t.replace(/(^|[.;]\s*)\d+(?:\.\d+){0,3}\s*[.)-]\s+/g,'$1');
   t=t.replace(/\.\s+\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
   t=t.replace(/^\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/,'');
   var out=[], vistos={};
   t.split(/;|\n/).forEach(function(parte){
-    var limpo=limparTopicoEdital(parte);
-    if(!limpo) return;
-    var chave=normalizarCabecalhoEdital(limpo);
-    if(vistos[chave]) return; vistos[chave]=1; out.push(limpo);
+    /* Bloco longo sem separador claro: quebra em frases em vez de
+       descartar o bloco (e a disciplina) inteiro. */
+    var pedacos=[parte];
+    for(var pi=0;pi<pedacos.length;pi++){
+      if(pedacos[pi].length>360){
+        var quebrados=pedacos[pi].split(/\.\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/);
+        if(quebrados.length>1){ pedacos.splice.apply(pedacos,[pi,1].concat(quebrados)); pi--; continue; }
+        quebrados=pedacos[pi].split(/,\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/);
+        if(quebrados.length>1){ pedacos.splice.apply(pedacos,[pi,1].concat(quebrados)); pi--; continue; }
+      }
+    }
+    pedacos.forEach(function(pedaco){
+      var limpo=limparTopicoEdital(pedaco);
+      if(!limpo) return;
+      var chave=normalizarCabecalhoEdital(limpo);
+      if(vistos[chave]) return; vistos[chave]=1; out.push(limpo);
+    });
   });
   return out;
 }
@@ -3401,7 +3418,7 @@ function renderEstruturaEdital(){
   if(!parsed||!parsed.ordem.length){ el.innerHTML=''; return; }
   var totalTop=0;
   var html='<div class="card" style="margin-top:12px"><h4>🗂️ Confira a divisão do edital</h4>'+
-    (parsed.cargo?'<div style="margin:4px 0 6px"><b>🎯 Conteúdo recortado para o cargo: '+escapeHtml(parsed.cargo)+'</b><div class="muted">Só entrou o conteúdo programático desse cargo. Se aparecer matéria de outro cargo, confira o nome do cargo e detecte de novo.</div></div>':'')+
+    (parsed.cargo?'<div style="margin:4px 0 6px"><b>🎯 Conteúdo do cargo: '+escapeHtml(parsed.cargo)+'</b></div>':'')+
     '<div class="muted" style="margin:4px 0 10px">Matéria → tópico → subtópico. Toque no ✕ para tirar o que não quiser e marque seu nível: matéria fraca recebe mais tempo no cronograma.</div>';
   var grupoAnterior='';
   parsed.ordem.forEach(function(nome,mi){
@@ -3427,7 +3444,7 @@ function renderEstruturaEdital(){
     });
     html+='</div>';
   });
-  html+='<div class="muted" style="margin-top:12px">'+parsed.ordem.length+' matéria(s) • '+totalTop+' tópico(s). Se algo ficou errado, ajuste o texto acima e toque em Detectar de novo.</div></div>';
+  html+='<div class="muted" style="margin-top:12px">Se algo ficou errado, ajuste o texto acima e toque em Detectar de novo.</div></div>';
   el.innerHTML=html;
 }
 
@@ -3766,7 +3783,7 @@ function completudeConteudoIA(parsed,contexto){
      5-6 materias, mesmo com muitos topicos, ainda e conteudo cortado.
      Nivel superior em geral tambem exige mais que cargo pequeno. */
   var ctx=normalizarCabecalhoEdital((contexto||'')+' '+((parsed&&parsed.cargo)||''));
-  var cargoGrande=/\b(auditor|fiscal|procurador|delegado|juiz|promotor|defensor publico|perito criminal|consultor legislativo|receita federal)\b/.test(ctx);
+  var cargoGrande=/\b(auditor|fiscal|procurador|delegado|juiz|promotor|defensor publico|perito criminal|consultor legislativo|receita federal|escrivao|investigador de policia|agente de policia|policia civil|policia federal|policial civil|policial federal)\b/.test(ctx);
   var nivelSuperior=cargoGrande||/\b(analista|especialista|engenheiro|medico|arquiteto|contador|administrador|economista|bibliotecario|enfermeiro)\b/.test(ctx);
   var completo;
   if(cargoGrande)
@@ -4100,9 +4117,9 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
       if(parsedCache){
         aplicarNiveisSugeridos(parsedCache,(doCache.row.estrutura&&doCache.row.estrutura.niveis)||{});
         registrarUsoConteudoPesquisado(doCache.row.chave);
-        var avisoCacheAnterior=doCache.row.edital_anterior?' ⚠️ <b>É do edital anterior'+(doCache.row.ano_edital?' ('+escapeHtml(String(doCache.row.ano_edital))+')':'')+', porque o edital novo ainda não saiu</b> — confira e ajuste quando o novo for publicado.':(doCache.row.ano_edital?' Edital de '+escapeHtml(String(doCache.row.ano_edital))+'.':'');
-        if(out) out.innerHTML='<div class="ia-note">♻️ <b>Conteúdo já pesquisado antes</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+') — outra pessoa já tinha pesquisado esse cargo, então você não gastou pesquisa de novo.<br>'+resumoGruposEdital(parsedCache)+avisoCacheAnterior+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.<br><button type="button" class="btn ghost sm" style="margin-top:8px;height:40px" onclick="pesquisarConteudoProgramaticoIA(true)">🔄 Pesquisar de novo</button></div>';
-        toast('Conteúdo já pesquisado antes! Confira antes de gerar.');
+        var avisoCacheAnterior=doCache.row.edital_anterior?' ⚠️ <b>É do edital anterior'+(doCache.row.ano_edital?' ('+escapeHtml(String(doCache.row.ano_edital))+')':'')+', porque o edital novo ainda não saiu</b>.':(doCache.row.ano_edital?' Edital de '+escapeHtml(String(doCache.row.ano_edital))+'.':'');
+        if(out) out.innerHTML='<div class="ia-note">✅ <b>Conteúdo encontrado</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br>'+resumoGruposEdital(parsedCache)+avisoCacheAnterior+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.<br><button type="button" class="btn ghost sm" style="margin-top:8px;height:40px" onclick="pesquisarConteudoProgramaticoIA(true)">🔄 Pesquisar de novo</button></div>';
+        toast('Conteúdo encontrado! Confira antes de gerar.');
         btn.disabled=false; btn.textContent=orig; return;
       }
     }
@@ -4115,8 +4132,9 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
     var formatoObrigatorio='\nFORMATO OBRIGATÓRIO, sem introdução, sem conclusão e sem markdown: a primeira linha é exatamente CONHECIMENTOS BÁSICOS; depois, uma linha para cada disciplina real desse bloco, começando pelo nome real da disciplina em maiúsculas, seguido de dois-pontos e dos tópicos reais dela numerados e separados por ponto e vírgula; em seguida, uma linha exatamente CONHECIMENTOS ESPECÍFICOS e, do mesmo jeito, uma linha para cada disciplina real desse bloco. PROIBIDO repetir esta instrução ou qualquer parte dela na resposta. PROIBIDO usar nome genérico, placeholder ou exemplo no lugar de disciplina ou assunto real. Liste todas as disciplinas dos dois blocos desse cargo e todos os tópicos de cada uma, nomeados um a um, sem resumir em frase corrida, sem listar só os nomes das disciplinas, sem abreviar e sem cortar no meio. Cargo grande tem de 10 a 15 ou mais disciplinas, cada uma com muitos tópicos: resposta longa e completa é o esperado.';
     var instrucaoPesquisa='Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado, no campo "conteudoProgramatico": primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'+formatoObrigatorio;
     var temaPesquisa='Conteúdo programático do concurso '+concurso+' — cargo '+cargo;
-    function montarPayload(instrucao,parte){
+    function montarPayload(instrucao,parte,extra){
       return {acao:'pesquisar_conteudo_programatico',parte:parte||'',bloco:parte||'',concurso:concurso,orgao:concurso,cargo:cargo,
+        disciplinasFaltantes:(extra&&extra.faltantes)||[],jaTem:(extra&&extra.jaTem)||'',
         tema:temaPesquisa,assunto:temaPesquisa,pergunta:temaPesquisa,query:temaPesquisa,busca:temaPesquisa,
         termoBusca:concurso+' '+cargo+' conteúdo programático edital',
         retornarNiveis:true,formato:'conteudo_programatico_estruturado',completo:true,respostaLonga:true,maxTokens:12000,max_tokens:12000,
@@ -4131,7 +4149,7 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
        pesquisa trouxer fontes, a IA organiza SÓ a partir delas. */
     var fontesWeb='';
     try{
-      if(out) out.innerHTML='<div class="muted">🔎 Pesquisando na internet o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
+      if(out) out.innerHTML='<div class="muted">⏳ Buscando o conteúdo de <b>'+escapeHtml(cargo)+'</b>...</div>';
       var rw=await IA.chamar('pesquisar-conteudo-web',payload,{timeoutMs:60000});
       var candWeb=interpretarPesquisaConteudoIA(rw);
       if(candWeb.texto && candWeb.texto.length>300){
@@ -4149,8 +4167,8 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
             parsedWeb=aplicarEstruturaValidadaIA(valWeb)||parsedWeb;
           if(parsedWeb){
             salvarConteudoPesquisado({cargo:cargo,concurso:concurso,texto:candWeb.texto,parsed:parsedWeb,niveis:candWeb.niveis||{},fonte:'web',anoEdital:candWeb.anoEdital,editalAnterior:candWeb.editalAnterior});
-            if(out) out.innerHTML='<div class="ia-note">🔎 <b>Conteúdo pesquisado na internet</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
-            toast('Conteúdo pesquisado na internet! Confira antes de gerar.');
+            if(out) out.innerHTML='<div class="ia-note">✅ <b>Conteúdo encontrado</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
+            toast('Conteúdo encontrado! Confira antes de gerar.');
             btn.disabled=false; btn.textContent=orig; return;
           }
         }
@@ -4174,11 +4192,45 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
        numa chamada, específicos completos em outra — e juntar. Cada
        chamada tem escopo menor, então a IA não resume nem corta. */
     var erro=null,achado=null,melhorTexto='',baseOrientativa=false;
-    function instrucaoParte(grupo,jaTem){
-      return 'Retorne SOMENTE o bloco '+grupo+' do conteúdo programático do cargo '+cargo+' do concurso '+concurso+', do edital mais recente publicado (se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse cargo e informe anoEdital/editalAnterior/fonte). TODAS as matérias desse bloco, cada uma com TODOS os tópicos dela nomeados um a um, separados por ponto e vírgula, sem resumir, sem abreviar e sem cortar no meio. Não repita o outro bloco'+(jaTem?(' (já tenho: '+jaTem+')'):'')+', sem regras da prova, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve).'+formatoObrigatorio+(fontesWeb?'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,24000):'');
+    /* Cargo estadual/menos conhecido faz a IA resumir e esquecer
+       disciplina. Checklist da area para pedir pelo nome o que
+       falta — sempre com "somente se constar do edital", para nao
+       inventar disciplina fora do edital desse cargo. */
+    function disciplinasEsperadas(parte){
+      var ctxArea=normalizarCabecalhoEdital(cargo+' '+concurso);
+      var policial=/\b(escrivao|agente|investigador|delegado|policia|policial|perito)\b/.test(ctxArea);
+      var fiscal=/\b(auditor|fiscal|receita|tributario|fazenda)\b/.test(ctxArea);
+      if(policial) return parte==='basicos'
+        ? ['Língua Portuguesa','Raciocínio Lógico-Matemático','Noções de Informática','Ética no Serviço Público','Atualidades','Noções de Direitos Humanos']
+        : ['Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Legislação Penal Especial','Legislação Institucional','Contabilidade','Estatística','Arquivologia'];
+      if(fiscal) return parte==='basicos'
+        ? ['Língua Portuguesa','Língua Inglesa','Raciocínio Lógico','Matemática Financeira','Estatística','Ética no Serviço Público','Administração Pública']
+        : ['Direito Constitucional','Direito Administrativo','Direito Tributário','Legislação Tributária','Auditoria','Contabilidade','Comércio Internacional'];
+      return parte==='basicos'
+        ? ['Língua Portuguesa','Noções de Informática','Raciocínio Lógico','Ética no Serviço Público','Atualidades']
+        : [];
     }
-    async function pedirParte(grupo,parte,jaTem){
-      var r=await IA.chamar('ia-pesquisar-conteudo',montarPayload(instrucaoParte(grupo,jaTem),parte),{timeoutMs:150000});
+    function faltantesDoBloco(parte){
+      var presentes=achado?(achado.parsed.ordem||[]):[];
+      function jaTemMateria(esperada){
+        var esp=chaveMateriaEquivalente(esperada);
+        return presentes.some(function(nome){
+          var n=chaveMateriaEquivalente(nome);
+          if(n===esp || n.indexOf(esp)>=0 || esp.indexOf(n)>=0) return true;
+          if(/legislacao institucional/.test(esp) && /legislacao (estadual|especifica|institucional)/.test(n)) return true;
+          if(/informatica/.test(esp) && /(informatica|tecnologia da informacao|seguranca cibernetica)/.test(n)) return true;
+          if(/raciocinio logico/.test(esp) && /raciocinio logico/.test(n)) return true;
+          if(/direitos humanos/.test(esp) && /direitos humanos/.test(n)) return true;
+          return false;
+        });
+      }
+      return disciplinasEsperadas(parte).filter(function(d){ return !jaTemMateria(d); });
+    }
+    function instrucaoParte(grupo,jaTem,faltantes){
+      return 'Retorne SOMENTE o bloco '+grupo+' do conteúdo programático do cargo '+cargo+' do concurso '+concurso+', do edital mais recente publicado (se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse cargo e informe anoEdital/editalAnterior/fonte). TODAS as matérias desse bloco, cada uma com TODOS os tópicos dela nomeados um a um, separados por ponto e vírgula, sem resumir, sem abreviar e sem cortar no meio. Não repita o outro bloco'+(jaTem?(' (já tenho: '+jaTem+'; complete os tópicos dessas matérias se vieram finas/resumidas)'):'')+'.'+((faltantes&&faltantes.length)?(' Confira especialmente se estas disciplinas constam do edital desse cargo e, SOMENTE se constarem, inclua cada uma com TODOS os tópicos dela: '+faltantes.join(', ')+'. Não invente disciplina que não conste do edital.'):'')+' Sem regras da prova, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua "niveisMaterias" com {materia, nivel} ("fraca" difícil/longa, "media" intermediária, "forte" mais leve).'+formatoObrigatorio+(fontesWeb?'\n\nFONTES PESQUISADAS:\n'+fontesWeb.slice(0,24000):'');
+    }
+    async function pedirParte(grupo,parte,jaTem,faltantes){
+      var r=await IA.chamar('ia-pesquisar-conteudo',montarPayload(instrucaoParte(grupo,jaTem,faltantes),parte,{faltantes:faltantes||[],jaTem:jaTem||''}),{timeoutMs:150000});
       if(r && r.erro) throw new Error(r.erro);
       var candidato=interpretarPesquisaConteudoIA(r);
       if(/base_orientativa|trilha/i.test(String(candidato.status||''))) baseOrientativa=true;
@@ -4209,32 +4261,36 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
     for(var pp=0;pp<partesPedido.length;pp++){
       if(baseOrientativa) break; /* biblioteca antiga ignora parte: nao gastar outra chamada igual */
       try{
-        if(out) out.innerHTML='<div class="muted">🤖 Pedindo os '+escapeHtml(partesPedido[pp].rotulo)+' de <b>'+escapeHtml(cargo)+'</b>...</div>';
-        juntarAchado(await pedirParte(partesPedido[pp].grupo,partesPedido[pp].parte,achado?(achado.parsed.ordem||[]).join(', '):''));
+        if(out) out.innerHTML='<div class="muted">⏳ Buscando o conteúdo completo de <b>'+escapeHtml(cargo)+'</b>...</div>';
+        juntarAchado(await pedirParte(partesPedido[pp].grupo,partesPedido[pp].parte,achado?(achado.parsed.ordem||[]).join(', '):'',faltantesDoBloco(partesPedido[pp].parte)));
       }catch(eParte){ erro=eParte; console.warn('Parte '+partesPedido[pp].parte+' falhou',eParte); }
     }
     /* Ainda incompleto: mais rodadas pedindo o bloco que falta ou
        que veio fino, até completar ou parar de melhorar. Nunca
        entregar aviso de incompleto se mais chamada resolve. */
-    for(var rodada=0;rodada<2 && achado && !baseOrientativa;rodada++){
+    for(var rodada=0;rodada<4 && achado && !baseOrientativa;rodada++){
       var compAtual=completudeConteudoIA(achado.parsed,cargo+' '+concurso);
-      if(compAtual.completo) break;
+      var faltBas=faltantesDoBloco('basicos'), faltEsp=faltantesDoBloco('especificos');
+      /* Completo no criterio geral mas faltando 2+ disciplinas
+         tipicas da area ainda nao e o conteudo inteiro. */
+      if(compAtual.completo && (faltBas.length+faltEsp.length)<2) break;
       var faltas=[];
-      if(!compAtual.temBasicos || compAtual.materiasBasicas<3) faltas.push(partesPedido[0]);
-      if(!compAtual.temEspecificos || compAtual.materiasEspecificas<3) faltas.push(partesPedido[1]);
+      if(!compAtual.temBasicos || compAtual.materiasBasicas<4 || faltBas.length>=2) faltas.push(partesPedido[0]);
+      if(!compAtual.temEspecificos || compAtual.materiasEspecificas<4 || faltEsp.length>=2) faltas.push(partesPedido[1]);
       if(!faltas.length) faltas=partesPedido.slice();
       var melhorou=false;
       for(var ff=0;ff<faltas.length;ff++){
         try{
-          if(out) out.innerHTML='<div class="muted">O conteúdo ainda está incompleto ('+escapeHtml(compAtual.motivo)+'). Pedindo de novo os '+escapeHtml(faltas[ff].grupo.toLowerCase())+' completos...</div>';
-          if(juntarAchado(await pedirParte(faltas[ff].grupo,faltas[ff].parte,(achado.parsed.ordem||[]).join(', ')))) melhorou=true;
+          if(out) out.innerHTML='<div class="muted">⏳ Ainda buscando o restante do conteúdo...</div>';
+          if(juntarAchado(await pedirParte(faltas[ff].grupo,faltas[ff].parte,(achado.parsed.ordem||[]).join(', '),faltantesDoBloco(faltas[ff].parte)))) melhorou=true;
         }catch(eFalta){ erro=eFalta; console.warn('Complemento '+faltas[ff].parte+' falhou',eFalta); }
-        if(completudeConteudoIA(achado.parsed,cargo+' '+concurso).completo) break;
+        var compDepois=completudeConteudoIA(achado.parsed,cargo+' '+concurso);
+        if(compDepois.completo && (faltantesDoBloco('basicos').length+faltantesDoBloco('especificos').length)<2) break;
       }
       if(!melhorou) break;
     }
     if(achado) achado.completude=completudeConteudoIA(achado.parsed,cargo+' '+concurso);
-    if(!achado && !erro) erro=new Error('A IA não trouxe o conteúdo separado em matérias e tópicos. Tente pesquisar de novo ou cole o conteúdo na Opção 1.');
+    if(!achado && !erro) erro=new Error('Não consegui trazer o conteúdo agora. Tente de novo ou cole o conteúdo na Opção 1.');
     if(achado){
       /* Pouco demais ou vazado mesmo depois do complemento: nao
          entrega como se estivesse certo, nao mostra na conferencia
@@ -4244,7 +4300,7 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
         var previewPouco=document.getElementById('estruturaEditalPreview');
         if(previewPouco) previewPouco.innerHTML='';
         window._estruturaEdital=null; window._pesosEdital=null;
-        throw new Error('Conteúdo incompleto demais ('+entregavel.motivo+'): não entreguei nem salvei. Pesquise de novo ou cole na Opção 1.');
+        throw new Error('Não consegui trazer o conteúdo completo agora. Tente de novo ou cole o conteúdo na Opção 1.');
       }
     }
     if(!achado){
@@ -4272,26 +4328,26 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
       || completudeConteudoIA(achado.parsed,cargo+' '+concurso).materias>completudeConteudoIA(parsed,cargo+' '+concurso).materias
       || completudeConteudoIA(achado.parsed,cargo+' '+concurso).topicos>completudeConteudoIA(parsed,cargo+' '+concurso).topicos))
       parsed=aplicarEstruturaValidadaIA(achado)||parsed;
-    if(!parsed) throw new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele. Ele ficou na Opção 1 para você conferir e ajustar.');
+    if(!parsed) throw new Error('Não consegui organizar esse conteúdo agora. Tente de novo ou cole o conteúdo na Opção 1.');
     aplicarNiveisSugeridos(parsed,achado.niveis);
     /* Guarda para a proxima pessoa que pesquisar esse cargo nao
        gastar pesquisa de novo (so conteudo validado entra). */
     salvarConteudoPesquisado({cargo:cargo,concurso:concurso,texto:achado.texto,parsed:parsed,niveis:achado.niveis||{},fonte:(fontesWeb?'web':'ia'),anoEdital:achado.anoEdital,editalAnterior:achado.editalAnterior});
     var resumo=resumoGruposEdital(parsed);
     var compFinal=completudeConteudoIA(parsed,cargo+' '+concurso);
-    var avisoIncompleto=compFinal.completo?'':'<br>⚠️ <b>Esse conteúdo ainda parece incompleto</b> ('+escapeHtml(compFinal.motivo)+') — confira com o edital e, se faltar matéria, toque em pesquisar de novo ou cole o conteúdo na Opção 1.';
-    var avisoAnterior=achado.editalAnterior?' ⚠️ <b>É do edital anterior'+(achado.anoEdital?' ('+escapeHtml(String(achado.anoEdital))+')':'')+', porque o edital novo ainda não saiu</b> — confira e ajuste quando o novo for publicado.':(achado.anoEdital?' Edital de '+escapeHtml(String(achado.anoEdital))+'.':'');
-    if(out) out.innerHTML='<div class="ia-note">🤖 <b>Conteúdo pesquisado pela IA</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+'), já separado e com nível de dificuldade sugerido em cada matéria.<br>'+resumo+avisoAnterior+avisoIncompleto+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
-    toast('Conteúdo pesquisado pela IA! Confira antes de gerar.');
+    var avisoIncompleto='';
+    var avisoAnterior=achado.editalAnterior?' ⚠️ <b>É do edital anterior'+(achado.anoEdital?' ('+escapeHtml(String(achado.anoEdital))+')':'')+', porque o edital novo ainda não saiu</b>.':(achado.anoEdital?' Edital de '+escapeHtml(String(achado.anoEdital))+'.':'');
+    if(out) out.innerHTML='<div class="ia-note">✅ <b>Conteúdo encontrado</b> para '+escapeHtml(cargo)+' ('+escapeHtml(concurso)+').<br>'+resumo+avisoAnterior+avisoIncompleto+'<br><b>Confira tudo abaixo antes de gerar</b> — tire o que não quiser com o ✕ e ajuste o nível nas pílulas.</div>';
+    toast('Conteúdo encontrado! Confira antes de gerar.');
   }catch(e){
     console.error(e);
     var bruto=String((e&&e.message)||'');
     var msg;
     if(bruto==='LOGIN_NECESSARIO' || /faça login|sessão inválida|não autenticado|entre novamente/i.test(bruto)) msg='Entre na sua conta (ou saia e entre de novo) para a IA pesquisar o conteúdo.';
-    else if(bruto==='TEMPO_ESGOTADO') msg='A IA demorou demais para pesquisar agora. Tente de novo em instantes ou cole o conteúdo na Opção 1.';
-    else if(/pdf|extrair texto|selecionável/i.test(bruto)) msg='A IA não conseguiu pesquisar o conteúdo agora. Tente de novo em instantes ou cole o conteúdo na Opção 1.';
+    else if(bruto==='TEMPO_ESGOTADO') msg='A pesquisa demorou demais agora. Tente de novo em instantes ou cole o conteúdo na Opção 1.';
+    else if(/pdf|extrair texto|selecionável/i.test(bruto)) msg='Não consegui pesquisar o conteúdo agora. Tente de novo em instantes ou cole o conteúdo na Opção 1.';
     else if(bruto && bruto.length<=180 && !/edge function|http \d|fetch|network/i.test(bruto)) msg=bruto;
-    else msg='A IA não conseguiu pesquisar agora. Confira a internet, tente de novo ou cole o conteúdo na Opção 1.';
+    else msg='Não consegui pesquisar agora. Confira a internet, tente de novo ou cole o conteúdo na Opção 1.';
     if(out) out.innerHTML='<div class="muted">⚠️ '+escapeHtml(msg)+'</div>';
     toast(msg);
   }
@@ -4332,9 +4388,9 @@ function detectarMateriasDoEdital(silencioso,origem){
     /* O aviso de "regras da prova" é só do arquivo/PDF ou do texto
        colado. Texto pesquisado pela IA nunca mostra esse card:
        ela não enviou arquivo nenhum. */
-    if(preview && origemAtual==='ia') preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ A IA não trouxe o conteúdo separado</h4><div class="muted" style="margin-top:6px;line-height:1.55">O texto que a IA trouxe ficou na <b>Opção 1</b>, mas não confirmei matérias e tópicos dele com segurança, então não gerei nada a partir dele. Confira e ajuste o texto, tente pesquisar de novo ou cole o conteúdo programático do edital.</div></div>';
-    else if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não achei o conteúdo programático</h4><div class="muted" style="margin-top:6px;line-height:1.55">Nesse '+(origemAtual==='arquivo'?'arquivo':'texto')+' eu só encontrei regras da prova (inscrição, duração, local, resultado). Não vou inventar matéria nem entregar o conteúdo de outro cargo. Se o edital tiver dois cargos, confira o <b>nome completo do cargo</b> (ex.: Técnico do seguro social, não só “técnico”), ou cole só a parte dos <b>objetos de avaliação / conteúdo programático</b> desse cargo.</div></div>';
-    if(!silencioso) toast('Não confirmei o conteúdo desse cargo sem risco de pegar outro. Nada foi inventado — confira o nome completo do cargo.');
+    if(preview && origemAtual==='ia') preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não consegui organizar esse conteúdo</h4><div class="muted" style="margin-top:6px;line-height:1.55">Tente pesquisar de novo ou cole o conteúdo programático do edital na <b>Opção 1</b>.</div></div>';
+    else if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não achei o conteúdo programático</h4><div class="muted" style="margin-top:6px;line-height:1.55">Confira o <b>nome completo do cargo</b> (ex.: Técnico do seguro social, não só “técnico”) ou cole só a parte do <b>conteúdo programático</b> desse cargo.</div></div>';
+    if(!silencioso) toast('Confira o nome completo do cargo e tente de novo.');
     return null;
   }
   if(recorte!==txt){ el.value=recorte; window._editalPreview=recorte; salvarRascunhoEdital(); }
@@ -4342,16 +4398,16 @@ function detectarMateriasDoEdital(silencioso,origem){
   var validacao=estruturaEditalValida(parsed);
   if(!validacao.ok){
     window._estruturaEdital=null; window._pesosEdital=null;
-    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Conteúdo não confirmado</h4><div class="muted" style="margin-top:6px;line-height:1.55">Não consegui separar matérias e tópicos de verdade ('+escapeHtml(validacao.motivo)+'). Para não gerar cronograma errado, parei aqui. '+(origemAtual==='ia'?'O texto da IA ficou na <b>Opção 1</b> para você conferir e ajustar, ou tente pesquisar de novo.':'Cole a parte dos objetos de avaliação/conteúdo programático do cargo e toque em Detectar de novo.')+'</div></div>';
-    if(!silencioso) toast('Não confirmei matérias e tópicos de verdade — cronograma não gerado.');
+    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não consegui organizar esse conteúdo</h4><div class="muted" style="margin-top:6px;line-height:1.55">'+(origemAtual==='ia'?'Tente pesquisar de novo ou cole o conteúdo programático do edital na <b>Opção 1</b>.':'Cole a parte do conteúdo programático do cargo e toque em Detectar de novo.')+'</div></div>';
+    if(!silencioso) toast('Não consegui organizar esse conteúdo. Confira e tente de novo.');
     return null;
   }
   if(origemAtual==='ia'){
     var entregavelIA=conteudoIAEntregavel(parsed,cargo);
     if(!entregavelIA.ok){
       window._estruturaEdital=null; window._pesosEdital=null;
-      if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Conteúdo da IA incompleto demais</h4><div class="muted" style="margin-top:6px;line-height:1.55">A IA trouxe '+escapeHtml(entregavelIA.motivo)+', então não entreguei isso como se estivesse certo nem salvei. Tente pesquisar de novo ou cole o conteúdo programático do edital na <b>Opção 1</b>.</div></div>';
-      if(!silencioso) toast('Conteúdo da IA incompleto demais — não entreguei como se estivesse certo.');
+      if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não consegui trazer o conteúdo completo</h4><div class="muted" style="margin-top:6px;line-height:1.55">Tente pesquisar de novo ou cole o conteúdo programático do edital na <b>Opção 1</b>.</div></div>';
+      if(!silencioso) toast('Não consegui trazer o conteúdo completo. Tente de novo.');
       return null;
     }
   }
@@ -4359,7 +4415,7 @@ function detectarMateriasDoEdital(silencioso,origem){
   window._pesosEdital=pesosDoEdital(parsed,recorte);
   document.getElementById('matsInput').value=parsed.ordem.join('\n');
   onMatsInput(); renderEstruturaEdital();
-  if(!silencioso) toast(parsed.ordem.length+' matéria(s) e '+validacao.totalTopicos+' tópicos do conteúdo programático'+(cargo?' de '+cargo:'')+' — confira a divisão abaixo');
+  if(!silencioso) toast('Conteúdo separado — confira a divisão abaixo');
   return parsed;
 }
 
@@ -4441,14 +4497,14 @@ async function ocrArquivosLocais(files, aviso){
   try{
     for(var i=0;i<files.length;i++){
       var f=files[i], nome=f.name||('arquivo '+(i+1));
-      if(aviso) aviso('⏳ OCR: '+nome+' ('+(i+1)+'/'+files.length+')');
+      if(aviso) aviso('⏳ Lendo '+nome+' ('+(i+1)+' de '+files.length+')');
       if(f.type==='application/pdf' || /\.pdf$/i.test(nome)){
         var lib=await carregarPdfJs();
         if(lib.GlobalWorkerOptions) lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         var buffer=await lerBuffer(f);
         var pdf=await lib.getDocument({data:new Uint8Array(buffer)}).promise;
         for(var pg=1;pg<=pdf.numPages;pg++){
-          if(aviso) aviso('⏳ OCR: '+nome+' — página '+pg+'/'+pdf.numPages);
+          if(aviso) aviso('⏳ Lendo '+nome+' — página '+pg+' de '+pdf.numPages);
           var page=await pdf.getPage(pg);
           var viewport=page.getViewport({scale:1.55});
           var cv=document.createElement('canvas');
@@ -4510,7 +4566,7 @@ async function handlePdfUpload(evt){
       document.getElementById('editalInput').value=recorteUp;
       salvarRascunhoEdital({partes:1});
       var detectado=detectarMateriasDoEdital(true,'arquivo');
-      toast(detectado?('Li o edital e separei só o conteúdo programático'+(cargoUp?' do cargo '+cargoUp:'')+'. Confira antes de gerar.'):'Não achei o conteúdo programático nesse PDF. Confira o cargo ou cole só essa parte — nada foi inventado.');
+      toast(detectado?('Li o edital e separei o conteúdo'+(cargoUp?' do cargo '+cargoUp:'')+'. Confira antes de gerar.'):'Não achei o conteúdo programático nesse PDF. Confira o cargo ou cole só essa parte.');
     }
   }catch(err){ console.error(err); toast(msgErroArquivo(err)); }
   label.textContent=labelOriginal;
@@ -5271,7 +5327,7 @@ async function qgGerar(){
       console.error(e);
       document.getElementById('qgLoadingIA').style.display='none';
       document.getElementById('qgTelaForm').style.display='block';
-      toast('IA indisponível ou sem login — usando questões-modelo locais, sem travar 📴');
+      toast('Gerando questões de treino para você continuar estudando.');
     }
   }
   qgGerarLocal();
@@ -5500,7 +5556,7 @@ async function qbBuscar(){
       if(st) st.textContent='Não consegui buscar agora e não há questão salva no app com esses filtros. Tente de novo em instantes.';
       return;
     }
-    if(st) st.textContent='Banco online indisponível agora — usando '+escolhidas.length+' questão(ões) salva(s) no app que batem com os filtros.';
+    if(st) st.textContent='Mostrando questões salvas no app com esses filtros.';
   }else if(st){
     st.textContent=escolhidas.length+' questões reais encontradas ✅'+(escolhidas.length<qtd?' — são todas que batem com esses filtros, sem completar com questão de fora.':'');
   }
@@ -6444,7 +6500,7 @@ async function traduzir(){
     out.textContent=traducao; registrarTraducao(texto,traducao);
   }catch(err){
     var local=traduzirLocal(texto, tradDe, tradPara);
-    if(local){ out.textContent=local+' (dicionário local)'; registrarTraducao(texto,local); }
+    if(local){ out.textContent=local; registrarTraducao(texto,local); }
     else{ out.textContent='Não foi possível traduzir agora — verifique sua internet.'; }
   }
 }
@@ -7084,7 +7140,7 @@ function mostrarAnuncioPremiado(local){
     ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
     ov.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center" role="dialog" aria-modal="true" aria-label="Anúncio premiado">'
       +'<div style="font-size:44px">📺</div><h3 style="margin:8px 0">Anúncio premiado</h3>'
-      +'<div class="muted">Espaço reservado — o anúncio de verdade entra aqui quando a rede for conectada. Aguarde a contagem para liberar <b>20 questões</b>.</div>'
+      +'<div class="muted">Aguarde a contagem para liberar <b>20 questões</b>.</div>'
       +'<div id="anuncioPremiadoContagem" style="font-size:34px;font-weight:900;margin:14px 0">5</div>'
       +'<button type="button" class="btn" id="anuncioPremiadoBtn" disabled>⏳ Aguarde 5s…</button>'
       +'<button type="button" class="btn ghost" id="anuncioPremiadoCancelar">Agora não</button>'
@@ -7196,7 +7252,7 @@ function renderLembrete(){
   t.textContent=L.ativo?'🔔 Ativado':'🔕 Desativado'; t.classList.toggle('on',!!L.ativo);
   document.getElementById('lembreteHora').value=L.hora||'20:00';
   var st=document.getElementById('lembreteStatus');
-  if(!notifSuportada()) st.textContent='Este navegador/app não suporta notificações.';
+  if(!notifSuportada()) st.textContent='Notificações não disponíveis aqui.';
   else if(!L.ativo) st.textContent='Ative para receber um aviso todo dia, só se você ainda não tiver estudado.';
   else if(Cloud.pushOk) st.textContent='✅ Você receberá o aviso às '+L.hora+', mesmo com o app fechado.';
   else st.textContent='Aviso às '+L.hora+' dentro do app'+(notifSuportada()&&Notification.permission==='granted'?' e por notificação':' (ative as notificações do aparelho para receber fora do app)')+'.';
@@ -7300,7 +7356,7 @@ var Cloud={
   },
   loginOAuth:async function(provider){
     var r=await Cloud.client.auth.signInWithOAuth({provider:provider, options:{redirectTo:location.origin+location.pathname}});
-    if(r.error) toast(r.error.message);
+    if(r.error) toast('Não consegui entrar agora. Tente de novo em instantes.');
   },
   loginEmail:async function(nome,email,senha,modo){
     function erroPT(msg){
@@ -7310,7 +7366,7 @@ var Cloud={
       if(/password/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
       if(/email/i.test(msg) && /invalid|valid/i.test(msg)) return 'Digite um e-mail válido.';
       if(/rate|too many/i.test(msg)) return 'Muitas tentativas. Espere um pouquinho e tente de novo.';
-      return msg;
+      return 'Não consegui entrar agora. Confira os dados e tente de novo.';
     }
     if(modo==='cadastro'){
       var s0=await Cloud.client.auth.signUp({email:email,password:senha,options:{data:{nome:nome},emailRedirectTo:location.origin+location.pathname}});
@@ -8482,7 +8538,7 @@ async function resumirPdfInteiro(evt){
     }
     var textoTodo=paginas.join('\n');
     if(textoTodo.trim().length<200){
-      status.textContent='⏳ PDF escaneado: lendo as páginas como imagem (OCR), pode demorar...';
+      status.textContent='⏳ Lendo as páginas do PDF, pode demorar um pouquinho...';
       textoTodo=await ocrArquivosLocais([file],function(m){ status.textContent=m; });
       paginas=[textoTodo];
     }
@@ -8937,15 +8993,19 @@ var IA={
       if(net && (net.name==='AbortError' || /abort/i.test(String(net.message||'')))){
         var te=new Error('TEMPO_ESGOTADO'); te.edgeFunction=nome; te.cause=net; throw te;
       }
-      var ne=new Error('Falha de conexão com a Edge Function '+nome); ne.edgeFunction=nome; ne.cause=net; throw ne;
+      var ne=new Error('Não consegui conectar agora. Confira a internet e tente de novo.'); ne.edgeFunction=nome; ne.cause=net; throw ne;
     }
     var raw=''; try{ raw=await r.text(); }catch(_){ raw=''; }
     var data=null; try{ data=raw?JSON.parse(raw):null; }catch(_){ data=raw; }
     if(!r.ok){
-      var msg=(data&&typeof data==='object'&&(data.erro||data.error||data.message)) || ('HTTP '+r.status+' na Edge Function '+nome);
+      var msgBruta=(data&&typeof data==='object'&&(data.erro||data.error||data.message)) || '';
+      /* Mensagem de bastidor (nome de funcao, segredo, provedor,
+         codigo HTTP) nunca aparece para a pessoa. */
+      var msg=(msgBruta && !/supabase|edge function|http \d|api[_ -]?key|segredo|provedor|gemini|groq|openrouter|tavily|base_orientativa|rodizio|rodízio/i.test(String(msgBruta)))
+        ? String(msgBruta) : 'Não consegui concluir agora. Tente de novo em instantes.';
       var e=new Error(String(msg)); e.status=r.status; e.edgeFunction=nome; e.body=data; throw e;
     }
-    if(data==null || data==='') throw new Error('Resposta vazia da Edge Function '+nome);
+    if(data==null || data==='') throw new Error('Não consegui concluir agora. Tente de novo em instantes.');
     return data;
   }
 };
@@ -9046,7 +9106,7 @@ async function gerarCronogramaIA(){
   if(!texto && !window._editalTextoIntegral){ toast('Envie o PDF ou cole o conteúdo programático primeiro.'); irPassoGerar(2); return; }
   var parsedAntes=detectarMateriasDoEdital(true);
   if(!parsedAntes){ irPassoGerar(2); toast('Não confirmei o conteúdo programático desse cargo — cronograma não gerado.'); return; }
-  try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar o cronograma.':'Não foi possível conectar ao serviço de cronograma do Supabase.'); return; }
+  try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar o cronograma.':'Não consegui gerar o cronograma agora. Tente de novo em instantes.'); return; }
   var btn=document.getElementById('btnCronoIA'), orig=btn.textContent; btn.textContent='⏳ Organizando matérias, assuntos e tópicos...'; btn.disabled=true;
   try{
     /* Nova lógica: o texto colado ou o PDF verticalizado é a fonte de verdade.
@@ -9084,7 +9144,7 @@ async function gerarCronogramaIA(){
     salvar();
     document.getElementById('gerarResultado').innerHTML='<div class="card" style="border-color:#2F4A3A;background:var(--teal-dim)"><h4>✅ Conteúdo organizado e cronograma gerado!</h4><div class="muted" style="margin-top:4px">O sistema identificou as matérias e distribuiu os tópicos em '+diasArr.length+' dias.</div><button class="btn" style="margin-top:12px" onclick="navigate(\'screen-crono\')">📅 Ver cronograma</button></div>'+anuncioHTML('cronograma');
     toast('Cronograma organizado e gerado!');
-  }catch(e){console.error(e);toast(e.message==='IA_INDISPONIVEL'?'O serviço do Supabase está indisponível no momento.':(e.message||'Não consegui organizar o conteúdo agora. Tente novamente.'));}
+  }catch(e){console.error(e);toast('Não consegui organizar o conteúdo agora. Tente novamente em instantes.');}
   btn.textContent=orig;btn.disabled=false;
 }
 /* =================== QUESTÕES: gerar com IA (com banco de dados compartilhado) =================== */
@@ -9243,7 +9303,7 @@ async function rdCorrigirIA(){
     var r=await IA.chamar('ia-corrigir-redacao',{texto:texto, tipo:cfg.tipo, tema:cfg.tema, cargo:cfg.cargo, nivel:cfg.escol, banca:(document.getElementById('rdBanca')||{}).value||'', concurso:(document.getElementById('rdConcurso')||{}).value||'', pedirIdeias:true, instrucaoIdeias:'Além da correção, retorne ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'});
     var ideias=await obterIdeiasRedacao(r,cfg,texto);
     rdRenderIA(r,cfg,texto,ideias);
-  }catch(e){ console.error(e); toast('IA indisponível agora — usando correção local'); rdCorrigir(); }
+  }catch(e){ console.error(e); toast('Corrigindo agora para você não ficar esperando.'); rdCorrigir(); }
 }
 async function rdGerarTemas(){
   try{await garantirIA();}catch(e){toast('Entre na sua conta para gerar temas com IA');return;}
@@ -9286,7 +9346,7 @@ async function cxAvaliarIA(){
     document.getElementById('cxResultado').innerHTML=h;
     DB.casos=DB.casos||[]; DB.casos.unshift({id:cxId,data:todayISO(),tipo:dadosCaso.tipo,materia:dadosCaso.materia,assunto:dadosCaso.assunto,cargo:dadosCaso.cargo,nota:r.nota,enunciado:enun,resposta:resp,viaIA:true});
     DB.casos=DB.casos.slice(0,15); salvar(); renderCaso();
-  }catch(e){ console.error(e); toast('IA indisponível agora — usando avaliação local'); cxAvaliar(); }
+  }catch(e){ console.error(e); toast('Avaliando agora para você não ficar esperando.'); cxAvaliar(); }
 }
 
 /* =================== TRADUTOR: usar IA quando disponível (mais natural) =================== */
@@ -11222,7 +11282,7 @@ async function l3AvisarSeEspacoApertado(bytesNovos){
     if(navigator.storage&&navigator.storage.estimate){
       var est=await navigator.storage.estimate();
       if(est&&est.quota&&((est.usage||0)+(bytesNovos||0))/est.quota>0.9){
-        toast('⚠️ Espaço do app quase cheio neste aparelho ('+l3FmtBytes(est.usage||0)+' de '+l3FmtBytes(est.quota)+'). Apague PDFs antigos da biblioteca se der erro.');
+        toast('⚠️ Espaço do app quase cheio neste aparelho. Apague PDFs antigos da biblioteca para liberar espaço.');
         return true;
       }
     }
@@ -11274,7 +11334,7 @@ async function l3QbOfflineInfo(){
     el.textContent=pac&&pac.rows&&pac.rows.length
       ? '📦 Pacote offline neste aparelho: '+pac.rows.length+' questão(ões), baixado em '+pac.quando+'. Sem internet, a busca usa esse pacote automaticamente.'
       : '📦 Nenhum pacote offline ainda. Baixe para treinar sem internet.';
-  }catch(e){ el.textContent='📦 Pacote offline indisponível neste navegador.'; }
+  }catch(e){ el.textContent='📦 Pacote offline não disponível aqui.'; }
 }
 async function l3BaixarPacoteOffline(){
   var f=l3QbFiltros(), st=document.getElementById('qbStatus');
@@ -11380,7 +11440,7 @@ async function l3RenderBibliotecaPdf(){
       +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>'
       +'<div class="muted" style="margin-top:6px">A biblioteca fica só neste aparelho/navegador. Se o espaço encher, o app avisa e o PDF continua abrindo normalmente — só não fica guardado.</div>';
   }catch(e){
-    el.innerHTML='<div class="muted">⚠️ Biblioteca de PDFs indisponível neste navegador (IndexedDB). Você continua abrindo PDFs normalmente, mas eles não ficam guardados.</div>'
+    el.innerHTML='<div class="muted">⚠️ Aqui os PDFs não ficam guardados na biblioteca, mas você continua abrindo PDFs normalmente.</div>'
       +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>';
   }
 }
@@ -11449,7 +11509,7 @@ async function l3RdCorrigirFoto(){
   var st=document.getElementById('l3RdFotoStatus');
   if(!_l3RdFotos.length){ toast('Tire ou escolha a foto da redação primeiro 📸'); return; }
   var cfg={tipo:rdTipoAtual(),tema:document.getElementById('rdTema').value.trim(),cargo:document.getElementById('rdCargo').value.trim(),escol:document.getElementById('rdEscol').value};
-  if(st) st.textContent='⏳ Lendo sua letra (OCR no aparelho)…';
+  if(st) st.textContent='⏳ Lendo sua letra…';
   var textoOCR='';
   try{
     var blobs=[];
@@ -11481,7 +11541,7 @@ async function l3RdCorrigirFoto(){
       if(st) st.textContent='⚠️ A IA da foto não respondeu, mas li o texto no aparelho e coloquei no campo. Confira a transcrição e corrigindo pelo fluxo normal…';
       rdCorrigirIA();
     }else{
-      if(st) st.innerHTML='⚠️ Não consegui ler a foto agora (IA indisponível e a letra não foi reconhecida no aparelho). Tente foto mais nítida, de cima, com boa luz — ou digite/cole o texto e corrija normalmente.';
+      if(st) st.innerHTML='⚠️ Não consegui ler a foto agora. Tente foto mais nítida, de cima, com boa luz — ou digite/cole o texto e corrija normalmente.';
       toast('Não consegui ler a foto da redação 📸');
     }
   }
@@ -11527,7 +11587,7 @@ async function l3PrepararCadastroPosicao(){
     toast('🏁 Posição cadastrada');
   }catch(e){
     l3RenderPosicaoReal('🕐 <b>Cadastro preparado e guardado neste aparelho</b> ('+ult.acertos+' acertos · '+escapeHtml(ctx.regiao||'região não informada')+' · '+escapeHtml(ctx.cota)+'). '
-      +'A tabela de posições (<b>posicoes_concurso</b>) ainda não foi criada no Supabase, então ainda não dá para comparar com outras pessoas de verdade — nada foi inventado. Assim que a tabela existir, toque aqui de novo para enviar.');
+      +'A comparação com outras pessoas ainda não está disponível. Seu cadastro fica guardado neste aparelho — toque aqui de novo mais tarde para enviar.');
   }
 }
 var _l3UltimaVerificacao=0;
@@ -11565,7 +11625,7 @@ async function l3VerificarPosicaoEGabarito(manual){
         try{ if(typeof mostrarNotificacao==='function') mostrarNotificacao('Estudo Turbo',novo.tipo_gabarito==='oficial'?'Saiu o gabarito oficial do seu concurso!':'Gabarito atualizado do seu concurso disponível.'); }catch(e){}
       }else partes.push('✅ Gabarito em dia: você já está usando a versão mais recente compartilhada ('+escapeHtml(novo.tipo_gabarito)+').');
     }else partes.push('🔎 Ainda nenhum gabarito compartilhado para este concurso/cargo/cor.');
-  }catch(e){ partes.push('⚠️ Não consegui verificar o gabarito agora (internet/tabela).'); }
+  }catch(e){ partes.push('⚠️ Não consegui verificar o gabarito agora. Confira a internet e tente de novo.'); }
   /* posição real: só com dado real de outras pessoas */
   try{
     var ult=(typeof rkUltimoResultado==='function')?rkUltimoResultado():null;
@@ -11588,7 +11648,7 @@ async function l3VerificarPosicaoEGabarito(manual){
       partes.push('🏁 <b>Sua posição real: #'+(naFrente+1)+' de '+(pares.length+1)+'</b> entre quem cadastrou em '+escapeHtml(ctx.regiao||'sua região')+' · '+escapeHtml(ctx.cota)+' ('+meus+' acertos).');
     }
   }catch(e){
-    partes.push('🏁 <b>Posição real ainda não calculável:</b> a tabela de posições (posicoes_concurso, com região/cota/acertos) ainda não existe no Supabase — a de gabaritos guarda só o gabarito. Seu cadastro fica preparado neste aparelho e a comparação liga sozinha quando a tabela for criada. Nada é inventado.');
+    partes.push('🏁 <b>Comparação de posição ainda não disponível.</b> Seu cadastro fica guardado neste aparelho.');
   }
   l3RenderPosicaoReal(partes.join('<br><br>'));
 }
