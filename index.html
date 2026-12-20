@@ -773,7 +773,7 @@ Informática</textarea>
 
   <div class="screen" id="screen-temas">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="temas_titulo">Temas do app</h2><div class="sub" data-i18n="temas_sub">Personalize as cores do Estudo Turbo</div></div></div>
-    <div class="tema-grid" id="temaGrid"></div>
+    <div class="card" style="display:flex;gap:10px"><button class="btn" style="flex:1" onclick="setModoClaro(true)">☀️ Modo claro</button><button class="btn ghost" style="flex:1" onclick="setModoClaro(false)">🌙 Modo noturno</button></div><div class="tema-grid" id="temaGrid"></div>
     <div class="card" style="margin-top:16px">
       <div class="muted" data-i18n="temas_nota">O tema é só visual — muda as cores do app, sem afetar seus dados salvos.</div>
     </div>
@@ -3304,10 +3304,25 @@ function aplicarTema(id, silencioso){
   var root=document.documentElement;
   Object.keys(tema.vars).forEach(function(k){ root.style.setProperty(k, tema.vars[k]); });
   root.style.setProperty('--deco-img', (tema.deco&&tema.deco.length) ? 'url("'+decoImg(tema.deco)+'")' : 'none');
-  DB.tema=id; salvar();
+  DB.tema=id; salvar(); aplicarModoClaro();
   var am=document.querySelector('.appmark'); if(am) am.textContent=tema.mascote;
   renderTemas(); renderToolGrid(); if(DB.user) renderHome();
   if(!silencioso) toast(tema.mascote+' Tema "'+tema.nome+'" aplicado!');
+}
+
+function aplicarModoClaro(){
+  var root=document.documentElement;
+  if(DB.modoClaro){
+    root.style.setProperty('--bg','#F6F4EF'); root.style.setProperty('--surface','#FFFFFF');
+    root.style.setProperty('--surface2','#EFEBE2'); root.style.setProperty('--surface3','#E4DECF');
+    root.style.setProperty('--line','#D8D2C2'); root.style.setProperty('--ink','#1C1B17');
+    root.style.setProperty('--ink-dim','#5C594F'); root.style.setProperty('--ink-faint','#8A867A');
+  }
+}
+function setModoClaro(claro){
+  DB.modoClaro=!!claro; salvar();
+  aplicarTema(DB.tema||'padrao', true);
+  toast(claro?'☀️ Modo claro ligado':'🌙 Modo noturno ligado');
 }
 function renderTemas(){
   var el=document.getElementById('temaGrid'); if(!el) return;
