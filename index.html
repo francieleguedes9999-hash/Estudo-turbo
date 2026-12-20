@@ -2455,8 +2455,33 @@ function normalizarCabecalhoEdital(s){
 function extrairConteudoProgramatico(txt,cargo){
   var linhas=String(txt||'').split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
   if(!linhas.length) return '';
+  var conhecidas=['lingua portuguesa','portugues','etica no servico publico','informatica','nocoes de informatica','raciocinio logico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','administracao publica','contabilidade','estatistica','arquivologia','atualidades','redacao oficial','etica','lingua inglesa','direito do trabalho'];
+  /* Habilidades nao tem nada a ver com o cronograma: fora a secao
+     inteira, ate a proxima materia/grupo/cargo. */
+  (function(){
+    var fora=[], pulando=false;
+    linhas.forEach(function(linha){
+      var n=normalizarCabecalhoEdital(linha).replace(/^\d+( \d+)* /,'');
+      var ehHab=/^habilidades?\b/.test(n) || /\bhabilidades?\s*:/.test(linha.toLowerCase());
+      var ehTitulo=/^(conhecimentos|conteudo programatico|objetos de avaliacao|cargo\b)/.test(n)
+        || conhecidas.some(function(m){return n===m||n.indexOf(m+' ')===0;})
+        || (linha.length<100 && linha===linha.toLocaleUpperCase('pt-BR') && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(linha) && !/\d/.test(linha));
+      if(ehHab){ pulando=true; return; }
+      if(pulando && ehTitulo) pulando=false;
+      if(!pulando) fora.push(linha);
+    });
+    linhas=fora;
+  })();
+  if(!linhas.length) return '';
   var norm=linhas.map(normalizarCabecalhoEdital);
-  var conhecidas=['lingua portuguesa','portugues','etica no servico publico','informatica','raciocinio logico','matematica','direito constitucional','direito administrativo','nocoes de direito constitucional','nocoes de direito administrativo','legislacao previdenciaria','direito previdenciario','direito penal','direito civil','direito tributario','administracao publica','contabilidade','estatistica','arquivologia','atualidades','legislacao','redacao oficial','seguridade social'];
+  /* Edital verticalizado (materias/topicos ja separados, sem regras
+     do edital inteiro) entra direto, sem reprocessar como edital. */
+  var textoNorm=norm.join(' ');
+  var temRegrasEdital=/(das inscricoes|dos criterios de avaliacao|disposicoes gerais|disposicoes finais|resultado final|folha de respostas|local de prova)/.test(textoNorm);
+  var qtdMaterias=norm.filter(function(n){return conhecidas.some(function(m){return n===m||n.indexOf(m+' ')===0;});}).length;
+  var marcadoresVerticalizado=(textoNorm.match(/\b(materia|topico|subtopico|assunto)\s*:/g)||[]).length;
+  var verticalizado=!temRegrasEdital && (qtdMaterias>=2 || marcadoresVerticalizado>=2
+    || (/conhecimentos (basicos|especificos)/.test(textoNorm) && qtdMaterias>=1));
   function ehRegra(n){
     return /(^|\s)(importante|observacao|atencao)(\s|:|$)/.test(n)
       || /candidato|provas objetivas terao|local de prova|locais de prova|data provavel|duracao de \d|endereco eletronico|cebraspe|eliminad|classificacao alguma|resultado final|inscricoes|remuneracao|atribuicoes|requisitos|disposicoes|criterios de avaliacao|curso de formacao|folha de respostas|pedidos de|consulta aos|comparecimento|identificacao correta/.test(n);
@@ -2485,6 +2510,16 @@ function extrairConteudoProgramatico(txt,cargo){
   });
   candidatos.sort(function(a,b){return b.pontos-a.pontos || b.i-a.i;});
   var melhor=candidatos[0];
+  if(verticalizado){
+    var secoesCargo=norm.filter(function(n,i){
+      if(/conhecimentos especificos (para|do|da|de) (o |a )?cargo|^cargo( [0-9]+)?( |$)|para o cargo de/.test(n)) return true;
+      var semNum=n.replace(/^\d+( \d+)* /,'');
+      return linhas[i]===linhas[i].toLocaleUpperCase('pt-BR') && semNum.split(' ').length<=8
+        && /^(analista|tecnico|auditor|assistente|agente|auxiliar|procurador|delegado|perito|professor|enfermeiro|fiscal|guarda|policial)\b/.test(semNum);
+    }).length;
+    if(secoesCargo<2) return linhas.join('\n').trim();
+    melhor={i:0,pontos:999,materias:qtdMaterias,semis:99};
+  }
   if(!melhor || melhor.pontos<35 || (melhor.materias<2 && melhor.semis<8)){
     var junto=norm.join(' ');
     var pareceEdital=linhas.join(' ').length>2500 || /(inscricoes|remuneracao|atribuicoes|disposicoes|candidato)/.test(junto);
@@ -2512,12 +2547,19 @@ function extrairConteudoProgramatico(txt,cargo){
     var recNorm=recorte.map(normalizarCabecalhoEdital);
     var palavrasCargo=cargoNorm.split(' ').filter(function(w){return w.length>2 && ['para','cargo','nivel','superior','medio','fundamental'].indexOf(w)===-1;});
     function ehTituloCargo(n,linha){
-      if(linha.length>=200) return false;
-      return /^cargo( [0-9]+)?( |$)/.test(n)
-        || /conhecimentos especificos (para|do|da)( o| a)? cargo/.test(n)
+      if(linha.length>=200 || linha.indexOf(';')>=0) return false;
+      if(/^cargo( [0-9]+)?( |$)/.test(n)
+        || /conhecimentos especificos (para|do|da|de)( o| a)?( cargo)?\b/.test(n) && n.split(' ').length<=12
         || /^para o cargo( de)?( |$)/.test(n)
         || /conteudo programatico (para|do|da)( o| a)? cargo/.test(n)
-        || /^(\d+ )*(cargo|emprego) [0-9]+/.test(n);
+        || /^(\d+ )*(cargo|emprego) [0-9]+/.test(n)) return true;
+      /* Titulo solto do cargo: "ANALISTA DO SEGURO SOCIAL" */
+      var semNum=n.replace(/^\d+( \d+)* /,'');
+      var ehDisciplina=conhecidas.some(function(m){return semNum===m||semNum.indexOf(m+' ')===0;});
+      if(ehDisciplina || /^(conhecimentos|conteudo|objetos)/.test(semNum)) return false;
+      var caixaAlta=linha===linha.toLocaleUpperCase('pt-BR') && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(linha);
+      return caixaAlta && semNum.split(' ').length<=8
+        && /^(analista|tecnico|auditor|assistente|agente|auxiliar|procurador|delegado|perito|escrivao|investigador|professor|enfermeiro|medico|contador|engenheiro|arquiteto|fiscal|inspetor|guarda|policial|motorista|operador|vigia|merendeira)\b/.test(semNum);
     }
     function casaCargo(n){
       if(n.indexOf(cargoNorm)>=0) return true;
@@ -2526,12 +2568,16 @@ function extrairConteudoProgramatico(txt,cargo){
          é outro cargo, mesmo compartilhando "seguro social". */
       if(n.indexOf(palavrasCargo[0])===-1) return false;
       var acertos=palavrasCargo.filter(function(w){return n.indexOf(w)>=0;}).length;
-      return acertos>=Math.max(1,Math.ceil(palavrasCargo.length*0.7));
+      return acertos>=Math.max(1,Math.ceil(palavrasCargo.length*0.5));
     }
-    var posCargo=-1;
+    var posCargo=-1, algumTituloCargo=false;
     for(var c=0;c<recNorm.length;c++){
+      if(ehTituloCargo(recNorm[c],recorte[c])) algumTituloCargo=true;
       if(recorte[c].length<200 && casaCargo(recNorm[c]) && (ehTituloCargo(recNorm[c],recorte[c]) || recNorm[c].indexOf(cargoNorm)>=0)){ posCargo=c; break; }
     }
+    /* Cargo escrito nao achado num edital com secoes de cargo:
+       nao entrega o conteudo do outro cargo. */
+    if(posCargo<0 && algumTituloCargo) return '';
     if(posCargo>=0){
       var fimCargo=recorte.length;
       for(var d=posCargo+1;d<recNorm.length;d++){
@@ -2591,16 +2637,22 @@ function limparTopicoEdital(x){
   var n=normalizarCabecalhoEdital(t);
   if(/^(conteudo programatico|conteudo do edital|questoes|questao|visao geral|importante|observacao|atencao|conhecimentos basicos|conhecimentos especificos|conhecimentos gerais|das provas objetivas|dos criterios de avaliacao|objetos de avaliacao)$/.test(n)) return '';
   if(/^(o candidato|a candidata|as provas|a prova|sera|serao|ficara|devera|conferir|local|data provavel|duracao|endereco|http|www)/.test(n)) return '';
-  if(/candidato|local de prova|cebraspe|eliminad|resultado final|inscricao|folha de respostas/.test(n)) return '';
+  if(/local de prova|cebraspe|eliminad|resultado final|folha de respostas/.test(n)) return '';
+  if(/\bhabilidades?\b/.test(n)) return '';
+  /* "filiacao e inscricao" do segurado e conteudo; regra e inscricao no concurso */
+  if(/inscricoes|inscricao (no|do|da) (concurso|candidato)|candidato (devera|eliminado|inscrito)/.test(n)) return '';
   if(!/[a-zà-ÿ]{3}/i.test(t)) return '';
   return t.charAt(0).toUpperCase()+t.slice(1);
 }
 function dividirTopicosEdital(texto){
   var t=String(texto||'');
-  /* itens numerados dentro do parágrafo viram separadores:
-     "1. Ortografia; 2. Crase" e o formato Cebraspe "1 Ortografia. 2 Crase." */
-  t=t.replace(/\s+\d+(?:\.\d+){0,3}\s*[.)-]\s+/g,'; ');
-  t=t.replace(/(\d{4})\.\s+(\d{1,2})\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'$1; '); t=t.replace(/\.\s+\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
+  /* Itens numerados dentro do parágrafo viram separadores, um assunto
+     por linha: "1. Ortografia; 2. Crase", Cebraspe "1 Ortografia.
+     2 Crase." e subitens "1.1 Origem. 1.2 Conceituação. 2.2.1 Vigência".
+     Não quebrar lei/artigo/ano: "Lei nº 8.212/1991", "CF de 1988". */
+  t=t.replace(/\s+\d+(?:\.\d+){1,3}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
+  t=t.replace(/(^|[.;]\s*)\d+(?:\.\d+){0,3}\s*[.)-]\s+/g,'$1');
+  t=t.replace(/\.\s+\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
   t=t.replace(/^\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/,'');
   var out=[], vistos={};
   t.split(/;|\n/).forEach(function(parte){
@@ -2613,62 +2665,96 @@ function dividirTopicosEdital(texto){
 }
 function parseEdital(txt){
   var materias={}, ordem=[], grupos={}, grupoAtual='', matAtual=null, assuntoAtual=null;
-  var conhecidas=['Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Informática','Ética no Serviço Público','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Seguridade Social','Redação Oficial','Direito Penal','Direito Civil','Políticas Públicas','Conhecimentos Gerais','Noções de Direito','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Legislação'];
+  var aguardandoMateria=true; /* logo após grupo/cargo: próximo título é matéria */
+  var pulandoHabilidades=false;
+  /* Só disciplinas de verdade. Assunto dentro da matéria (seguridade
+     social, segurado facultativo, empresa e empregador doméstico,
+     prazo...) NUNCA entra nesta lista nem vira matéria. */
+  var conhecidas=['Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Direito Previdenciário','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Direito Processual Civil','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Direito Eleitoral','Direito Ambiental','Direito Financeiro','Direito Empresarial','Conhecimentos Bancários','Redação Oficial','Língua Inglesa','Língua Espanhola','Noções de Informática','Ética no Serviço Público','Direito Penal','Direito Civil','Políticas Públicas','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Física','Química','Biologia','Inglês','Espanhol','Ética','Redação'];
   function tituloProibido(nome){
     var n=normalizarCabecalhoEdital(nome);
-    return !n || /^(conhecimentos|conteudo|programa|objetos|habilidades|das provas|dos criterios|das inscricoes|do resultado|dos recursos|importante|observacao|atencao|anexo|cargo|disposicoes|cronograma|curso de formacao)/.test(n)
-      || /provas objetivas|criterios de avaliacao|objetos de avaliacao/.test(n);
+    return !n || /^(conhecimentos|conteudo|programa|objetos|habilidades|habilidade|das provas|dos criterios|das inscricoes|do resultado|dos recursos|importante|observacao|atencao|anexo|cargo|disposicoes|cronograma|curso de formacao|topicos do edital)/.test(n)
+      || /provas objetivas|criterios de avaliacao|objetos de avaliacao/.test(n)
+      || /\bhabilidades?\b/.test(n);
+  }
+  function ehHabilidades(line){
+    var n=normalizarCabecalhoEdital(line).replace(/^\d+( \d+)* /,'');
+    return /^habilidades?\b/.test(n) || /\bhabilidades?\s*:/.test(String(line).toLowerCase());
   }
   function iniciar(nome){
-    nome=String(nome||'').replace(/[:;.]+$/,'').trim();
+    nome=String(nome||'').replace(/[:;.]+$/,'').replace(/\s+/g,' ').trim();
+    if(tituloProibido(nome) || /\d/.test(nome) || nome.length<3 || nome.length>90) return false;
     var chave=conhecidas.find(function(x){return normalizarCabecalhoEdital(x)===normalizarCabecalhoEdital(nome);});
     nome=chave||tituloCase(nome);
-    if(tituloProibido(nome)) { matAtual=null; assuntoAtual=null; return false; }
     matAtual=nome;
     if(!materias[matAtual]){materias[matAtual]=[];ordem.push(matAtual);grupos[matAtual]=grupoAtual;}
-    assuntoAtual=null;
+    assuntoAtual=null; aguardandoMateria=false; pulandoHabilidades=false;
     return true;
   }
-  function garantirAssuntoGenerico(){
-    if(!matAtual) return null;
-    if(!assuntoAtual){assuntoAtual={assunto:'Tópicos do edital',topicos:[]};materias[matAtual].push(assuntoAtual);}
-    return assuntoAtual;
-  }
   function adicionarTopicos(texto){
-    if(!matAtual) return;
-    var alvo=garantirAssuntoGenerico(); if(!alvo) return;
-    dividirTopicosEdital(texto).forEach(function(x){
-      if(!alvo.topicos.some(function(y){return normalizarCabecalhoEdital(y)===normalizarCabecalhoEdital(x);})) alvo.topicos.push(x);
+    if(!matAtual || pulandoHabilidades) return;
+    var tops=dividirTopicosEdital(texto).filter(function(x){return !/\bhabilidades?\b/i.test(x);});
+    if(!tops.length) return;
+    if(!assuntoAtual){
+      /* Lista direto sob a matéria: cada assunto nomeado é um tópico
+         dela (sem tópico genérico agrupando tudo). */
+      tops.forEach(function(x){
+        assuntoAtual={assunto:x,topicos:[x]}; materias[matAtual].push(assuntoAtual);
+      });
+      assuntoAtual=null;
+      return;
+    }
+    tops.forEach(function(x){
+      if(normalizarCabecalhoEdital(x)===normalizarCabecalhoEdital(assuntoAtual.assunto) && assuntoAtual.topicos.length) return;
+      if(!assuntoAtual.topicos.some(function(y){return normalizarCabecalhoEdital(y)===normalizarCabecalhoEdital(x);})) assuntoAtual.topicos.push(x);
     });
   }
   function novoAssunto(valor){
-    if(!matAtual) return;
-    var limpo=limparTopicoEdital(String(valor||'').split(';')[0]);
-    if(!limpo){ adicionarTopicos(valor); return; }
-    assuntoAtual={assunto:limpo,topicos:[]};
+    if(!matAtual || pulandoHabilidades) return;
+    var partes=dividirTopicosEdital(valor);
+    if(!partes.length) return;
+    assuntoAtual={assunto:partes[0],topicos:[]};
     materias[matAtual].push(assuntoAtual);
-    var resto=String(valor||'').split(';').slice(1).join(';');
-    if(resto.trim()) adicionarTopicos(resto);
+    if(partes.length>1) adicionarTopicos(partes.slice(1).join('; '));
   }
-  function conhecidaInline(line){
+  /* Disciplina conhecida só é matéria em posição de título: linha
+     inteira, caixa alta, seguida de ":" ou dos tópicos. Item numerado
+     dentro da matéria ("1 Seguridade social. 1.1...") é tópico. */
+  function conhecidaTitulo(line, numerada){
     var normal=normalizarCabecalhoEdital(line);
-    return conhecidas.find(function(x){
-      var xn=normalizarCabecalhoEdital(x);
-      return normal===xn || normal.indexOf(xn+' ')===0;
-    });
+    for(var i=0;i<conhecidas.length;i++){
+      var x=conhecidas[i], xn=normalizarCabecalhoEdital(x);
+      if(normal!==xn && normal.indexOf(xn+' ')!==0) continue;
+      var restoOrig=line.slice(x.length).trim();
+      var restoNorm=normal.slice(xn.length).trim();
+      if(!restoOrig) return {nome:x,resto:''};
+      if(/^[:–—-]/.test(restoOrig)) return {nome:x,resto:restoOrig.replace(/^[:–—-]\s*/,'')};
+      if(numerada) return null; /* "2 Legislação Previdenciária. 2.1..." = tópico */
+      if(/^\d/.test(restoOrig) || /^;/.test(restoOrig)) return {nome:x,resto:restoOrig};
+      if(line===line.toLocaleUpperCase('pt-BR')) return {nome:x,resto:restoOrig};
+      if(restoNorm && restoNorm.split(' ').length<=3 && aguardandoMateria) return {nome:x,resto:restoOrig};
+      return null;
+    }
+    return null;
+  }
+  function ehCaixaAlta(s){
+    return s.length>=3 && s.length<100 && s===s.toLocaleUpperCase('pt-BR')
+      && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(s) && !/[.!?;]$/.test(s) && !/\d/.test(s);
   }
   function ehCabecalho(line){
     var normal=normalizarCabecalhoEdital(line);
     if(/conhecimentos (basicos|especificos|gerais)/.test(normal) && line.length<200) return true;
-    if(conhecidaInline(line)) return true;
+    if(/^(importante|observacao|atencao)\b/.test(normal)) return true;
+    if(ehHabilidades(line)) return true;
+    if(conhecidaTitulo(line,false)) return true;
     if(/^\d+(?:\.\d+){0,5}\s*[.)-]?\s+/.test(line)) return true;
-    if(line.length<100 && line===line.toLocaleUpperCase('pt-BR') && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(line) && !/[.!?;]$/.test(line)) return true;
-    var doisPontos=line.match(/^([^:;]{3,60}):\s+(.+)$/);
-    if(doisPontos && doisPontos[1].trim().split(/\s+/).length<=7 && !tituloProibido(doisPontos[1])) return true;
+    if(ehCaixaAlta(line)) return true;
     return false;
   }
   /* Junta linhas quebradas pelo PDF: continuação de parágrafo/lista */
-  var brutas=String(txt||'').split(/\r?\n/).map(function(x){return x.replace(/[•●▪◦·]/g,' ').replace(/^\s*[-–—*]+\s*/,'').replace(/\s+/g,' ').trim();}).filter(function(x){return x.length>=3 && !/^\d{1,4}$/.test(x);});
+  var brutas=String(txt||'').split(/\r?\n/).map(function(x){
+    return x.replace(/[•●▪◦·]/g,' ').replace(/^\s*#{1,6}\s*/,'').replace(/^\s*[-–—*]+\s+/,'').replace(/\s+/g,' ').trim();
+  }).filter(function(x){return x.length>=3 && !/^\d{1,4}$/.test(x);});
   var linhas=[];
   brutas.forEach(function(line){
     var ant=linhas[linhas.length-1];
@@ -2676,63 +2762,73 @@ function parseEdital(txt){
     if(continua) linhas[linhas.length-1]=ant.replace(/-$/,'')+' '+line;
     else linhas.push(line);
   });
-  linhas.forEach(function(line,idx){
+  linhas.forEach(function(line){
     var normal=normalizarCabecalhoEdital(line);
     if(/^(importante|observacao|atencao)\b/.test(normal)) return;
     if(/https?:|www\./.test(line)) return;
+    /* Habilidades não têm nada a ver: fora, até a próxima matéria/grupo. */
+    if(ehHabilidades(line)){ pulandoHabilidades=true; assuntoAtual=null; return; }
     var cabGrupo=normal.match(/conhecimentos (basicos|gerais|especificos)/);
-    if(cabGrupo && line.length<220 && !conhecidaInline(line)){
+    if(cabGrupo && line.length<220 && !conhecidaTitulo(line,false)){
       grupoAtual=(cabGrupo[1]==='especificos'?'Conhecimentos Específicos':'Conhecimentos Básicos');
       var nivel=(normal.match(/nivel (fundamental|medio|superior)/)||[])[1];
       if(nivel) grupoAtual+=' — Nível '+nivel.charAt(0).toUpperCase()+nivel.slice(1);
-      matAtual=null; assuntoAtual=null;
+      matAtual=null; assuntoAtual=null; aguardandoMateria=true; pulandoHabilidades=false;
       return;
     }
-    if(/objetos de avaliacao|habilidades e conhecimentos/.test(normal) && line.length<200) return;
-    if(/^cargo( [0-9]+)?( |$)/.test(normal) && line.length<200) return;
-    if(tituloProibido(line) && line.length<160 && !conhecidaInline(line)) { if(/^(das|dos|disposicoes|cronograma)/.test(normal.replace(/^\d+( \d+)* /,''))){matAtual=null;assuntoAtual=null;} return; }
+    if(/objetos de avaliacao/.test(normal) && line.length<200) return;
+    if(/^cargo( [0-9]+)?( |$)/.test(normal) && line.length<200){ aguardandoMateria=true; return; }
+    if(tituloProibido(line) && line.length<160 && !conhecidaTitulo(line,false)){
+      if(/^(das|dos|disposicoes|cronograma)/.test(normal.replace(/^\d+( \d+)* /,''))){matAtual=null;assuntoAtual=null;}
+      return;
+    }
     var numerada=line.match(/^(\d+(?:\.\d+){0,5})\s*[.)-]?\s+(.+)$/);
     if(numerada){
       var profundidade=numerada[1].split('.').length;
       var resto=numerada[2].trim();
-      var conhecida=conhecidaInline(resto);
-      var caixaAlta=resto.length<100&&resto===resto.toLocaleUpperCase('pt-BR')&&/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(resto)&&!/[.!?;]$/.test(resto);
-      if(conhecida||(profundidade===1&&caixaAlta&&!tituloProibido(resto))){
-        if(iniciar(conhecida||resto)){
-          var sobra=conhecida?resto.slice(conhecida.length).replace(/^\s*[:–—-]\s*/,'').trim():'';
-          if(sobra) adicionarTopicos(sobra);
-        }
+      /* Matéria numerada só com sinal forte de título: caixa alta ou
+         disciplina conhecida seguida de ":". Senão é tópico/subtópico. */
+      var conhecida=conhecidaTitulo(resto,true);
+      if((conhecida && /^[:–—-]/.test(resto.slice(conhecida.nome.length).trim()))
+         || (profundidade===1 && ehCaixaAlta(resto) && !tituloProibido(resto))){
+        if(iniciar(conhecida?conhecida.nome:resto) && conhecida && conhecida.resto) adicionarTopicos(conhecida.resto);
         return;
       }
-      if(!matAtual) return;
-      if(profundidade===1){
-        var prox=linhas[idx+1]||'';
-        var proxNum=prox.match(/^(\d+(?:\.\d+){0,5})\s*[.)-]?\s+/);
-        if(proxNum && proxNum[1].split('.').length>1) novoAssunto(resto);
-        else adicionarTopicos(resto);
-      } else adicionarTopicos(resto);
+      if(pulandoHabilidades || !matAtual) return;
+      if(profundidade===1) novoAssunto(resto);
+      else adicionarTopicos(resto);
       return;
     }
-    var inline=conhecidaInline(line);
+    var inline=conhecidaTitulo(line,false);
     if(inline){
-      if(iniciar(inline)){
-        var restoInline=line.slice(inline.length).replace(/^\s*[:–—-]\s*/,'').trim();
-        if(restoInline) adicionarTopicos(restoInline);
-      }
+      if(iniciar(inline.nome) && inline.resto) adicionarTopicos(inline.resto);
       return;
     }
     var comDoisPontos=line.match(/^([^:;]{3,60}):\s+(.+)$/);
-    if(comDoisPontos && comDoisPontos[1].trim().split(/\s+/).length<=7 && !tituloProibido(comDoisPontos[1])){
-      if(iniciar(comDoisPontos[1])) adicionarTopicos(comDoisPontos[2]);
+    if(comDoisPontos && comDoisPontos[1].trim().split(/\s+/).length<=7
+       && !tituloProibido(comDoisPontos[1]) && !/\d/.test(comDoisPontos[1]) && !/\./.test(comDoisPontos[1])){
+      /* "Segurado facultativo: conceito..." dentro da matéria é tópico,
+         não matéria. Título com ":" só vira matéria desconhecida logo
+         após grupo/cargo ou antes de qualquer matéria. */
+      if(!matAtual || aguardandoMateria){
+        if(iniciar(comDoisPontos[1])) adicionarTopicos(comDoisPontos[2]);
+      } else if(!pulandoHabilidades){
+        novoAssunto(comDoisPontos[1]);
+        adicionarTopicos(comDoisPontos[2]);
+      }
       return;
     }
-    var cabecalho=line.length<100&&line===line.toLocaleUpperCase('pt-BR')&&/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(line)&&!/[.!?;]$/.test(line);
-    if(cabecalho){ iniciar(line); return; }
+    if(ehCaixaAlta(line) && line.split(/\s+/).length<=9 && !tituloProibido(line)){
+      iniciar(line); return;
+    }
+    if(pulandoHabilidades) return;
     adicionarTopicos(line);
   });
-  /* Remove matéria sem nenhum tópico nomeado e assuntos vazios */
+  /* Assunto sem subtópico: ele mesmo é o assunto estudável (sem
+     duplicar na tela/serialização). Matéria sem assunto nomeado sai. */
   ordem=ordem.filter(function(nome){
-    materias[nome]=(materias[nome]||[]).filter(function(a){return (a.topicos||[]).length;});
+    materias[nome]=(materias[nome]||[]).filter(function(a){return a.assunto && !tituloProibido(a.assunto);});
+    materias[nome].forEach(function(a){ if(!a.topicos.length) a.topicos=[a.assunto]; });
     if(!materias[nome].length){ delete materias[nome]; return false; }
     return true;
   });
@@ -2764,15 +2860,26 @@ function agruparSubtopicos(lista,maxPorTarefa){
 }
 
 function flattenUnidades(assuntosArr,maxPorTarefa){
-  var out=[];
+  var out=[], soltos=[];
+  function fecharSoltos(){
+    if(!soltos.length) return;
+    agruparSubtopicos(soltos,maxPorTarefa).forEach(function(grupo){
+      out.push({assunto:grupo[0], topico:grupo.join(' • '), subtopicos:grupo.slice()});
+    });
+    soltos=[];
+  }
   (assuntosArr||[]).forEach(function(a){
     var tops=(a.topicos||[]).map(limparTopicoEdital).filter(Boolean);
-    if(tops.length){
-      agruparSubtopicos(tops,maxPorTarefa).forEach(function(grupo){
-        out.push({assunto:a.assunto, topico:grupo.join(' • '), subtopicos:grupo.slice()});
-      });
+    if(!tops.length) return;
+    if(tops.length===1 && normalizarCabecalhoEdital(tops[0])===normalizarCabecalhoEdital(a.assunto)){
+      soltos.push(tops[0]); return;
     }
+    fecharSoltos();
+    agruparSubtopicos(tops,maxPorTarefa).forEach(function(grupo){
+      out.push({assunto:a.assunto, topico:grupo.join(' • '), subtopicos:grupo.slice()});
+    });
   });
+  fecharSoltos();
   return out;
 }
 
@@ -2835,6 +2942,7 @@ function renderEstruturaEdital(){
       totalTop++;
       html+='<div style="margin:6px 0 2px 10px"><b>'+(ai+1)+'. '+escapeHtml(a.assunto)+'</b> <span class="mini" onclick="removerItemEstrutura('+mi+','+ai+',-1)">✕</span></div>';
       (a.topicos||[]).forEach(function(t,ti){
+        if(a.topicos.length===1 && normalizarCabecalhoEdital(t)===normalizarCabecalhoEdital(a.assunto)) return;
         html+='<div class="muted" style="margin:2px 0 2px 28px">'+(ai+1)+'.'+(ti+1)+' '+escapeHtml(t)+' <span class="mini" onclick="removerItemEstrutura('+mi+','+ai+','+ti+')">✕</span></div>';
       });
     });
@@ -2894,7 +3002,10 @@ function serializarEstruturaEdital(parsed){
     out.push(nome.toUpperCase());
     (parsed.materias[nome]||[]).forEach(function(a,ai){
       out.push((ai+1)+'. '+a.assunto);
-      (a.topicos||[]).forEach(function(t,ti){ out.push((ai+1)+'.'+(ti+1)+' '+t); });
+      (a.topicos||[]).forEach(function(t,ti){
+        if(a.topicos.length===1 && normalizarCabecalhoEdital(t)===normalizarCabecalhoEdital(a.assunto)) return;
+        out.push((ai+1)+'.'+(ti+1)+' '+t);
+      });
     });
   });
   return out.join('\n');
@@ -3159,7 +3270,7 @@ function montarDiasCronograma(nomes, parsedEdital, op){
     var revisao=cursor[nome]>=lista.length;
     cursor[nome]++;
     var u=lista[idx];
-    var assunto=u.assunto||'Tópicos do edital';
+    var assunto=u.assunto||u.topico||'';
     if(revisao) assunto=/topicos do edital|conteudo programatico/i.test(normalizarCabecalhoEdital(assunto))?'🔁 Revisão do conteúdo':'🔁 Revisão — '+assunto;
     return {
       materia:nome, assunto:assunto, topico:u.topico,
