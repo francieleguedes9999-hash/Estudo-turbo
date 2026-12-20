@@ -700,13 +700,6 @@ Informática</textarea>
           <select class="field" id="qbQtd"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="20">20 questões</option></select>
         </div>
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
-        <div class="row">
-          <div><div class="field-label">Banca</div><select class="field" id="qbBanca"><option value="">Todas</option></select></div>
-          <div><div class="field-label">Concurso / órgão</div><select class="field" id="qbConcurso"><option value="">Todos</option></select></div>
-        </div>
-        <div class="field-label">Nível (estimado pelo cargo)</div>
-        <select class="field" id="qbNivel"><option value="">Todos os níveis</option><option value="superior">Superior</option><option value="medio">Médio</option><option value="fundamental">Fundamental</option></select>
-        <div class="muted" style="margin-top:6px">O banco não guarda nível nem nome do concurso: concurso aqui é o órgão da prova e o nível é estimado pelo nome do cargo (ex.: Analista = superior, Técnico = médio).</div>
         <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar pacote offline</button>
@@ -6621,6 +6614,7 @@ function baixarMapaPNG(id){
   var W=1200, linhaH=150, H=Math.max(520, 220+ramos.length*linhaH);
   var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   var ctx=cv.getContext('2d');
+  if(!ctx){ toast('Não consegui gerar a imagem do mapa neste aparelho'); return; }
   ctx.fillStyle='#0E0F13'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';
   /* tema central */
@@ -8979,7 +8973,7 @@ function l3NivelCargo(cargo){
 }
 function l3QbFiltros(){
   function v(id){ var e=document.getElementById(id); return e?e.value:''; }
-  return {cargo:v('qbCargo'),materia:v('qbMateria'),assunto:v('qbAssunto'),banca:v('qbBanca'),concurso:v('qbConcurso'),nivel:v('qbNivel')};
+  return {cargo:v('qbCargo'),materia:v('qbMateria'),assunto:v('qbAssunto'),banca:v('qbBanca'),concurso:v('qbOrgao'),nivel:v('qbNivel'),ano:v('qbAno'),tipo:v('qbTipo')};
 }
 function l3QbMapear(rows,qtd){
   return rows.slice(0,qtd).map(function(q,i){
@@ -8999,6 +8993,8 @@ function l3QbFiltrarLocal(rows,f){
     if(f.banca&&q.banca!==f.banca) return false;
     if(f.concurso&&q.orgao!==f.concurso) return false;
     if(f.nivel&&l3NivelCargo(q.cargo)!==f.nivel) return false;
+    if(f.ano&&String(q.ano||'')!==String(f.ano)) return false;
+    if(f.tipo&&String(q.tipo||'multipla')!==f.tipo) return false;
     return true;
   });
 }
@@ -9033,7 +9029,7 @@ async function l3BaixarPacoteOffline(){
   }
 }
 async function l3UsarPacoteOffline(){
-  var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qgQtd')||{}).value,10)||10;
+  var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qbQtd')||{}).value,10)||10;
   var st=document.getElementById('qbStatus');
   try{
     var pac=await l3IdbGet('questoesOffline','pacote');
@@ -9047,59 +9043,27 @@ async function l3UsarPacoteOffline(){
   }catch(e){ if(st) st.textContent='⚠️ Não consegui abrir o pacote offline neste aparelho.'; }
 }
 var _qbCarregarOpcoesOriginal=qbCarregarOpcoes;
-qbCarregarOpcoes=async function(){
-  if(window._l3QbOpcoes) { l3QbOfflineInfo(); return; }
-  window._l3QbOpcoes=true;
-  try{
-    var rows=await qbFetch('select=cargo,materia,assunto,banca,orgao,ano&limit=2000');
-    [['qbCargo','cargo'],['qbMateria','materia'],['qbAssunto','assunto'],['qbBanca','banca'],['qbConcurso','orgao']].forEach(function(par){
-      var sel=document.getElementById(par[0]); if(!sel) return;
-      var atual=sel.value;
-      while(sel.options.length>1) sel.remove(1);
-      [...new Set(rows.map(function(x){return x[par[1]];}).filter(Boolean))].sort().forEach(function(v){
-        var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o);
-      });
-      if(atual) sel.value=atual;
-    });
-    var st=document.getElementById('qbStatus');
-    if(st&&rows.length) st.textContent=rows.length+' questões reais no banco online. Filtre por banca, concurso/órgão, cargo, matéria, assunto e nível.';
-  }catch(e){ /* offline: pacote local continua valendo */ }
+qbCarregarOpcoes=async function(forcar){
+  await _qbCarregarOpcoesOriginal(forcar);
   l3QbOfflineInfo();
 };
 var _qbBuscarOriginal=qbBuscar;
 qbBuscar=async function(){
-  var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qgQtd')||{}).value,10)||10;
-  var st=document.getElementById('qbStatus'); if(st) st.textContent='Buscando no banco online…';
-  try{
-    var params='select=*&limit=500';
-    if(f.cargo) params+='&cargo=eq.'+encodeURIComponent(f.cargo);
-    if(f.materia) params+='&materia=eq.'+encodeURIComponent(f.materia);
-    if(f.assunto) params+='&assunto=eq.'+encodeURIComponent(f.assunto);
-    if(f.banca) params+='&banca=eq.'+encodeURIComponent(f.banca);
-    if(f.concurso) params+='&orgao=eq.'+encodeURIComponent(f.concurso);
-    var rows=l3QbFiltrarLocal(await qbFetch(params),f);
-    if(!rows.length) throw new Error('vazio');
-    rows.sort(function(){return Math.random()-0.5;});
-    qgBanco=l3QbMapear(rows,qtd);
-    if(st) st.textContent=qgBanco.length+' questões reais encontradas ✅'+(f.nivel?' (nível '+f.nivel+' estimado pelo cargo)':'');
-  }catch(e){
-    var pac=null; try{ pac=await l3IdbGet('questoesOffline','pacote'); }catch(e2){}
+  await _qbBuscarOriginal();
+  /* Reserva: se nao achou nada online nem no app, tenta o pacote offline baixado. */
+  var st=document.getElementById('qbStatus');
+  if(st&&/Não consegui buscar agora/.test(st.textContent||'')){
+    var pac=null; try{ pac=await l3IdbGet('questoesOffline','pacote'); }catch(e){}
+    var f=l3QbFiltros();
     var locais=pac&&pac.rows?l3QbFiltrarLocal(pac.rows,f):[];
     if(locais.length){
-      locais.sort(function(){return Math.random()-0.5;});
-      qgBanco=l3QbMapear(locais,qtd);
-      if(st) st.textContent='📦 Sem resultado online agora — usando '+qgBanco.length+' questão(ões) do pacote offline deste aparelho.';
-    }else{
-      var base=(typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]).filter(function(q){
-        return q.fonte&&(!f.materia||l3NormTxt(q.materia)===l3NormTxt(f.materia))&&(!f.banca||String(q.fonte).indexOf(f.banca)>=0);
-      });
-      if(!base.length) base=(typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]);
-      base=base.slice().sort(function(){return Math.random()-0.5;});
-      qgBanco=l3QbMapear(base,qtd);
-      if(st) st.textContent='Banco online indisponível/sem resultado com esses filtros — usando questões reais salvas no app. Baixe o pacote offline para ter mais sem internet.';
+      var qtd=parseInt((document.getElementById('qbQtd')||{}).value,10)||10;
+      locais=locais.slice().sort(function(){return Math.random()-0.5;});
+      qgBanco=l3QbMapear(locais,qtd); qgRespostas={}; qgTempos={}; qgIdx=0;
+      st.textContent='📦 Sem resultado online agora — usando '+qgBanco.length+' questão(ões) do pacote offline deste aparelho.';
+      qgIniciarProva('questoes-reais');
     }
   }
-  qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva('questoes-reais');
 };
 
 /* ---------- 5) Biblioteca de PDFs no aparelho + exportar marcações ---------- */
