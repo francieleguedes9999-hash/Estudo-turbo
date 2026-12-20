@@ -302,6 +302,83 @@ html.modo-claro .day-badge{background:#EFEBE2;color:#5C594F}
 html.modo-claro .day-badge.done{background:#1FA98F;color:#052A26}
 html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 
+
+/* ===== Cronograma: tela limpa (missão do dia) ===== */
+#screen-crono{padding-bottom:8px}
+.cr-hero{margin:12px 16px 0;padding:18px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(145deg,var(--coral-dim),var(--surface) 58%,var(--teal-dim));box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.cr-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cr-hero h3{font-size:19px;letter-spacing:-.3px;line-height:1.25;min-width:0}
+.cr-hero-meta{color:var(--ink-dim);font-size:12.5px;line-height:1.5;margin-top:4px}
+.cr-prova{flex:0 0 auto;text-align:center;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:9px 12px;min-width:78px}
+.cr-prova b{display:block;font-family:'Sora',sans-serif;font-size:20px;line-height:1;color:var(--coral)}
+.cr-prova span{display:block;font-size:10px;font-weight:800;color:var(--ink-dim);margin-top:4px;line-height:1.25}
+.cr-geral{margin-top:14px}
+.cr-geral-linha{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:800;color:var(--ink-dim)}
+.cr-barra{height:10px;border-radius:99px;background:var(--surface3);overflow:hidden;margin-top:7px}
+.cr-barra>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--gold),var(--coral));transition:width .3s}
+.cr-card{margin:14px 16px 0;padding:18px;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.cr-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.cr-card-head h4{font-size:17px;letter-spacing:-.2px}
+.cr-card-head p{color:var(--ink-dim);font-size:12.5px;line-height:1.5;margin:3px 0 0}
+.cr-selo{flex:0 0 auto;background:var(--surface2);border:1px solid var(--line);color:var(--ink-dim);font-size:11px;font-weight:800;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.cr-selo.ok{background:var(--teal-dim);border-color:var(--teal);color:var(--teal)}
+.cr-revisao{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--teal-dim);border:1px solid var(--teal);border-radius:16px;padding:12px 14px;margin-top:12px;color:var(--ink);cursor:pointer;font:inherit}
+.cr-revisao b{font-size:13.5px}.cr-revisao span{display:block;color:var(--ink-dim);font-size:12px;margin-top:2px;line-height:1.4}
+.cr-tarefa{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
+.cr-check{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:transparent;font-size:17px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cr-tarefa.feita{border-color:var(--teal);background:var(--teal-dim)}
+.cr-tarefa.feita .cr-check{background:var(--teal);border-color:var(--teal);color:#052A26}
+.cr-tarefa.feita .cr-mat{text-decoration:line-through;opacity:.75}
+.cr-tarefa-corpo{flex:1;min-width:0}
+.cr-mat{font-size:15px;font-weight:800;line-height:1.3}
+.cr-topico{color:var(--ink-dim);font-size:13px;line-height:1.5;margin-top:3px;overflow-wrap:break-word}
+.cr-subs{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px}
+.cr-sub{background:var(--surface3);border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;color:var(--ink-dim);max-width:100%;overflow-wrap:break-word}
+.cr-tempo{flex:0 0 auto;background:var(--surface3);border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;color:var(--ink-dim);white-space:nowrap}
+.cr-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cr-acoes button{background:transparent;border:0;color:var(--ink-faint);font-size:11.5px;font-weight:800;padding:4px 2px;cursor:pointer;font-family:inherit}
+.cr-estudar{margin-top:14px}
+.cr-vazio{text-align:center;padding:18px 8px 8px;color:var(--ink-dim);font-size:13.5px;line-height:1.55}
+.cr-vazio .ic{font-size:34px;display:block;margin-bottom:8px}
+.cr-semana{display:flex;flex-direction:column}
+.cr-dia{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid var(--line)}
+.cr-dia:last-child{border-bottom:0;padding-bottom:2px}
+.cr-dia-data{flex:0 0 52px;text-align:center;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:8px 2px}
+.cr-dia-data b{display:block;font-family:'Sora',sans-serif;font-size:16px;line-height:1}
+.cr-dia-data span{display:block;font-size:10px;font-weight:800;color:var(--ink-dim);margin-top:4px;text-transform:uppercase}
+.cr-dia.hoje .cr-dia-data{background:linear-gradient(135deg,var(--coral),#FF9257);border-color:transparent;color:#1A0E07}
+.cr-dia.hoje .cr-dia-data span{color:#1A0E07}
+.cr-dia-corpo{flex:1;min-width:0}
+.cr-dia-corpo b{font-size:13.5px;line-height:1.35}
+.cr-dia-mats{color:var(--ink-dim);font-size:12.5px;line-height:1.5;margin-top:2px;overflow-wrap:break-word}
+.cr-dia-meta{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink-faint);white-space:nowrap;padding-top:4px}
+.cr-prog-linha{margin-top:13px}
+.cr-prog-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cr-prog-top b{font-size:13.5px;min-width:0;overflow-wrap:break-word}
+.cr-prog-top span{font-size:11.5px;font-weight:800;color:var(--ink-dim);white-space:nowrap}
+.cr-fechado{margin:14px 16px 0;border-radius:24px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.cr-fechado>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;align-items:center;gap:12px;font-family:'Sora',sans-serif;font-weight:800;font-size:15px}
+.cr-fechado>summary::-webkit-details-marker{display:none}
+.cr-fechado>summary small{display:block;font-family:'Inter',sans-serif;font-weight:600;color:var(--ink-dim);font-size:12px;margin-top:2px}
+.cr-fechado>summary .seta{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;transition:transform .2s;flex:0 0 auto}
+.cr-fechado[open]>summary .seta{transform:rotate(180deg)}
+.cr-fechado-corpo{border-top:1px solid var(--line);padding:6px 18px 18px}
+.cr-planos{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cr-plano{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:13px 14px;color:var(--ink);cursor:pointer;font:inherit}
+.cr-plano.on{border-color:var(--coral);background:var(--coral-dim)}
+.cr-plano b{font-size:13.5px;line-height:1.3}.cr-plano span{display:block;color:var(--ink-dim);font-size:11.5px;margin-top:2px}
+.cr-plano .marca{margin-left:auto;font-size:16px;flex:0 0 auto}
+.cr-mini-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cr-mini-acoes button{flex:1;min-width:96px}
+.cr-reorg{margin:12px 16px 0;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px dashed var(--gold);border-radius:18px;padding:12px 14px}
+.cr-reorg p{flex:1;min-width:0;margin:0;color:var(--ink-dim);font-size:12.5px;line-height:1.5}
+.cr-reorg button{flex:0 0 auto;width:auto;height:40px;padding:0 14px;margin-top:0}
+.cr-todos-dia{padding:14px 0;border-bottom:1px solid var(--line)}
+.cr-todos-dia:last-child{border-bottom:0}
+.cr-todos-dia>h5{margin:0 0 4px;font-size:13.5px;font-family:'Sora',sans-serif}
+html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,html.modo-claro .cr-reorg{box-shadow:0 8px 24px rgba(60,50,20,.08)}
+@media(max-width:360px){.cr-hero,.cr-card,.cr-fechado,.cr-reorg{margin-left:12px;margin-right:12px}.cr-tarefa{padding:12px}.cr-tempo{display:none}}
+
 /* ===== Ranking: layout bonito (escopo só desta tela) ===== */
 #screen-ranking{padding-bottom:8px}
 #screen-ranking .card{border-radius:22px;padding:18px;margin:14px 16px;box-shadow:0 10px 28px rgba(0,0,0,.16)}
@@ -606,16 +683,21 @@ Informática</textarea>
   </div>
 
   <div class="screen" id="screen-crono">
-    <div class="topbar"><button type="button" class="iconbtn" title="Voltar" aria-label="Voltar" onclick="voltarCronograma(event)">←</button><div><h2 data-i18n="crono_titulo">Meu cronograma</h2><div class="sub" id="cronoSub">—</div></div></div>
-    <div class="card">
-      <div class="row" style="align-items:center">
-        <h4 style="flex:2" data-i18n="crono_planos_h">📚 Meus planos</h4>
-        <button class="btn sm ghost" style="flex:1" onclick="navigate('screen-gerar')" data-i18n="btn_novo">➕ Novo</button>
-      </div>
-      <div class="chiprow" id="listaCronogramas" style="padding:8px 0 0;margin:0 -4px"></div>
-    </div>
-    <div id="l3CronoReorganizar"></div>
+    <div class="topbar"><button type="button" class="iconbtn" title="Voltar" aria-label="Voltar" onclick="voltarCronograma(event)">←</button><div><h2 data-i18n="crono_titulo">Meu cronograma</h2><div class="sub" id="cronoSub">Sua missão de estudo, um dia de cada vez</div></div></div>
     <div id="cronoDias"></div>
+    <div id="l3CronoReorganizar"></div>
+    <details class="cr-fechado" id="cronoPlanosBox">
+      <summary><span>📚</span><span>Meus planos<small>Trocar, criar ou cuidar do plano atual</small></span><span class="seta">⌄</span></summary>
+      <div class="cr-fechado-corpo">
+        <div id="listaCronogramas"></div>
+        <button type="button" class="btn" onclick="navigate('screen-gerar')">➕ Criar novo cronograma</button>
+        <div class="cr-mini-acoes">
+          <button type="button" class="btn sm ghost" onclick="renomearCrono()">✏️ Renomear</button>
+          <button type="button" class="btn sm ghost" onclick="duplicarCrono()">📋 Duplicar</button>
+          <button type="button" class="btn sm danger" onclick="excluirCrono()">🗑️ Excluir</button>
+        </div>
+      </div>
+    </details>
   </div>
 
   <div class="screen" id="screen-quest">
@@ -2846,72 +2928,150 @@ function gerarCronograma(){
 /* =================== MEU CRONOGRAMA =================== */
 function renderListaCronogramas(){
   var el=document.getElementById('listaCronogramas'); if(!el) return;
-  if(!DB.cronogramas.length){ el.innerHTML='<span class="muted" style="padding:0 16px">Nenhum cronograma ainda</span>'; return; }
-  el.innerHTML=DB.cronogramas.map(function(c){
-    return '<span class="pill'+(c.id===DB.cronogramaAtivo?' on':'')+'" onclick="ativarCrono('+c.id+')">📅 '+c.nome+'</span>';
-  }).join('');
+  if(!DB.cronogramas.length){ el.innerHTML='<div class="muted" style="margin-top:10px">Nenhum cronograma ainda</div>'; return; }
+  el.innerHTML='<div class="cr-planos">'+DB.cronogramas.map(function(c){
+    var total=0,feitas=0; (c.dias||[]).forEach(function(d){ (d.tarefas||[]).forEach(function(t){ total++; if(t.estudada) feitas++; }); });
+    var pc=total?Math.round(feitas/total*100):0;
+    return '<button type="button" class="cr-plano'+(c.id===DB.cronogramaAtivo?' on':'')+'" onclick="ativarCrono('+c.id+')"><span style="flex:1;min-width:0"><b>📅 '+escapeHtml(c.nome)+'</b><span>'+(c.dias||[]).length+' dias • '+pc+'% concluído</span></span><span class="marca">'+(c.id===DB.cronogramaAtivo?'✅':'›')+'</span></button>';
+  }).join('')+'</div>';
 }
 function ativarCrono(id){ DB.cronogramaAtivo=id; salvar(); renderCrono(); }
+function crNomeEstilo(e){ return e==='ciclo'?'🔄 Ciclo de estudos':(e==='peso'?'⚖️ Por peso da matéria':'📚 3 matérias por dia'); }
+function crDataCurta(iso){
+  var d=new Date(String(iso||'')+'T00:00:00'); if(isNaN(d.getTime())) return {dia:'—',mes:'',semana:''};
+  return {dia:String(d.getDate()),mes:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),
+    semana:d.toLocaleDateString('pt-BR',{weekday:'long'})};
+}
+function crTarefaHTML(t,di,ti){
+  var subs=(t.subtopicos&&t.subtopicos.length)?t.subtopicos:[t.topico].filter(Boolean);
+  return '<div class="cr-tarefa'+(t.estudada?' feita':'')+'">'
+    +'<button type="button" class="cr-check" aria-label="'+(t.estudada?'Desmarcar tarefa':'Marcar tarefa como feita')+'" onclick="toggleTarefa('+di+','+ti+')">'+(t.estudada?'✓':'')+'</button>'
+    +'<div class="cr-tarefa-corpo"><div class="cr-mat">'+escapeHtml(t.materia||'Matéria')+'</div>'
+    +(t.assunto?'<div class="cr-topico">'+escapeHtml(t.assunto)+'</div>':'')
+    +(subs.length?'<div class="cr-subs">'+subs.slice(0,4).map(function(x){return '<span class="cr-sub">'+escapeHtml(x)+'</span>';}).join('')+'</div>':'')
+    +'<div class="cr-acoes"><button type="button" onclick="corrigirTopico('+di+','+ti+')">🔧 Corrigir tópico</button>'
+    +'<button type="button" onclick="trocarTopico('+di+','+ti+')">🔄 Trocar matéria</button></div></div>'
+    +(t.tempoMinutos?'<span class="cr-tempo">⏱️ '+formatarTempo(t.tempoMinutos)+'</span>':'')
+    +'</div>';
+}
 function renderCrono(){
   renderListaCronogramas();
   var ativo=getCronogramaAtivo();
   var sub=document.getElementById('cronoSub');
   var el=document.getElementById('cronoDias');
+  var planosBox=document.getElementById('cronoPlanosBox');
   if(!ativo){
-    sub.textContent='Nenhum plano ativo';
-    el.innerHTML='<div class="empty"><span class="ic">📅</span>'+T('vazio_crono')+'<br><br><button class="btn" style="width:auto;padding:0 24px" onclick="navigate(\'screen-gerar\')">'+T('btn_gerar_agora')+'</button></div>';
+    if(sub) sub.textContent='Nenhum plano ativo';
+    if(planosBox) planosBox.style.display='none';
+    el.innerHTML='<div class="cr-card"><div class="cr-vazio"><span class="ic">📅</span>'+T('vazio_crono')
+      +'<button class="btn" style="margin-top:16px" onclick="navigate(\'screen-gerar\')">'+T('btn_gerar_agora')+'</button></div></div>';
     return;
   }
-  sub.textContent=ativo.dias.length+' dias • estilo '+ativo.estilo;
-  var diaHoje=ativo.dias.find(function(d){return d.dataISO===todayISO();});
-  var banner='';
-  if(diaHoje && diaHoje.tarefas.length){
-    banner='<div class="card plano-hoje-card">'+
-      '<div class="muted" style="font-weight:700;color:var(--coral)">📖 PLANO DE HOJE</div>'+
-      diaHoje.tarefas.map(function(t){ return '<div style="margin-top:8px;font-size:14px">'+capitalizar(t.frase||t.full)+'</div>'; }).join('')+
-      '</div>';
-  }
-  var extra='';
-  if(ativo.dataProva){
-    var faltam=Math.ceil((new Date(ativo.dataProva+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000);
-    extra+='<div class="card" style="border-color:var(--gold);text-align:center"><b style="font-size:17px">🎯 '+(faltam>1?faltam+' dias para a prova':(faltam===1?'Amanhã é a prova!':(faltam===0?'Hoje é o dia da prova! Boa prova! 🍀':'Prova já passou')))+'</b><div class="muted">Data da prova: '+new Date(ativo.dataProva+'T00:00:00').toLocaleDateString('pt-BR')+'</div></div>';
-  }
-  var prog={};
-  ativo.dias.forEach(function(d){ (d.tarefas||[]).forEach(function(t){
+  if(planosBox) planosBox.style.display='';
+  var hoje=todayISO();
+  var dias=(ativo.dias||[]).slice();
+  var total=0,feitas=0,prog={};
+  dias.forEach(function(d){ (d.tarefas||[]).forEach(function(t){
+    total++; if(t.estudada) feitas++;
     if(!prog[t.materia]) prog[t.materia]={total:0,feitas:0};
     prog[t.materia].total++; if(t.estudada) prog[t.materia].feitas++;
   });});
-  var matsProg=Object.keys(prog);
-  if(matsProg.length){
-    extra+='<div class="card"><h4>📊 Progresso por matéria</h4>'+matsProg.map(function(m){
-      var pc=prog[m].total?Math.round(prog[m].feitas/prog[m].total*100):0;
-      var nv=(ativo.niveisMaterias||{})[m];
-      return '<div style="margin-top:10px"><div class="row" style="align-items:center"><span style="flex:1;font-size:13px"><b>'+escapeHtml(m)+'</b>'+(nv==='fraca'?' 🔴':(nv==='forte'?' 🟢':''))+'</span><span class="muted">'+prog[m].feitas+'/'+prog[m].total+' • '+pc+'%</span></div>'+
-      '<div style="height:9px;border-radius:99px;background:var(--surface3);margin-top:5px;overflow:hidden"><div style="height:100%;width:'+pc+'%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--gold))"></div></div></div>';
-    }).join('')+'</div>';
+  var pcGeral=total?Math.round(feitas/total*100):0;
+  if(sub) sub.textContent=pcGeral+'% do plano concluído';
+
+  var provaHTML='';
+  if(ativo.dataProva){
+    var faltam=Math.ceil((new Date(ativo.dataProva+'T00:00:00')-new Date(hoje+'T00:00:00'))/86400000);
+    provaHTML='<div class="cr-prova"><b>'+(faltam>0?faltam:(faltam===0?'🎉':'—'))+'</b><span>'
+      +(faltam>1?'dias para a prova':(faltam===1?'dia para a prova':(faltam===0?'hoje é a prova!':'prova já passou')))
+      +'</span></div>';
   }
-  el.innerHTML=banner+extra+'<div class="row" style="padding:0 20px;gap:10px">'+
-    '<button class="btn sm ghost" onclick="renomearCrono()">✏️ Renomear</button>'+
-    '<button class="btn sm ghost" onclick="duplicarCrono()">📋 Duplicar</button>'+
-    '<button class="btn sm danger" onclick="excluirCrono()">🗑️ Excluir</button></div>'+
-    ativo.dias.map(function(d,di){
-      var feitas=d.tarefas.filter(function(t){return t.estudada;}).length;
-      var completo=feitas===d.tarefas.length && d.tarefas.length>0;
-      return '<div class="dayblock'+(completo?' done':'')+'">'+
-        '<div class="dhead"><b>📅 Dia '+d.dia+' — '+d.diaSemana+' • '+d.dataBR+'</b>'+
-        '<span class="badge day-badge'+(completo?' done':'')+'">'+feitas+'/'+d.tarefas.length+'</span></div>'+
-        d.tarefas.map(function(t,ti){
-          return '<div class="taskcard'+(t.estudada?' done':'')+'">'+
-            '<div class="row" style="align-items:center"><div style="flex:3">'+
-            '<b style="font-size:13px">'+escapeHtml(t.materia)+'</b><br>'+
-            '<span class="muted">📂 '+escapeHtml(t.assunto||'')+(t.tempoMinutos?' • ⏱️ '+formatarTempo(t.tempoMinutos):'')+'</span>'+
-            ((t.subtopicos&&t.subtopicos.length)?'<div class="muted" style="margin-top:4px">'+t.subtopicos.slice(0,4).map(function(x){return '• '+escapeHtml(x);}).join('<br>')+'</div>':'<div class="muted" style="margin-top:4px">• '+escapeHtml(t.topico)+'</div>')+'</div>'+
-            '<button class="btn sm '+(t.estudada?'':'ghost')+'" style="flex:1" onclick="toggleTarefa('+di+','+ti+')">'+(t.estudada?'✅ Feita':'☐ Marcar')+'</button></div>'+
-            '<div class="actionrow"><span class="mini" onclick="corrigirTopico('+di+','+ti+')">🔧 Corrigir tópico</span>'+
-            '<span class="mini" onclick="trocarTopico('+di+','+ti+')">🔄 Trocar matéria</span></div></div>';
-        }).join('')+
-      '</div>';
-    }).join('');
+  var hero='<div class="cr-hero"><div class="cr-hero-top"><div style="flex:1;min-width:0">'
+    +'<h3>'+escapeHtml(ativo.nome)+'</h3>'
+    +'<div class="cr-hero-meta">'+dias.length+' dias de plano • '+crNomeEstilo(ativo.estilo)
+    +(ativo.dataProva?'<br>🎯 Prova em '+new Date(ativo.dataProva+'T00:00:00').toLocaleDateString('pt-BR'):'')+'</div></div>'
+    +provaHTML+'</div>'
+    +'<div class="cr-geral"><div class="cr-geral-linha"><span>Progresso geral</span><span>'+feitas+' de '+total+' tarefas • '+pcGeral+'%</span></div>'
+    +'<div class="cr-barra"><div style="width:'+pcGeral+'%"></div></div></div></div>';
+
+  /* Missão do dia: hoje; se não houver, o próximo dia com tarefas */
+  var idxHoje=dias.findIndex(function(d){return d.dataISO===hoje;});
+  var idxMissao=idxHoje;
+  if(idxMissao<0) idxMissao=dias.findIndex(function(d){return d.dataISO>hoje && (d.tarefas||[]).length;});
+  var missaoHTML='';
+  if(idxMissao>=0){
+    var dm=dias[idxMissao], tarefas=dm.tarefas||[];
+    var feitasDia=tarefas.filter(function(t){return t.estudada;}).length;
+    var tempoDia=tarefas.reduce(function(s,t){return s+(Number(t.tempoMinutos)||0);},0);
+    var ehHoje=dm.dataISO===hoje;
+    var dc=crDataCurta(dm.dataISO);
+    var revHTML='';
+    try{
+      var revs=(typeof revisoesPendentes==='function')?revisoesPendentes():[];
+      if(ehHoje && revs.length) revHTML='<button type="button" class="cr-revisao" onclick="navigate(\'screen-revisao\')"><span style="font-size:22px">🔁</span><span style="flex:1;min-width:0"><b>Comece revisando</b><span>'+revs.length+' revisão(ões) esperando por você</span></span><span>›</span></button>';
+    }catch(e){}
+    missaoHTML='<div class="cr-card"><div class="cr-card-head"><div>'
+      +'<h4>'+(ehHoje?'🎯 Missão de hoje':'🎯 Próxima missão')+'</h4>'
+      +'<p>'+(ehHoje?'Hoje':capitalizar(dc.semana))+' • '+(dm.dataBR||'')+(tempoDia?' • ⏱️ '+formatarTempo(tempoDia)+' de estudo':'')+'</p></div>'
+      +'<span class="cr-selo'+(tarefas.length&&feitasDia===tarefas.length?' ok':'')+'">'+feitasDia+'/'+tarefas.length+' feitas</span></div>'
+      +revHTML
+      +(tarefas.length?tarefas.map(function(t,ti){return crTarefaHTML(t,idxMissao,ti);}).join('')
+        :'<div class="cr-vazio"><span class="ic">🌤️</span>Nenhuma tarefa neste dia. Aproveite para revisar ou descansar.</div>')
+      +(tarefas.length&&feitasDia<tarefas.length?'<button type="button" class="btn cr-estudar" onclick="navigate(\'screen-pomo\')">▶️ Estudar agora com Pomodoro</button>':'')
+      +(tarefas.length&&feitasDia===tarefas.length?'<div class="cr-vazio"><span class="ic">🏆</span>Missão cumprida! Você fez tudo de hoje.</div>':'')
+      +'</div>';
+  }else{
+    missaoHTML='<div class="cr-card"><div class="cr-vazio"><span class="ic">🏁</span>Este plano já terminou. Crie um novo cronograma para continuar.</div></div>';
+  }
+
+  /* Semana: próximos 7 dias do plano a partir de hoje (ou do início) */
+  var inicioSemana=idxHoje>=0?idxHoje:Math.max(0,dias.findIndex(function(d){return d.dataISO>=hoje;}));
+  if(inicioSemana<0) inicioSemana=Math.max(0,dias.length-7);
+  var semana=dias.slice(inicioSemana,inicioSemana+7);
+  var semanaHTML='';
+  if(semana.length){
+    semanaHTML='<div class="cr-card"><div class="cr-card-head"><div><h4>🗓️ Sua semana</h4>'
+      +'<p>Um olhar rápido nos próximos dias, sem pressa.</p></div></div><div class="cr-semana">'
+      +semana.map(function(d){
+        var ts=d.tarefas||[], f=ts.filter(function(t){return t.estudada;}).length;
+        var mats=[]; ts.forEach(function(t){ if(mats.indexOf(t.materia)<0) mats.push(t.materia); });
+        var tempo=ts.reduce(function(s,t){return s+(Number(t.tempoMinutos)||0);},0);
+        var dd=crDataCurta(d.dataISO);
+        return '<div class="cr-dia'+(d.dataISO===hoje?' hoje':'')+'">'
+          +'<div class="cr-dia-data"><b>'+dd.dia+'</b><span>'+(d.dataISO===hoje?'hoje':dd.mes)+'</span></div>'
+          +'<div class="cr-dia-corpo"><b>'+capitalizar(dd.semana||d.diaSemana||'')+'</b>'
+          +'<div class="cr-dia-mats">'+(mats.length?escapeHtml(mats.join(' • ')):'Dia livre 🌤️')+'</div></div>'
+          +'<span class="cr-dia-meta">'+(ts.length?f+'/'+ts.length+(tempo?' • '+formatarTempo(tempo):''):'')+'</span></div>';
+      }).join('')+'</div></div>';
+  }
+
+  /* Progresso por matéria */
+  var matsProg=Object.keys(prog);
+  var progHTML='';
+  if(matsProg.length){
+    progHTML='<div class="cr-card"><div class="cr-card-head"><div><h4>📊 Progresso por matéria</h4>'
+      +'<p>🔴 fraca e 🟢 forte, do jeito que você marcou.</p></div></div>'
+      +matsProg.map(function(m){
+        var pc=prog[m].total?Math.round(prog[m].feitas/prog[m].total*100):0;
+        var nv=(ativo.niveisMaterias||{})[m];
+        return '<div class="cr-prog-linha"><div class="cr-prog-top"><b>'+escapeHtml(m)+(nv==='fraca'?' 🔴':(nv==='forte'?' 🟢':''))+'</b>'
+          +'<span>'+prog[m].feitas+'/'+prog[m].total+' • '+pc+'%</span></div>'
+          +'<div class="cr-barra"><div style="width:'+pc+'%"></div></div></div>';
+      }).join('')+'</div>';
+  }
+
+  /* Todos os dias, fechado, para quem quiser ver/marcar qualquer dia */
+  var todosHTML='<details class="cr-fechado"><summary><span>📆</span><span>Todos os dias do plano<small>'+dias.length+' dias • abra só quando quiser</small></span><span class="seta">⌄</span></summary>'
+    +'<div class="cr-fechado-corpo">'
+    +dias.map(function(d,di){
+      var ts=d.tarefas||[], f=ts.filter(function(t){return t.estudada;}).length;
+      return '<div class="cr-todos-dia"><h5>'+(d.dataISO===hoje?'🎯 Hoje — ':'')+capitalizar(d.diaSemana||'')+' • '+(d.dataBR||'')+' <span class="muted">('+f+'/'+ts.length+')</span></h5>'
+        +(ts.length?ts.map(function(t,ti){return crTarefaHTML(t,di,ti);}).join(''):'<div class="muted">Dia livre 🌤️</div>')
+        +'</div>';
+    }).join('')
+    +'</div></details>';
+
+  el.innerHTML=hero+missaoHTML+semanaHTML+progHTML+todosHTML;
 }
 function capitalizar(s){ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1); }
 function atualizarFrase(t){
@@ -8673,11 +8833,10 @@ function l3RenderCronoReorganizar(){
   var deHoje=pend.filter(function(p){return p.dia.dataISO===hoje;}).length;
   var atrasadas=pend.length-deHoje;
   if(!pend.length){ el.innerHTML=''; return; }
-  el.innerHTML='<div class="card" style="border-color:var(--gold)"><b>😮‍💨 Não conseguiu estudar?</b>'
-    +'<div class="muted" style="margin-top:5px">'+pend.length+' tarefa(s) pendente(s) até hoje'
+  el.innerHTML='<div class="cr-reorg"><p>😮‍💨 <b>Não conseguiu estudar?</b> '+pend.length+' tarefa(s) pendente(s)'
     +(atrasadas?' ('+atrasadas+' atrasada(s) + '+deHoje+' de hoje)':'')
-    +'. Toque para redistribuir nos próximos dias, sem apagar o histórico do que você já estudou.</div>'
-    +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3NaoEstudeiHoje()">📅 Não consegui estudar hoje — reorganizar</button></div>';
+    +'. Redistribua sem perder o histórico.</p>'
+    +'<button type="button" class="btn sm ghost" onclick="l3NaoEstudeiHoje()">Reorganizar</button></div>';
 }
 function l3NaoEstudeiHoje(){
   var ativo=getCronogramaAtivo(); if(!ativo){ toast('Nenhum cronograma ativo'); return; }
