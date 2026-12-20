@@ -552,6 +552,17 @@ Informática</textarea>
         <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
         <div class="muted" id="qbStatus" style="margin-top:8px"></div>
       </div>
+      <div class="card" id="pcCard">
+        <h4>📝 Fazer prova completa (simulado)</h4>
+        <div class="muted">Escolha uma prova real do banco e faça todas as questões dela, na ordem, com cronômetro — como no dia do concurso.</div>
+        <div class="field-label" style="margin-top:12px">Banca · concurso · cargo · ano</div>
+        <select class="field" id="pcProva" onchange="pcAtualizarInfo()"><option value="">Carregando provas…</option></select>
+        <div class="muted" id="pcInfo" style="margin-top:8px"></div>
+        <button class="btn" style="margin-top:12px" onclick="pcIniciar()">⏱️ Começar prova completa</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="pcCarregarOpcoes(true)">🔄 Atualizar lista de provas</button>
+      </div>
+      <div id="pcTelaProva" class="card" style="display:none"></div>
+      <div id="pcTelaResult" class="card" style="display:none"></div>
       <div id="qgTelaForm" class="card">
         <h4 data-i18n="qg_form_h">🤖 Gerador de questões com IA</h4>
         <div class="muted" data-i18n="qg_form_sub">Escolha matéria, assunto e banca — gere até 20 questões inéditas</div>
@@ -1896,7 +1907,7 @@ function navigate(id){
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
-  if(id==='screen-quest'){ if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); }
+  if(id==='screen-quest'){ if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
   if(id==='screen-flash') renderFlashcards();
   if(id==='screen-redacao') renderRedacao();
   if(id==='screen-premium') renderPremium();
@@ -3012,6 +3023,231 @@ async function qbBuscar(){
   }
   qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva();
 }
+
+/* ===== Prova completa como simulado (questões reais por banca/concurso/cargo/ano) ===== */
+var pcProvas=[],pcAtual=null,pcIdx=0,pcRespostas={},pcTimerInt=null,pcRestante=0,pcPausado=false,pcCarregando=false,pcEnviadoPosicao=false,pcResultado=null;
+function pcNormQ(x){return String(x||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');}
+function pcNormalizar(q,origem){
+  var ops=q.alternativas||q.ops||{};
+  var correta=q.gabarito||q.correta||'';
+  if(q.tipo==='certo_errado'||correta==='C'||correta==='E'){
+    if(!ops.Certo&&!ops.Errado) ops={Certo:'Certo',Errado:'Errado'};
+    correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
+  }
+  return {materia:q.materia||'',assunto:q.assunto||'',cargo:q.cargo||'',banca:q.banca||'',orgao:q.orgao||'',ano:q.ano||'',pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+}
+function pcLocaisReais(){
+  return (typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]).filter(function(q){return q.fonte;}).map(function(q){
+    var partes=String(q.fonte).split('·').map(function(x){return x.trim();});
+    var banca=partes[0]||'',meio=partes[1]||'',ano=parseInt(partes[2],10)||'',num=(partes[3]||'').match(/\d+/);
+    var m=meio.match(/^(.*?)\s*\((.*)\)$/);
+    return pcNormalizar({materia:q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao,banca:banca,orgao:m?m[1]:meio,cargo:m?m[2]:meio,ano:ano,numero:num?parseInt(num[0],10):null,fonte:q.fonte},'local');
+  });
+}
+async function pcCarregarOpcoes(forcar){
+  var sel=document.getElementById('pcProva'); if(!sel||pcCarregando) return;
+  if(pcProvas.length&&!forcar){pcAtualizarInfo();return;}
+  pcCarregando=true;
+  var info=document.getElementById('pcInfo'); if(info) info.textContent='Buscando provas reais no banco…';
+  var online=[];
+  try{
+    var rows=await qbFetch('select=*&order=id.asc&limit=2000');
+    online=(rows||[]).map(function(q){return pcNormalizar(q,'online');});
+  }catch(e){ online=[]; }
+  var mapa={};
+  online.concat(pcLocaisReais()).forEach(function(q){
+    if(!q.pergunta||!q.correta) return;
+    var k=pcNormQ(q.pergunta);
+    if(!mapa[k]) mapa[k]=q;
+    else if(!mapa[k].numero&&q.numero) mapa[k].numero=q.numero;
+  });
+  var grupos={};
+  Object.keys(mapa).forEach(function(k){
+    var q=mapa[k];
+    var chave=[q.banca||'Banca não informada',q.orgao||'Concurso não informado',q.cargo||'Cargo não informado',q.ano||'ano não informado'].join('|');
+    if(!grupos[chave]) grupos[chave]={banca:q.banca,orgao:q.orgao,cargo:q.cargo,ano:q.ano,questoes:[]};
+    grupos[chave].questoes.push(q);
+  });
+  pcProvas=Object.keys(grupos).map(function(k){return grupos[k];});
+  pcProvas.forEach(function(p){
+    p.questoes.sort(function(a,b){
+      if(a.numero&&b.numero) return a.numero-b.numero;
+      if(a.numero) return -1; if(b.numero) return 1;
+      return (a.ordem||0)-(b.ordem||0);
+    });
+  });
+  pcProvas.sort(function(a,b){return (Number(b.ano)||0)-(Number(a.ano)||0)||String(a.banca).localeCompare(String(b.banca))||String(a.orgao).localeCompare(String(b.orgao))||String(a.cargo).localeCompare(String(b.cargo));});
+  sel.innerHTML=pcProvas.length?pcProvas.map(function(p,i){
+    return '<option value="'+i+'">'+escapeHtml([p.banca,p.orgao,p.cargo,p.ano].filter(Boolean).join(' · '))+' — '+p.questoes.length+' questão(ões)</option>';
+  }).join(''):'<option value="">Nenhuma prova real disponível agora</option>';
+  pcCarregando=false;
+  pcAtualizarInfo(online.length?'':'Banco online indisponível agora — mostrando as provas reais salvas no app. ');
+}
+function pcSelecionada(){
+  var sel=document.getElementById('pcProva'); if(!sel||sel.value==='') return null;
+  return pcProvas[parseInt(sel.value,10)]||null;
+}
+function pcAtualizarInfo(prefixo){
+  var info=document.getElementById('pcInfo'),p=pcSelecionada(); if(!info) return;
+  if(!p){info.textContent=(prefixo||'')+'Nenhuma prova selecionada.';return;}
+  var n=p.questoes.length,min=n*3;
+  info.innerHTML=escapeHtml(prefixo||'')+'Esta prova tem <b>'+n+' questão(ões)</b> no banco e o tempo sugerido é <b>'+min+' min</b> (3 min por questão).'+
+    (n<10?' <b>Atenção:</b> são poucas questões desta prova no banco por enquanto — fazemos só com as que existem, sem inventar questão.':'');
+}
+function pcFmt(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+async function pcIniciar(){
+  if(!pcProvas.length) await pcCarregarOpcoes(true);
+  var p=pcSelecionada();
+  if(!p||!p.questoes.length){toast('Escolha uma prova com questões no banco 📝');return;}
+  pcAtual=p;pcIdx=0;pcRespostas={};pcPausado=false;pcEnviadoPosicao=false;pcResultado=null;
+  pcRestante=p.questoes.length*180;
+  document.getElementById('pcCard').style.display='none';
+  document.getElementById('pcTelaResult').style.display='none';
+  document.getElementById('pcTelaProva').style.display='block';
+  pcStartTimer();pcRenderQuestao();
+  document.getElementById('pcTelaProva').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function pcStartTimer(){
+  clearInterval(pcTimerInt);
+  pcTimerInt=setInterval(function(){
+    if(pcPausado) return;
+    pcRestante--;
+    var el=document.getElementById('pcTimer'); if(el) el.textContent='⏱️ '+pcFmt(pcRestante);
+    if(pcRestante<=0){clearInterval(pcTimerInt);toast('⏰ Tempo da prova esgotado!');pcEntregar(true);}
+  },1000);
+}
+function pcPausar(){pcPausado=!pcPausado;pcRenderQuestao();}
+function pcTitulo(p){return [p.banca,p.orgao,p.cargo,p.ano].filter(Boolean).join(' · ');}
+function pcRenderQuestao(){
+  var box=document.getElementById('pcTelaProva'); if(!box||!pcAtual) return;
+  var qs=pcAtual.questoes,q=qs[pcIdx],sel=pcRespostas[pcIdx]||'';
+  var respondidas=Object.keys(pcRespostas).filter(function(k){return pcRespostas[k];}).length;
+  var nav=qs.map(function(_,i){
+    var on=i===pcIdx,resp=!!pcRespostas[i];
+    return '<button class="pill'+(on?' on':'')+'" style="min-width:38px;justify-content:center;'+(resp&&!on?'border-color:var(--teal);color:var(--teal)':'')+'" onclick="pcIr('+i+')">'+(i+1)+'</button>';
+  }).join('');
+  var ops='';
+  Object.keys(q.ops||{}).forEach(function(k){
+    ops+='<div class="qg-opt'+(sel===k?' sel':'')+'" onclick="pcEscolher(\''+escapeHtml(k)+'\')"><div class="qg-letra">'+escapeHtml(k[0])+'</div><div style="flex:1;font-size:13.5px;padding-top:3px">'+escapeHtml(q.ops[k])+'</div></div>';
+  });
+  box.innerHTML='<div class="qg-head"><div class="qg-badge">Q '+(pcIdx+1)+'/'+qs.length+'</div>'+
+    '<div style="display:flex;gap:8px;align-items:center"><div class="qg-timer" id="pcTimer">⏱️ '+pcFmt(pcRestante)+'</div>'+
+    '<button class="btn ghost sm" style="width:auto;padding:0 12px" onclick="pcPausar()">'+(pcPausado?'Continuar':'Pausar')+'</button></div></div>'+
+    '<div class="muted" style="margin:6px 0">📝 '+escapeHtml(pcTitulo(pcAtual))+(q.numero?' · questão '+q.numero:'')+(q.materia?' · '+escapeHtml(q.materia):'')+' · '+respondidas+' respondida(s), '+(qs.length-respondidas)+' em branco</div>'+
+    '<div class="qg-pergunta">'+escapeHtml(q.pergunta)+'</div><div>'+ops+'</div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="pcIr('+(pcIdx-1)+')" '+(pcIdx===0?'disabled':'')+'>← Anterior</button>'+
+    '<button class="btn ghost" onclick="pcBranco()">⚪ Deixar em branco</button>'+
+    (pcIdx<qs.length-1?'<button class="btn" onclick="pcIr('+(pcIdx+1)+')">Próxima →</button>':'<button class="btn" onclick="pcRevisar()">🔍 Revisar e entregar</button>')+'</div>'+
+    '<div class="field-label">Ir para a questão</div><div class="pillrow">'+nav+'</div>'+
+    '<button class="btn ghost" style="margin-top:10px" onclick="pcRevisar()">🔍 Revisar antes de entregar</button>'+
+    '<button class="btn ghost" style="margin-top:8px" onclick="pcCancelar()">✖ Sair sem entregar</button>';
+}
+function pcEscolher(k){pcRespostas[pcIdx]=(pcRespostas[pcIdx]===k?'':k);pcRenderQuestao();}
+function pcBranco(){delete pcRespostas[pcIdx];if(pcIdx<pcAtual.questoes.length-1)pcIdx++;pcRenderQuestao();}
+function pcIr(i){if(!pcAtual)return;pcIdx=Math.max(0,Math.min(pcAtual.questoes.length-1,i));pcRenderQuestao();}
+function pcCancelar(){
+  confirmarAcao('Sair da prova','Sair sem entregar? As respostas desta prova serão descartadas.',function(){
+    clearInterval(pcTimerInt);pcAtual=null;pcRespostas={};
+    document.getElementById('pcTelaProva').style.display='none';
+    document.getElementById('pcCard').style.display='block';
+  });
+}
+function pcRevisar(){
+  var box=document.getElementById('pcTelaProva'); if(!box||!pcAtual) return;
+  var qs=pcAtual.questoes,brancos=qs.filter(function(_,i){return !pcRespostas[i];}).length;
+  box.innerHTML='<h4>🔍 Revisar antes de entregar</h4><div class="muted">'+escapeHtml(pcTitulo(pcAtual))+' · tempo restante <b id="pcTimer">⏱️ '+pcFmt(pcRestante)+'</b> · '+(qs.length-brancos)+' respondida(s) · '+brancos+' em branco</div>'+
+    '<div style="margin-top:12px">'+qs.map(function(q,i){
+      return '<div class="qg-resitem'+(pcRespostas[i]?'':' errou')+'" onclick="pcIr('+i+')" style="cursor:pointer"><b>Questão '+(i+1)+'</b> — '+(pcRespostas[i]?'marcou <b>'+escapeHtml(pcRespostas[i])+'</b>':'⚪ em branco')+'<div class="muted" style="margin-top:4px">'+escapeHtml(q.pergunta.slice(0,110))+(q.pergunta.length>110?'...':'')+'</div></div>';
+    }).join('')+'</div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="pcRenderQuestao()">← Voltar para a prova</button><button class="btn" onclick="pcConfirmarEntrega()">🏁 Entregar prova</button></div>';
+}
+function pcConfirmarEntrega(){
+  var brancos=pcAtual.questoes.filter(function(_,i){return !pcRespostas[i];}).length;
+  if(brancos) confirmarAcao('Entregar prova','Você ainda tem '+brancos+' questão(ões) em branco. Entregar assim mesmo?',function(){pcEntregar(false);});
+  else pcEntregar(false);
+}
+function pcEntregar(tempoEsgotado){
+  if(!pcAtual||pcResultado) return;
+  clearInterval(pcTimerInt);
+  var qs=pcAtual.questoes,acertos=0,erros=0,brancos=0;
+  qs.forEach(function(q,i){
+    if(!pcRespostas[i]) brancos++;
+    else if(pcRespostas[i]===q.correta) acertos++;
+    else erros++;
+  });
+  var total=qs.length,nota=total?Math.round(acertos/total*1000)/100:0;
+  pcResultado={total:total,acertos:acertos,erros:erros,brancos:brancos,nota:nota,percentual:total?Math.round(acertos/total*1000)/10:0,tempoEsgotado:!!tempoEsgotado};
+  var rotulo='📝 Prova completa — '+pcTitulo(pcAtual);
+  DB.questoes.unshift({id:Date.now(),materia:rotulo,total:total,acertos:acertos,erros:erros+brancos,perc:Math.round(pcResultado.percentual),data:new Date().toLocaleDateString('pt-BR')});
+  var errosNovos=0;
+  qs.forEach(function(q,i){
+    if(pcRespostas[i]===q.correta) return;
+    if(DB.erros.some(function(e){return e.origem==='questoes'&&e.pergunta===q.pergunta;})) return;
+    DB.erros.unshift({id:Date.now()+i,materia:q.materia||rotulo,texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(pcRespostas[i]?'\nVocê marcou: '+pcRespostas[i]:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''),pergunta:q.pergunta,respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''),explicacao:q.explicacao||'',origem:'questoes',ops:q.ops,correta:q.correta,foto:null,data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO(),pastaId:null});
+    errosNovos++;
+  });
+  DB.qgVistas=(DB.qgVistas||[]).concat(qs.map(function(q){return q.pergunta;})).slice(-500);
+  salvar();renderQuestoes();renderHome();
+  document.getElementById('pcTelaProva').style.display='none';
+  var box=document.getElementById('pcTelaResult');box.style.display='block';
+  var lista=qs.map(function(q,i){
+    var marcada=pcRespostas[i]||'',ok=marcada===q.correta;
+    return '<div class="qg-resitem'+(ok?'':' errou')+'"><b>Questão '+(i+1)+(q.numero?' (nº '+q.numero+' da prova)':'')+'</b> — '+(ok?'✅ acertou':(marcada?'❌ errou':'⚪ em branco'))+
+      '<div style="margin-top:6px;font-size:13px;line-height:1.5">'+escapeHtml(q.pergunta)+'</div>'+
+      '<div style="margin-top:6px;font-size:12.5px">Você marcou: <b>'+escapeHtml(marcada||'—')+'</b> · Gabarito: <b>'+escapeHtml(q.correta)+' — '+escapeHtml(q.ops[q.correta]||'')+'</b></div>'+
+      (q.explicacao?'<div class="muted" style="margin-top:6px">💬 '+escapeHtml(q.explicacao)+'</div>':'')+'</div>';
+  }).join('');
+  box.innerHTML='<h4>🏁 Resultado da prova completa</h4><div class="muted">'+escapeHtml(pcTitulo(pcAtual))+(tempoEsgotado?' · ⏰ tempo esgotado':'')+'</div>'+
+    '<div style="text-align:center;font-weight:900;font-size:22px;margin:12px 0">🏆 Nota '+String(nota).replace('.',',')+' / 10</div>'+
+    '<div class="qg-statgrid"><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+acertos+'</b><small>✅ ACERTOS</small></div>'+
+    '<div class="statbox" style="background:var(--danger-dim)"><b style="color:var(--danger)">'+erros+'</b><small>❌ ERROS</small></div>'+
+    '<div class="statbox"><b>'+brancos+'</b><small>⚪ EM BRANCO</small></div></div>'+
+    ((erros+brancos)?'<div class="muted" style="margin-top:10px;text-align:center">🔁 '+(erros+brancos)+' questão(ões) para revisar entraram no Caderno de Erros e na revisão espaçada (1, 7 e 21 dias).</div>':'<div class="muted" style="margin-top:10px;text-align:center">🏆 Gabaritou!</div>')+
+    '<button class="btn" style="margin-top:12px" onclick="pcEnviarPosicao()">👀 Mandar resultado para “De olho na minha posição”</button>'+
+    '<button class="btn ghost" style="margin-top:8px" onclick="pcComentarIA()">🤖 Gabarito comentado pela IA</button>'+
+    '<div id="pcComentarioIA" style="margin-top:10px"></div>'+
+    '<h4 style="margin-top:16px">📋 Gabarito da prova</h4>'+lista+
+    '<button class="btn ghost" style="margin-top:12px" onclick="pcVoltar()">📝 Fazer outra prova</button>';
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+  if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
+  if(typeof IA!=='undefined'&&IA.logado()&&(erros+brancos)) pcComentarIA();
+}
+async function pcComentarIA(){
+  var out=document.getElementById('pcComentarioIA'); if(!out||!pcAtual||!pcResultado) return;
+  if(typeof IA==='undefined'||!IA.logado()){out.innerHTML='<div class="muted">🤖 Para o gabarito comentado pela IA, entre na sua conta. O gabarito com as explicações do banco já está abaixo.</div>';return;}
+  var revisar=pcAtual.questoes.map(function(q,i){return {questao:i+1,materia:q.materia,enunciado:q.pergunta,alternativas:q.ops,marcada:pcRespostas[i]||'em branco',correta:q.correta,explicacaoBase:q.explicacao};}).filter(function(x){return x.marcada!==x.correta;});
+  if(!revisar.length){out.innerHTML='<div class="muted">🏆 Você gabaritou — não há questão para a IA comentar.</div>';return;}
+  out.innerHTML='<div class="muted">🤖 A IA está comentando seu gabarito…</div>';
+  var payload={acao:'comentar_gabarito_prova',prova:pcTitulo(pcAtual),resultado:pcResultado,questoes:revisar,
+    instrucao:'Comente o gabarito desta prova para a pessoa estudar. Para cada questão errada ou em branco, diga o número, por que a alternativa correta é a certa e qual foi o provável erro de quem marcou a outra. Seja claro e direto, em português do Brasil. Não invente questão nem gabarito.'};
+  var r=null,erro=null;
+  try{r=await IA.chamar('ia-analisar-gabarito',payload);}
+  catch(e){erro=e;try{r=await IA.chamar('ia-gerar-questoes',Object.assign({contexto:payload.instrucao+'\n'+JSON.stringify(revisar)},payload));}catch(e2){erro=e2;}}
+  if(!r){out.innerHTML='<div class="muted">⚠️ A IA não respondeu agora. O gabarito com as explicações do banco continua abaixo; tente de novo em instantes.</div>';return;}
+  var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
+  var texto=String(d.comentario||d.explicacao||d.analise||d.texto||r.comentario||r.explicacao||r.texto||'').trim();
+  if(!texto&&Array.isArray(d.comentarios)) texto=d.comentarios.map(function(c){return typeof c==='string'?c:('Questão '+(c.questao||'')+': '+(c.comentario||c.explicacao||''));}).join('\n\n');
+  out.innerHTML='<div class="qg-expl"><div style="font-weight:800;margin-bottom:6px">🤖 Gabarito comentado pela IA</div><div style="white-space:pre-wrap;line-height:1.55">'+escapeHtml(texto||'A IA respondeu sem texto de comentário. Veja as explicações do gabarito abaixo.')+'</div></div>';
+}
+function pcEnviarPosicao(){
+  if(!pcAtual||!pcResultado) return;
+  if(pcEnviadoPosicao){navigate('screen-ranking');return;}
+  var vaga=DB.rankingVaga||{};
+  if(!Array.isArray(DB.rankings)) DB.rankings=[];
+  DB.rankings.push({id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:pcAtual.cargo||vaga.cargo||'Prova completa',uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'',total:pcResultado.total,acertos:pcResultado.acertos,erros:pcResultado.erros,brancos:pcResultado.brancos,nota:pcResultado.nota,percentual:pcResultado.percentual,origem:'prova-completa',prova:pcTitulo(pcAtual)});
+  pcEnviadoPosicao=true;salvar();
+  toast('👀 Resultado mandado para “De olho na minha posição”');
+  navigate('screen-ranking');
+  if(typeof rkInitVaga==='function') rkInitVaga();
+}
+function pcVoltar(){
+  clearInterval(pcTimerInt);pcAtual=null;pcResultado=null;pcRespostas={};
+  document.getElementById('pcTelaResult').style.display='none';
+  document.getElementById('pcTelaProva').style.display='none';
+  document.getElementById('pcCard').style.display='block';
+  pcAtualizarInfo();
+}
+
 function qgGerarLocal(){
   var mat=document.getElementById('qgMateria').value.trim()||'Geral';
   var tipoQ=document.getElementById('qgTipoQ').value;
