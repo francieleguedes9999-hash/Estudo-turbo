@@ -2158,6 +2158,7 @@ function toggleTarefa(di,ti){
     /* Desmarcar altera o estado visual, mas preserva a data real do estudo para sequência e revisão espaçada. */
   }
   salvar(); renderCrono(); renderSequencia(); renderRevisao(); renderHome();
+  if(t.estudada) toast('✅ '+FRASES_MOTIVACIONAIS[Math.floor(Math.random()*FRASES_MOTIVACIONAIS.length)]);
 }
 function corrigirTopico(di,ti){
   var ativo=getCronogramaAtivo(); if(!ativo) return;
