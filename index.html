@@ -796,6 +796,7 @@ Informática</textarea>
       <button class="btn ghost" onclick="abrirLegal('termos')" data-i18n="perfil_termos">📃 Termos de Uso</button>
       <button class="btn danger" onclick="confirmarAcao(T('modal_apagar_titulo'),T('modal_apagar_msg'),apagarTudo,true)" data-i18n="perfil_apagar">🗑️ Apagar todos os dados</button>
       <button class="btn ghost" onclick="confirmarAcao(T('modal_sair_titulo'),T('modal_sair_msg'),sair)" data-i18n="perfil_sair">🚪 Sair da conta</button>
+      <button class="btn ghost" style="color:#ff6b6b" onclick="window.open('delete.html','_blank')">🗑️ Excluir minha conta e meus dados</button>
     </div>
   </div>
 
@@ -3375,7 +3376,7 @@ async function assinarPremium(){
     return;
   }
   if(cfg.checkoutUrl){ window.open(cfg.checkoutUrl,'_blank'); toast('Depois de pagar, volte e toque em "Já assinei"'); return; }
-  toast('Assinatura ainda não configurada');
+  toast('👑 Premium em breve! Estamos finalizando a assinatura na Play Store.');
 }
 
 /* =================== LEMBRETE DIÁRIO (manter a sequência) =================== */
