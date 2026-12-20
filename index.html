@@ -308,7 +308,7 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
     <div class="section-label"><h3 data-i18n="sec_ferramentas">FERRAMENTAS</h3></div>
     <div class="tool-grid" id="toolGrid"></div>
     <div class="card premium-banner" id="premiumBanner" onclick="navigate('screen-premium')"><div style="font-size:30px">👑</div><div style="flex:1"><b>Estudo Turbo Premium</b><div class="muted">Sem anúncios + temas exclusivos</div></div><div style="font-size:18px">›</div></div>
-    <div class="ad-slot" id="adSlot" style="display:none">Espaço reservado para anúncio</div>
+    <div class="ad-slot" id="adSlot" style="display:none" onclick="navigate('screen-premium')">📢 Espaço de anúncio<br><small>Assine o Premium por R$ 6,99/mês e tire os anúncios 👑</small></div>
     <div style="height:10px"></div>
   </div>
 
@@ -3048,7 +3048,7 @@ var APP_CONFIG={
   SUPABASE_URL:'https://lhndwituyzxuvubsxhck.supabase.co',          // ex: https://abcdxyz.supabase.co
   SUPABASE_ANON_KEY:'sb_publishable_VBaQWjz-A3C1K3DBYGSZbg_p8aU2UBm',     // chave "anon public" (Project Settings → API). NUNCA use a service_role aqui.
   VAPID_PUBLIC_KEY:'',      // chave pública VAPID (para notificações com o app fechado)
-  ANUNCIOS:false,           // true = mostra o espaço de anúncio na tela inicial para quem NÃO é Premium
+  ANUNCIOS:true,           // true = mostra o espaço de anúncio na tela inicial para quem NÃO é Premium
   PREMIUM:{
     preco:'R$ 6,99',        // ← coloque o valor
     periodo:'/mês',         // '/mês', '/ano' ou 'pagamento único'
