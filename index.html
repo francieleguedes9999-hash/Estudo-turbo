@@ -3833,6 +3833,125 @@ function chaveMateriaEquivalente(nome){
     .replace(/^nocoes (basicas )?(de|do|da|dos|das) /,'')
     .replace(/^introducao (a|ao|de|do|da) /,'');
 }
+
+/* Assunto conhecido que e topico de outra disciplina, nao materia
+   nova (regra da Franciele: materia so disciplina de verdade;
+   assunto dentro da materia e topico dela). Ex.: "Seguranca da
+   Informacao" aparecia como materia separada de "Informatica" no
+   cronograma. Quando a materia-mae esta na estrutura, o subtema
+   entra nela como assunto, com todos os topicos. Subtema classico
+   (sempre) funde de qualquer tamanho; disciplina que em alguns
+   editais e de verdade (redes, banco de dados, licitacoes...) so
+   funde quando vem pequena, como assunto solto — se o edital lista
+   separada com muitos topicos proprios, continua materia. */
+var SUBTEMAS_DE_MATERIA={
+  'seguranca da informacao':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'seguranca em redes':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'seguranca de redes':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'hardware e software':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'hardware':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'software':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'internet e intranet':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'internet':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'correio eletronico':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'planilhas eletronicas':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'editor de textos':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'editores de texto':{maes:['informatica','tecnologia da informacao'],sempre:true},
+  'sistemas operacionais':{maes:['informatica','tecnologia da informacao']},
+  'redes de computadores':{maes:['informatica','tecnologia da informacao']},
+  'banco de dados':{maes:['informatica','tecnologia da informacao']},
+  'bancos de dados':{maes:['informatica','tecnologia da informacao']},
+  'protecao de dados':{maes:['informatica','tecnologia da informacao','direito administrativo']},
+  'lei geral de protecao de dados':{maes:['informatica','tecnologia da informacao','direito administrativo']},
+  'lgpd':{maes:['informatica','tecnologia da informacao','direito administrativo']},
+  'interpretacao de textos':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'interpretacao de texto':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'compreensao de textos':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'compreensao e interpretacao de textos':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'gramatica':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'ortografia':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'sintaxe':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'morfologia':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'pontuacao':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'crase':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'regencia verbal':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'concordancia verbal':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'classes de palavras':{maes:['lingua portuguesa','portugues'],sempre:true},
+  'redacao oficial':{maes:['lingua portuguesa','portugues']},
+  'atos administrativos':{maes:['direito administrativo'],sempre:true},
+  'poderes administrativos':{maes:['direito administrativo'],sempre:true},
+  'organizacao administrativa':{maes:['direito administrativo'],sempre:true},
+  'licitacoes':{maes:['direito administrativo']},
+  'licitacoes e contratos':{maes:['direito administrativo']},
+  'licitacoes e contratos administrativos':{maes:['direito administrativo']},
+  'contratos administrativos':{maes:['direito administrativo']},
+  'processo administrativo disciplinar':{maes:['direito administrativo']},
+  'improbidade administrativa':{maes:['direito administrativo']},
+  'estatuto dos servidores':{maes:['direito administrativo']},
+  'regime juridico unico':{maes:['direito administrativo']},
+  'direitos e garantias fundamentais':{maes:['direito constitucional']},
+  'organizacao do estado':{maes:['direito constitucional']},
+  'controle de constitucionalidade':{maes:['direito constitucional']},
+  'gestao de pessoas':{maes:['administracao geral e publica','administracao publica','administracao geral','administracao']},
+  'atendimento ao publico':{maes:['administracao geral e publica','administracao publica','administracao geral','administracao']},
+  'qualidade no atendimento':{maes:['administracao geral e publica','administracao publica','administracao geral','administracao']},
+  'contabilidade de custos':{maes:['contabilidade geral e avancada','contabilidade geral','contabilidade']},
+  'matematica financeira':{maes:['matematica']},
+  'auditoria governamental':{maes:['auditoria']},
+  'legislacao penal especial':{maes:['direito penal']}
+};
+function tituloAssuntoSubtema(nome){
+  var t=String(nome||'').trim();
+  if(t.length>3 && t===t.toLocaleUpperCase('pt-BR') && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(t))
+    t=t.toLowerCase().replace(/(^|\s)([a-záéíóúâêôãõç])/g,function(m,sp,c){return sp+c.toUpperCase();})
+      .replace(/\b(De|Da|Do|Das|Dos|E|Em|A|O)\b/g,function(m){return m.toLowerCase();});
+  return t;
+}
+function fundirSubtemasNaMateriaMae(out){
+  var mudou=true, voltas=0;
+  while(mudou && voltas++<4){
+    mudou=false;
+    for(var i=0;i<out.ordem.length;i++){
+      var nome=out.ordem[i];
+      var regra=SUBTEMAS_DE_MATERIA[chaveMateriaEquivalente(nome)];
+      if(!regra) continue;
+      var mae=out.ordem.find(function(x){
+        return x!==nome && regra.maes.indexOf(chaveMateriaEquivalente(x))>=0;});
+      if(!mae) continue;
+      var assuntos=out.materias[nome]||[];
+      var totalTopicos=0;
+      assuntos.forEach(function(a){ totalTopicos+=Math.max(1,(a.topicos||[]).length); });
+      /* Disciplina de verdade listada separada, com muitos topicos
+         proprios, nao e rebaixada a topico de outra. */
+      if(!regra.sempre && totalTopicos>12) continue;
+      var titulo=tituloAssuntoSubtema(nome);
+      assuntos.forEach(function(a){
+        var assuntoNome=String(a.assunto||'').trim();
+        var generico=!assuntoNome
+          || normalizarCabecalhoEdital(assuntoNome)===normalizarCabecalhoEdital(nome)
+          || ((a.topicos||[]).length===1
+              && normalizarCabecalhoEdital(a.topicos[0])===normalizarCabecalhoEdital(assuntoNome));
+        var destinoNome=generico?titulo:(titulo+' — '+assuntoNome);
+        var alvo=out.materias[mae].find(function(x){
+          return normalizarCabecalhoEdital(x.assunto)===normalizarCabecalhoEdital(destinoNome);});
+        if(!alvo){ alvo={assunto:destinoNome,topicos:[]}; out.materias[mae].push(alvo); }
+        (a.topicos||[]).forEach(function(t){
+          if(detectarVazamentoPromptConteudo(t)) return;
+          if(normalizarCabecalhoEdital(t)===normalizarCabecalhoEdital(destinoNome)
+             && (a.topicos||[]).length>1) return;
+          if(!alvo.topicos.some(function(y){
+            return normalizarCabecalhoEdital(y)===normalizarCabecalhoEdital(t);}))
+            alvo.topicos.push(t);
+        });
+        if(!alvo.topicos.length) alvo.topicos=[alvo.assunto];
+      });
+      delete out.materias[nome]; delete out.grupos[nome];
+      out.ordem.splice(i,1);
+      mudou=true; break;
+    }
+  }
+  return out;
+}
 function fundirMateriasEquivalentes(parsed){
   if(!parsed||!parsed.ordem||!parsed.ordem.length) return parsed;
   var out={materias:{},ordem:[],grupos:{},cargo:parsed.cargo||''};
@@ -3884,7 +4003,10 @@ function fundirMateriasEquivalentes(parsed){
     });
     out.materias[nome].forEach(function(a){ if(!a.topicos.length) a.topicos=[a.assunto]; });
   });
-  out.ordem=out.ordem.filter(function(n){return out.materias[n].length;});
+  /* Assunto que e topico de outra disciplina (ex.: Seguranca da
+     Informacao dentro de Informatica) funde na materia-mae. */
+  fundirSubtemasNaMateriaMae(out);
+  out.ordem=out.ordem.filter(function(n){return out.materias[n]&&out.materias[n].length;});
   /* Basicos primeiro, especificos depois, mantendo a ordem interna. */
   out.ordem=out.ordem.filter(function(n){return !/espec/i.test(out.grupos[n]||'');})
     .concat(out.ordem.filter(function(n){return /espec/i.test(out.grupos[n]||'');}));
@@ -4360,7 +4482,7 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
 function aplicarEstruturaValidadaIA(validado){
   if(!validado || !validado.parsed || !validado.parsed.ordem || !validado.parsed.ordem.length) return null;
   if(!conteudoIAEntregavel(validado.parsed,validado.cargo||validado.parsed.cargo||'').ok) return null;
-  var parsed=validado.parsed;
+  var parsed=fundirMateriasEquivalentes(validado.parsed);
   window._origemConteudoEdital='ia';
   window._estruturaEdital=parsed;
   window._pesosEdital=pesosDoEdital(parsed,validado.recorte||validado.texto||'');
@@ -4394,7 +4516,7 @@ function detectarMateriasDoEdital(silencioso,origem){
     return null;
   }
   if(recorte!==txt){ el.value=recorte; window._editalPreview=recorte; salvarRascunhoEdital(); }
-  var parsed=parseEdital(recorte,cargo);
+  var parsed=fundirMateriasEquivalentes(parseEdital(recorte,cargo));
   var validacao=estruturaEditalValida(parsed);
   if(!validacao.ok){
     window._estruturaEdital=null; window._pesosEdital=null;
