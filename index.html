@@ -866,6 +866,19 @@ Informática</textarea>
     </div>
   </div>
 
+  <div class="screen" id="screen-vademecum">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>⚖️ Vade Mecum</h2><div class="sub">Procure leis, códigos e artigos — textos oficiais do Planalto, sempre atualizados</div></div></div>
+    <div class="card">
+      <h4>🔎 Procurar no Vade Mecum</h4>
+      <input class="field" id="vadeBusca" style="margin-top:8px" placeholder="Ex.: Constituição, Código Penal, artigo 5, licitação..." oninput="renderVadeMecum()">
+      <div class="muted" style="margin-top:6px">Digite o nome da lei para filtrar, ou “artigo 5” para ir direto ao artigo da Constituição.</div>
+      <button class="btn" style="margin-top:10px" onclick="vadeBuscarArtigo()">⚖️ Ir para o artigo</button>
+    </div>
+    <div id="vadeFavoritos"></div>
+    <div id="vadeLista"></div>
+    <div class="card"><div class="muted">📌 Toque numa lei para abrir o texto oficial completo. Toque na ⭐ para favoritar e deixar no topo. Para marcar trechos com marca-texto, baixe o PDF da lei e abra no Leitor de PDF do app.</div></div>
+  </div>
+
   <div class="nav">
     <button class="on" id="nav-screen-home" onclick="navigate('screen-home')"><span class="navic">🏠</span><span data-i18n="nav_inicio">Início</span></button>
     <button id="nav-screen-crono" onclick="navigate('screen-crono')"><span class="navic">📅</span><span data-i18n="nav_crono">Crono</span></button>
@@ -959,7 +972,7 @@ var I18N = {
   tool_gerar_l:'Gerar Cronograma', tool_gerar_s:'Escolha dias, estilo e matérias',
   tool_crono_l:'Meu Cronograma', tool_quest_l:'Questões', tool_flash_l:'Flashcards', tool_resumos_l:'Resumos',
   tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Tradutor', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais',
+  tool_tradutor_l:'Tradutor', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais', tool_vade_l:'Vade Mecum',
   nav_inicio:'Início', nav_crono:'Crono', nav_sequencia:'Sequência', nav_revisao:'Revisão', nav_perfil:'Perfil',
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
   gerar_dias_h:'📅 Quantos dias de estudo?', gerar_estilo_h:'🔀 Estilo do cronograma',
@@ -1019,7 +1032,7 @@ var I18N = {
   tool_gerar_l:'Generate Schedule', tool_gerar_s:'Choose days, style and subjects',
   tool_crono_l:'My Schedule', tool_quest_l:'Questions', tool_flash_l:'Flashcards', tool_resumos_l:'Summaries',
   tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Translator', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps',
+  tool_tradutor_l:'Translator', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps', tool_vade_l:'Vade Mecum',
   nav_inicio:'Home', nav_crono:'Schedule', nav_sequencia:'Streak', nav_revisao:'Review', nav_perfil:'Profile',
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
   gerar_dias_h:'📅 How many study days?', gerar_estilo_h:'🔀 Schedule style',
@@ -1079,7 +1092,7 @@ var I18N = {
   tool_gerar_l:'Generar cronograma', tool_gerar_s:'Elige días, estilo y materias',
   tool_crono_l:'Mi Cronograma', tool_quest_l:'Preguntas', tool_flash_l:'Tarjetas', tool_resumos_l:'Resúmenes',
   tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Traductor', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales',
+  tool_tradutor_l:'Traductor', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales', tool_vade_l:'Vade Mecum',
   nav_inicio:'Inicio', nav_crono:'Cronograma', nav_sequencia:'Racha', nav_revisao:'Repaso', nav_perfil:'Perfil',
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
   gerar_dias_h:'📅 ¿Cuántos días de estudio?', gerar_estilo_h:'🔀 Estilo del cronograma',
@@ -1379,6 +1392,7 @@ var TOOLS=[
   {id:'flash', icon:'🧠', labelKey:'tool_flash_l', color:'linear-gradient(135deg,#FFC53D,#FF9257)'},
   {id:'resumos', icon:'📄', labelKey:'tool_resumos_l', color:'linear-gradient(135deg,#7C5CFF,#42D6FF)'},
   {id:'pdf', icon:'📕', labelKey:'tool_pdf_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
+  {id:'vademecum', icon:'⚖️', labelKey:'tool_vade_l', color:'linear-gradient(135deg,#FFC53D,#7C5CFF)'},
   {id:'mapas', icon:'🗺️', labelKey:'tool_mapas_l', color:'linear-gradient(135deg,#34D1BF,#7C5CFF)'},
   {id:'revisao', icon:'🔁', labelKey:'tool_revisao_l', color:'linear-gradient(135deg,#FF9257,#FFC53D)'},
   {id:'erros', icon:'🚨', labelKey:'tool_erros_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
@@ -1420,6 +1434,7 @@ function navigate(id){
   if(id==='screen-tradutor') renderTradPills();
   if(id==='screen-temas') renderTemas();
   if(id==='screen-pdf') renderMarcacoesPdf();
+  if(id==='screen-vademecum') renderVadeMecum();
   if(id==='screen-mapas') renderMapasMentais();
   window.scrollTo(0,0);
   if(!_fromPop && id!=='screen-home' && window.history && history.pushState){
@@ -4313,6 +4328,51 @@ if ('serviceWorker' in navigator) {
       console.warn('Estudo Turbo: service worker não registrado', err);
     });
   });
+}
+</script>
+<script>
+/* =================== VADE MECUM =================== */
+var VADE_LEIS=[
+ {nome:'Constituição Federal de 1988', area:'Constitucional', desc:'A lei maior do país — direitos fundamentais, organização do Estado', url:'https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm'},
+ {nome:'Código Civil (Lei 10.406/2002)', area:'Civil', desc:'Pessoas, bens, contratos, família e sucessões', url:'https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm'},
+ {nome:'Código Penal (Decreto-Lei 2.848/1940)', area:'Penal', desc:'Crimes e penas', url:'https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm'},
+ {nome:'Código de Processo Civil (Lei 13.105/2015)', area:'Processo Civil', desc:'Regras do processo civil', url:'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm'},
+ {nome:'Código de Processo Penal (Decreto-Lei 3.689/1941)', area:'Processo Penal', desc:'Regras do processo penal', url:'https://www.planalto.gov.br/ccivil_03/decreto-lei/del3689compilado.htm'},
+ {nome:'CLT — Consolidação das Leis do Trabalho', area:'Trabalhista', desc:'Direitos e deveres do trabalho', url:'https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm'},
+ {nome:'Código de Defesa do Consumidor (Lei 8.078/1990)', area:'Consumidor', desc:'Direitos de quem compra produtos e serviços', url:'https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm'},
+ {nome:'Código Tributário Nacional (Lei 5.172/1966)', area:'Tributário', desc:'Impostos e tributos', url:'https://www.planalto.gov.br/ccivil_03/leis/l5172compilado.htm'},
+ {nome:'ECA — Estatuto da Criança e do Adolescente', area:'Infância', desc:'Direitos da criança e do adolescente', url:'https://www.planalto.gov.br/ccivil_03/leis/l8069compilado.htm'},
+ {nome:'Lei 8.112/1990 — Servidores Públicos Federais', area:'Administrativo', desc:'Regime jurídico dos servidores da União', url:'https://www.planalto.gov.br/ccivil_03/leis/l8112cons.htm'},
+ {nome:'Lei 14.133/2021 — Licitações e Contratos', area:'Administrativo', desc:'Nova lei de licitações', url:'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm'},
+ {nome:'Lei 9.784/1999 — Processo Administrativo', area:'Administrativo', desc:'Processo administrativo federal', url:'https://www.planalto.gov.br/ccivil_03/leis/l9784.htm'},
+ {nome:'Código de Trânsito Brasileiro (Lei 9.503/1997)', area:'Trânsito', desc:'Regras de trânsito e infrações', url:'https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm'},
+ {nome:'Lei Maria da Penha (Lei 11.340/2006)', area:'Penal', desc:'Violência doméstica e familiar contra a mulher', url:'https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11340.htm'},
+ {nome:'Lei de Drogas (Lei 11.343/2006)', area:'Penal', desc:'Política sobre drogas', url:'https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11343.htm'},
+ {nome:'Lei 8.666/1993 — Licitações (antiga)', area:'Administrativo', desc:'Lei antiga de licitações, ainda cobrada em provas', url:'https://www.planalto.gov.br/ccivil_03/leis/l8666cons.htm'}
+];
+function vadeFavoritos(){ if(!Array.isArray(DB.vadeFavoritos)) DB.vadeFavoritos=[]; return DB.vadeFavoritos; }
+function vadeToggleFav(nome){ var f=vadeFavoritos(); var i=f.indexOf(nome); if(i>=0) f.splice(i,1); else f.push(nome); salvar(); renderVadeMecum(); }
+function vadeAbrir(url){ window.open(url,'_blank'); }
+function vadeBuscarArtigo(){
+  var q=(document.getElementById('vadeBusca').value||'').toLowerCase();
+  var m=q.match(/(?:artigo|art\.?)?\s*(\d{1,3})/);
+  if(m){ vadeAbrir('https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art'+m[1]); toast('Abrindo o artigo '+m[1]+' da Constituição'); }
+  else toast('Digite o número do artigo, ex.: artigo 5');
+}
+function renderVadeMecum(){
+  var el=document.getElementById('vadeLista'); if(!el) return;
+  var q=((document.getElementById('vadeBusca')||{}).value||'').toLowerCase().trim();
+  var favs=vadeFavoritos();
+  var leis=VADE_LEIS.filter(function(l){ return !q || (l.nome+' '+l.area+' '+l.desc).toLowerCase().indexOf(q)>=0; });
+  leis.sort(function(a,b){ return (favs.indexOf(b.nome)>=0?1:0)-(favs.indexOf(a.nome)>=0?1:0); });
+  if(!leis.length){ el.innerHTML='<div class="card"><div class="empty"><span class="ic">⚖️</span>Nenhuma lei encontrada para “'+escapeHtml(q)+'”.<br><span class="muted">Tente “penal”, “civil”, “licitação” ou o número do artigo.</span></div></div>'; return; }
+  el.innerHTML=leis.map(function(l){
+    var fav=favs.indexOf(l.nome)>=0;
+    return '<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="vadeAbrir(\''+l.url+'\')">'+
+      '<div style="font-size:26px">📜</div><div style="flex:1;min-width:0"><b>'+escapeHtml(l.nome)+'</b><div class="muted">'+escapeHtml(l.area)+' • '+escapeHtml(l.desc)+'</div></div>'+
+      '<span style="font-size:20px;padding:6px" title="Favoritar" onclick="event.stopPropagation();vadeToggleFav(\''+l.nome.replace(/'/g,"\\'")+'\')">'+(fav?'⭐':'☆')+'</span>'+
+      '<div style="font-size:18px">›</div></div>';
+  }).join('');
 }
 </script>
 </body>
