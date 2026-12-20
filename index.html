@@ -2843,7 +2843,12 @@ function gerarResumoMapaLocal(texto,titulo){
     var blocos=pontos.length?Math.min(6,pontos.length):1;
     for(var i=0;i<blocos;i++) grupos.push({titulo:'Ponto principal '+(i+1),subtopicos:pontos.slice(i*2,i*2+2),palavrasChave:[]});
   }
-  var resumo='RESUMO — '+(titulo||'Material de estudo')+'\n\n'+pontos.map(function(x,i){return (i+1)+'. '+x;}).join('\n');
+  var frasesCurtas=frases.filter(function(x){return x.length<=260;});
+  var maxPontos=limpo.length>6000?8:(limpo.length>2500?6:4);
+  var escolhidas=(typeof frasesPontuadas==='function'&&frasesCurtas.length>maxPontos)?frasesPontuadas(limpo,maxPontos):frasesCurtas.slice(0,maxPontos);
+  if(!escolhidas.length) escolhidas=pontos.slice(0,maxPontos);
+  escolhidas=escolhidas.map(function(x){return x.length>260?x.slice(0,257).replace(/\s+\S*$/,'')+'…':x;});
+  var resumo='RESUMO — '+(titulo||'Material de estudo')+'\n\n📌 Em poucas palavras:\n'+escolhidas.map(function(x){return '• '+x;}).join('\n');
   return {titulo:titulo||'Material de estudo',resumo:resumo,topicosPrincipais:pontos.slice(0,8),mapaMental:{tema:titulo||'Material de estudo',ramos:grupos},observacoes:['Organização automática baseada no texto extraído; confira os tópicos e a hierarquia com o PDF original.']};
 }
 function criarMapaMentalResumo(id){
