@@ -585,6 +585,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <input class="login-input" id="loginSenha" placeholder="Senha" type="password">
       <button class="oauth-btn primary" id="btnEntrarEmail" onclick="loginComEmail()">Entrar com e-mail</button>
       <button class="oauth-btn" id="btnCriarConta" onclick="loginComEmail('cadastro')" style="margin-top:-2px">✨ Criar conta nova com e-mail</button>
+      <button class="oauth-btn" style="margin-top:-2px" onclick="esqueciSenha()">🔑 Esqueci minha senha</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="toggleEmailForm()">← Voltar</button>
     </div>
     <div id="oauthButtons">
@@ -594,7 +595,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     </div>
     <label class="checkline">
       <input type="checkbox" id="aceiteTermos" onchange="atualizarBotoesLogin()">
-      <span>Li e aceito os <a onclick="abrirLegal('termos')">Termos de Uso</a> e a <a onclick="abrirLegal('privacidade')">Política de Privacidade</a>.</span>
+      <span>Li e aceito os <a onclick="event.preventDefault();event.stopPropagation();abrirLegal('termos')">Termos de Uso</a> e a <a onclick="event.preventDefault();event.stopPropagation();abrirLegal('privacidade')">Política de Privacidade</a>.</span>
     </label>
   </div>
 </div>
@@ -1148,7 +1149,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <label class="rk-label">Nº de questões<input class="field" id="rkGabQtd" type="number" min="1" max="300" value="50" oninput="rkGarantirFolha()" onchange="rkGarantirFolha(true)"></label>
       </div>
       <div class="rk-materias">
-        <b>📚 Questões por matéria</b> <span class="muted">(opcional, igual ao De Olho na Vaga)</span>
+        <b>📚 Questões por matéria</b> <span class="muted">(opcional)</span>
         <div class="rk-sub" style="margin-top:4px">Divida a prova por matéria para ver quantas você acertou e errou em Português, Informática etc. Ex.: Português 20 questões (1–20), Informática 10 (21–30).</div>
         <div id="rkMateriasLista"></div>
         <button type="button" class="btn ghost" style="margin-top:10px" onclick="rkAddMateria()">➕ Adicionar matéria</button>
@@ -2119,7 +2120,7 @@ function fecharLegal(){ document.getElementById('legalScreen').style.display='no
 function atualizarBotoesLogin(){
   var aceite=document.getElementById('aceiteTermos').checked;
   document.getElementById('btnGoogle').disabled=!aceite;
-  document.getElementById('btnEmailToggle').disabled=false;
+  document.getElementById('btnEmailToggle').disabled=!aceite;
   var nomeOk=document.getElementById('loginNome').value.trim().length>0;
   document.getElementById('btnEntrarEmail').disabled=false;
 }
@@ -2150,11 +2151,19 @@ async function reenviarConfirmacao(){
   toast(r.error?'Não consegui reenviar agora. Tente de novo em instantes.':'E-mail de confirmação reenviado 📩 Confira a caixa de entrada e o spam.');
 }
 
+async function esqueciSenha(){
+  var email=document.getElementById('loginEmail').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite seu e-mail acima primeiro'); return; }
+  try{ await Cloud.init(); if(!Cloud.client) throw 0; }catch(e){ toast('Não consegui conectar agora'); return; }
+  var r=await Cloud.client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  toast(r.error?'Não consegui enviar agora. Tente de novo em instantes.':'E-mail enviado 📩 Abra o link para criar uma senha nova. Confira também o spam.');
+}
+
 async function loginComEmail(modo){
   var nome=document.getElementById('loginNome').value.trim();
   var email=document.getElementById('loginEmail').value.trim();
   if(!document.getElementById('aceiteTermos').checked){ toast('Aceite os Termos de Uso para continuar'); return; }
-  if(!nome){ toast('Digite seu nome'); return; }
+  if(modo==='cadastro' && !nome){ toast('Digite seu nome'); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite um e-mail válido'); return; }
   var senha=document.getElementById('loginSenha').value;
   if(!senha || senha.length<6){ toast('A senha precisa ter pelo menos 6 caracteres'); return; }
@@ -7498,13 +7507,7 @@ var Cloud={
     }
     if(!email||!senha){ toast('Digite e-mail e senha'); return false; }
     var r=await Cloud.client.auth.signInWithPassword({email:email,password:senha});
-    if(r.error){
-      if(!/invalid/i.test(r.error.message)){ toast(erroPT(r.error.message)); return false; }
-      var s=await Cloud.client.auth.signUp({email:email,password:senha,options:{data:{nome:nome},emailRedirectTo:location.origin+location.pathname}});
-      if(s.error){ toast(erroPT(s.error.message)); return false; }
-      if(!s.data.session){ toast('Conta criada! Abra seu e-mail e confirme o cadastro para entrar. 📩'); return false; }
-      r=s;
-    }
+    if(r.error){ toast(erroPT(r.error.message)); return false; }
     Cloud.session=r.data.session; await Cloud.aoLogar(); return true;
   },
   sair:async function(){ try{ await Cloud.client.auth.signOut(); }catch(e){} Cloud.session=null; },
