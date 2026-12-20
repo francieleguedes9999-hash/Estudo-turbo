@@ -595,6 +595,7 @@ Informática</textarea>
       </div>
       <div class="chiprow" id="listaCronogramas" style="padding:8px 0 0;margin:0 -4px"></div>
     </div>
+    <div id="l3CronoReorganizar"></div>
     <div id="cronoDias"></div>
   </div>
 
@@ -1210,6 +1211,7 @@ Informática</textarea>
       </div>
     </div>
     <div id="idiomaAnuncio"></div>
+    <div id="l3PerfilExtra"></div>
     <div class="perfil-grupo">LEGAL</div>
     <div class="card">
       <button class="btn ghost" onclick="abrirLegal('privacidade')" data-i18n="perfil_privacidade">📄 Política de Privacidade</button>
@@ -8244,6 +8246,372 @@ function continuarIr(tipo){
     vadeAbrirPorNome(_contVade.lei,_contVade.artigo||undefined);
   }
 }
+
+
+/* ================= LOTE 3a =================
+   1 desempenho unificado · 2 cronograma que se reorganiza ·
+   4 revisão em fila única · 8 Pomodoro flutuante · 9 fonte maior ·
+   10 (parcial) salvar seguro + anti-spam básico.
+   Aditivo: envolve funções existentes, não apaga nada. */
+function l3NormTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+function l3NomeMateria(s){
+  var n=String(s||'Geral').replace(/^[^A-Za-zÀ-ÿ0-9]+/,'').trim();
+  n=n.split(' — ')[0].split(' - ')[0].trim();
+  if(/^prova completa/i.test(n)||/^quest/i.test(n)&&n.length>40) n='Prova completa';
+  return n||'Geral';
+}
+function l3ParseDataBR(s){
+  var m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m) return m[3]+'-'+(m[2].length<2?'0':'')+m[2]+'-'+(m[1].length<2?'0':'')+m[1];
+  var i=String(s||'').match(/^\d{4}-\d{2}-\d{2}/); return i?i[0]:null;
+}
+
+/* ---------- 1) Desempenho por matéria unificado ---------- */
+var _l3MateriasTreino=[];
+function l3DesempenhoUnificado(){
+  var mapa={};
+  function reg(nome){
+    var display=l3NomeMateria(nome), chave=l3NormTxt(display);
+    if(!mapa[chave]) mapa[chave]={nome:display,total:0,acertos:0,errosQ:0,brancos:0,errosAbertos:0,errosAprendidos:0,revPend:0,flashDue:0};
+    return mapa[chave];
+  }
+  (DB.questoes||[]).forEach(function(q){
+    var c=(typeof qContagemRegistro==='function')?qContagemRegistro(q):{total:q.total||0,acertos:q.acertos||0,erros:q.erros||0,brancos:q.brancos||0};
+    var m=reg(q.materia); m.total+=c.total; m.acertos+=c.acertos; m.errosQ+=c.erros; m.brancos+=c.brancos;
+  });
+  (DB.erros||[]).forEach(function(e){ var m=reg(e.materia); if(e.aprendido) m.errosAprendidos++; else m.errosAbertos++; });
+  try{ (typeof revisoesPendentes==='function'?revisoesPendentes():[]).forEach(function(r){
+    var nome=String(r.materia||'').replace(/^📌 Marcação PDF$/,'Marcações PDF').replace(/^🚨 Erro em questão\s*•?\s*/,'');
+    if(nome) reg(nome).revPend++;
+  }); }catch(e){}
+  (DB.flashcards||[]).forEach(function(f){ if(f.materia && typeof flashDevido==='function' && flashDevido(f)) reg(f.materia).flashDue++; });
+  var lista=Object.keys(mapa).map(function(k){ var m=mapa[k]; m.perc=m.total?Math.round(m.acertos/m.total*100):null; return m; })
+    .filter(function(m){ return m.total>0||m.errosAbertos>0||m.revPend>0||m.flashDue>0; });
+  lista.sort(function(a,b){
+    var pa=a.perc==null?101:a.perc, pb=b.perc==null?101:b.perc;
+    if(pa!==pb) return pa-pb;
+    if(b.errosAbertos!==a.errosAbertos) return b.errosAbertos-a.errosAbertos;
+    return b.total-a.total;
+  });
+  return lista;
+}
+function l3TreinarMateria(idx){
+  var nome=_l3MateriasTreino[idx]; if(!nome) return;
+  navigate('screen-quest');
+  setTimeout(function(){
+    if(typeof qAbrirSecao==='function') qAbrirSecao('banco',true);
+    var qtd=document.getElementById('qgQtd'); if(qtd) qtd.value=10;
+    var gm=document.getElementById('qgMateria'); if(gm) gm.value=nome;
+    var sel=document.getElementById('qbMateria');
+    if(sel){ var alvo=l3NormTxt(nome); for(var i=0;i<sel.options.length;i++){ if(l3NormTxt(sel.options[i].value)===alvo){ sel.value=sel.options[i].value; break; } } }
+    var st=document.getElementById('qbStatus'); if(st) st.textContent='🎯 Treino de 10 questões de '+nome+' — buscando…';
+    if(typeof qbBuscar==='function') qbBuscar();
+  },80);
+}
+var _qgDesempenhoOriginal=qgDesempenhoPorMateria;
+qgDesempenhoPorMateria=function(){
+  var el=document.getElementById('qDesempenhoMateria'); if(!el) return;
+  var lista=l3DesempenhoUnificado();
+  if(!lista.length){ el.innerHTML='Responda questões, registre erros ou marque revisões para ver seus pontos fortes e fracos por matéria.'; return; }
+  _l3MateriasTreino=lista.map(function(m){return m.nome;});
+  var fraca=null;
+  for(var i=0;i<lista.length;i++){ if(lista[i].total>=5){ fraca=lista[i]; break; } }
+  if(!fraca) fraca=lista[0];
+  var idxFraca=lista.indexOf(fraca);
+  var html='<div style="border:1px solid var(--danger);border-radius:14px;padding:12px;margin-bottom:6px">'
+    +'<b>🔴 Matéria mais fraca: '+escapeHtml(fraca.nome)+'</b>'
+    +'<div class="muted" style="margin-top:4px">'+(fraca.perc==null?'Ainda sem questões registradas':fraca.perc+'% de acerto ('+fraca.acertos+'/'+fraca.total+')')
+    +' · 🚨 '+fraca.errosAbertos+' erro(s) aberto(s) · 🔁 '+fraca.revPend+' revisão(ões) pendente(s)'
+    +(fraca.flashDue?' · 🧠 '+fraca.flashDue+' flashcard(s) p/ hoje':'')+'</div>'
+    +'<button type="button" class="btn" style="margin-top:10px" onclick="l3TreinarMateria('+idxFraca+')">🎯 Treinar 10 questões dessa matéria</button></div>';
+  html+=lista.map(function(m,idx){
+    var perc=m.perc, cor=perc==null?'var(--surface3)':(perc<60?'var(--danger)':(perc<80?'var(--gold)':'var(--teal)'));
+    return '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+(perc!=null&&perc<60?'🔴 ':'')+escapeHtml(m.nome)+'</b>'
+      +'<span>'+(perc==null?'—':perc+'% · '+m.acertos+'/'+m.total)+'</span></div>'
+      +'<div style="height:10px;border-radius:6px;background:var(--surface3);margin-top:4px;overflow:hidden"><div style="height:100%;width:'+(perc||0)+'%;background:'+cor+'"></div></div>'
+      +'<div class="muted" style="margin-top:3px">✅ '+m.acertos+' acertos · ❌ '+m.errosQ+' erros em questões'
+      +(m.brancos?' · ⚪ '+m.brancos+' em branco':'')
+      +' · 🚨 '+m.errosAbertos+' erro(s) p/ aprender'+(m.errosAprendidos?' ('+m.errosAprendidos+' aprendido(s))':'')
+      +' · 🔁 '+m.revPend+' revisão(ões)'+(m.flashDue?' · 🧠 '+m.flashDue+' flashcard(s) hoje':'')+'</div>'
+      +'<div class="actionrow"><span class="mini" onclick="l3TreinarMateria('+idx+')">🎯 Treinar 10 questões</span></div></div>';
+  }).join('');
+  el.innerHTML=html;
+};
+
+/* ---------- 2) Cronograma que se reorganiza ao atrasar ---------- */
+function l3PendentesAtrasadas(ativo){
+  var hoje=todayISO(), out=[];
+  (ativo.dias||[]).forEach(function(d){ if(d.dataISO && d.dataISO<=hoje) (d.tarefas||[]).forEach(function(t){ if(!t.estudada) out.push({dia:d,tarefa:t}); }); });
+  return out;
+}
+function l3RenderCronoReorganizar(){
+  var el=document.getElementById('l3CronoReorganizar'); if(!el) return;
+  var ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null;
+  if(!ativo){ el.innerHTML=''; return; }
+  var pend=l3PendentesAtrasadas(ativo), hoje=todayISO();
+  var deHoje=pend.filter(function(p){return p.dia.dataISO===hoje;}).length;
+  var atrasadas=pend.length-deHoje;
+  if(!pend.length){ el.innerHTML=''; return; }
+  el.innerHTML='<div class="card" style="border-color:var(--gold)"><b>😮‍💨 Não conseguiu estudar?</b>'
+    +'<div class="muted" style="margin-top:5px">'+pend.length+' tarefa(s) pendente(s) até hoje'
+    +(atrasadas?' ('+atrasadas+' atrasada(s) + '+deHoje+' de hoje)':'')
+    +'. Toque para redistribuir nos próximos dias, sem apagar o histórico do que você já estudou.</div>'
+    +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3NaoEstudeiHoje()">📅 Não consegui estudar hoje — reorganizar</button></div>';
+}
+function l3NaoEstudeiHoje(){
+  var ativo=getCronogramaAtivo(); if(!ativo){ toast('Nenhum cronograma ativo'); return; }
+  var pend=l3PendentesAtrasadas(ativo);
+  if(!pend.length){ toast('Nada pendente até hoje 🎉'); return; }
+  confirmarAcao('Reorganizar cronograma',
+    'Redistribuir '+pend.length+' tarefa(s) pendente(s) (hoje + atrasadas) nos próximos dias do cronograma? O que você já estudou e o histórico ficam intactos.',
+    function(){
+      var hoje=todayISO();
+      var futuros=(ativo.dias||[]).filter(function(d){ return d.dataISO && d.dataISO>hoje; })
+        .sort(function(a,b){ return a.dataISO<b.dataISO?-1:1; });
+      var criados=0;
+      if(!futuros.length){
+        var base=new Date(hoje+'T00:00:00');
+        var maxDia=(ativo.dias||[]).reduce(function(s,d){return Math.max(s,Number(d.dia)||0);},0);
+        for(var i=1;i<=7;i++){
+          var dt=new Date(base); dt.setDate(dt.getDate()+i);
+          var novo={dia:maxDia+i,dataISO:isoLocal(dt),dataBR:dt.toLocaleDateString('pt-BR'),
+            diaSemana:dt.toLocaleDateString('pt-BR',{weekday:'long'}),tarefas:[]};
+          ativo.dias.push(novo); futuros.push(novo); criados++;
+        }
+        ativo.dias.sort(function(a,b){ return String(a.dataISO)<String(b.dataISO)?-1:1; });
+      }
+      var destinos={};
+      pend.forEach(function(p){
+        futuros.sort(function(a,b){
+          var pa=(a.tarefas||[]).filter(function(t){return !t.estudada;}).length;
+          var pb=(b.tarefas||[]).filter(function(t){return !t.estudada;}).length;
+          if(pa!==pb) return pa-pb;
+          return a.dataISO<b.dataISO?-1:1;
+        });
+        var alvo=futuros[0];
+        p.dia.tarefas=p.dia.tarefas.filter(function(t){ return t!==p.tarefa; });
+        p.tarefa.remarcadaDe=p.dia.dataISO; p.tarefa.remarcadaEm=hoje;
+        alvo.tarefas.push(p.tarefa);
+        destinos[alvo.dataBR||alvo.dataISO]=(destinos[alvo.dataBR||alvo.dataISO]||0)+1;
+      });
+      if(!Array.isArray(ativo.historicoReorganizacoes)) ativo.historicoReorganizacoes=[];
+      ativo.historicoReorganizacoes.push({data:hoje,qtd:pend.length,destinos:destinos});
+      salvar(); renderCrono(); if(typeof renderHome==='function') renderHome();
+      toast('📅 '+pend.length+' tarefa(s) redistribuída(s): '+Object.keys(destinos).map(function(k){return destinos[k]+' p/ '+k;}).join(' · ')+(criados?' (criei 7 dias novos no fim do plano)':''));
+    });
+}
+var _renderCronoOriginal=renderCrono;
+renderCrono=function(){ _renderCronoOriginal(); l3RenderCronoReorganizar(); };
+
+/* ---------- 4) Revisão em fila única ---------- */
+function l3FilaRevisao(){
+  var itens=[], vistos={};
+  try{ (typeof revisoesPendentes==='function'?revisoesPendentes():[]).forEach(function(r){
+    if(vistos[r.id]) return; vistos[r.id]=1;
+    var tipo=/^marcacao-pdf/.test(r.id)?'pdf':(/^erro-questao/.test(r.id)?'erro':'crono');
+    itens.push({tipo:tipo,icone:tipo==='pdf'?'📌':(tipo==='erro'?'🚨':'📚'),titulo:r.materia,sub:r.topico+(r.atrasada?' · atrasada':''),id:r.id,atrasada:!!r.atrasada});
+  }); }catch(e){}
+  var flashDue=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); });
+  if(flashDue.length) itens.push({tipo:'flash',icone:'🧠',titulo:'Flashcards para revisar hoje',sub:flashDue.length+' card(s) vencendo hoje',qtd:flashDue.length});
+  var hoje=todayISO();
+  function vadeDue(dataStr,idBase){
+    var base=l3ParseDataBR(dataStr); if(!base) return null;
+    var offs=[1,7,21];
+    for(var i=0;i<offs.length;i++){
+      var dt=new Date(base+'T00:00:00'); dt.setDate(dt.getDate()+offs[i]);
+      var iso=isoLocal(dt), id=idBase+'|'+offs[i];
+      if(iso<=hoje && (DB.revisoesFeitas||[]).indexOf(id)===-1 && !((DB.revisoesAdiadas||{})[id]>hoje))
+        return {id:id,atrasada:iso<hoje};
+    }
+    return null;
+  }
+  (DB.vadeGrifos||[]).forEach(function(g){
+    var d=vadeDue(g.data,'vade-grifo|'+g.id); if(!d||vistos[d.id]) return; vistos[d.id]=1;
+    itens.push({tipo:'vade',icone:'⚖️',titulo:'Vade Mecum — '+(g.lei||'Lei')+' Art. '+(g.artigo||''),sub:'🖍️ “'+String(g.trecho||'').slice(0,110)+'”'+(d.atrasada?' · atrasada':''),id:d.id,lei:g.lei,artigo:g.artigo,atrasada:d.atrasada});
+  });
+  (DB.vadeNotas||[]).forEach(function(n){
+    var d=vadeDue(n.data,'vade-nota|'+n.id); if(!d||vistos[d.id]) return; vistos[d.id]=1;
+    itens.push({tipo:'vade',icone:'⚖️',titulo:'Vade Mecum — '+(n.lei||'Lei')+' Art. '+(n.artigo||''),sub:'📝 '+String(n.nota||'').slice(0,110)+(d.atrasada?' · atrasada':''),id:d.id,lei:n.lei,artigo:n.artigo,atrasada:d.atrasada});
+  });
+  var errosAbertos=(DB.erros||[]).filter(function(e){ return !e.aprendido; });
+  var errosNaFila=itens.filter(function(i){return i.tipo==='erro';}).length;
+  if(errosAbertos.length && errosNaFila<errosAbertos.length)
+    itens.push({tipo:'erros-abertos',icone:'🚨',titulo:'Caderno de erros',sub:errosAbertos.length+' erro(s) ainda não aprendido(s) — refaça quando puder',qtd:errosAbertos.length});
+  itens.sort(function(a,b){ return (b.atrasada?1:0)-(a.atrasada?1:0); });
+  return itens;
+}
+var _l3FilaAtual=[];
+function l3RenderFilaUnica(){
+  var el=document.getElementById('revisaoConteudo'); if(!el) return;
+  var fila=l3FilaRevisao(); _l3FilaAtual=fila;
+  var cont={}; fila.forEach(function(i){ cont[i.tipo]=(cont[i.tipo]||0)+1; });
+  var resumo=[];
+  if(cont.flash) resumo.push('🧠 flashcards');
+  if(cont.erro||cont['erros-abertos']) resumo.push('🚨 erros');
+  if(cont.pdf) resumo.push('📌 marcações PDF');
+  if(cont.vade) resumo.push('⚖️ Vade Mecum');
+  if(cont.crono) resumo.push('📚 cronograma');
+  var html='<div class="card" style="border-color:var(--gold)"><h4>🔁 Revisar hoje — fila única</h4>'
+    +'<div class="muted" style="margin-top:4px">'+(fila.length
+      ? fila.length+' item(ns) numa fila só'+(resumo.length?' · '+resumo.join(' · '):'')+'. Faça um de cada vez, sem pressa.'
+      : '🎉 Nada para revisar hoje: flashcards, erros, marcações do PDF e do Vade Mecum estão em dia.')+'</div>';
+  fila.slice(0,30).forEach(function(it,idx){
+    html+='<div class="list-item"><b>'+it.icone+' '+escapeHtml(it.titulo)+'</b>'
+      +'<div class="muted" style="margin-top:3px">'+escapeHtml(it.sub||'')+'</div><div class="actionrow">';
+    if(it.tipo==='flash') html+='<span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="navigate(\'screen-flash\');setTimeout(iniciarRevisaoFlash,80)">🧠 Revisar agora</span>';
+    else if(it.tipo==='erros-abertos') html+='<span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="navigate(\'screen-erros\')">🚨 Abrir caderno de erros</span>';
+    else{
+      if(it.tipo==='vade'&&it.lei) html+='<span class="mini" onclick="l3AbrirVadeFila('+idx+')">⚖️ Abrir na lei</span>';
+      if(it.tipo==='pdf') html+='<span class="mini" onclick="navigate(\'screen-pdf\')">📌 Abrir PDF</span>';
+      if(it.tipo==='erro') html+='<span class="mini" onclick="navigate(\'screen-erros\')">🚨 Ver erro</span>';
+      html+='<span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="concluirRevisao(\''+String(it.id).replace(/'/g,"\\'")+'\')">✅ Concluí</span>'
+        +'<span class="mini" onclick="adiarRevisao(\''+String(it.id).replace(/'/g,"\\'")+'\')">⏭️ Amanhã</span>';
+    }
+    html+='</div></div>';
+  });
+  if(fila.length>30) html+='<div class="muted" style="margin-top:8px">…e mais '+(fila.length-30)+' item(ns) depois destes.</div>';
+  html+='</div>';
+  el.innerHTML=html+el.innerHTML;
+}
+function l3AbrirVadeFila(idx){ var it=_l3FilaAtual[idx]; if(it&&it.lei&&typeof vadeAbrirPorNome==='function') vadeAbrirPorNome(it.lei,it.artigo||undefined); }
+var _renderRevisaoOriginal=renderRevisao;
+renderRevisao=function(){ _renderRevisaoOriginal(); l3RenderFilaUnica(); };
+var _renderHomeOriginal=renderHome;
+renderHome=function(){ _renderHomeOriginal(); try{ var h=document.getElementById('hsRevisoes'); if(h) h.textContent=l3FilaRevisao().length; }catch(e){} };
+
+/* ---------- 8) Pomodoro flutuante ---------- */
+function l3PomoFlutuante(){
+  var el=document.getElementById('l3PomoFloat');
+  if(!el){
+    el=document.createElement('div'); el.id='l3PomoFloat';
+    el.style.cssText='position:fixed;right:14px;bottom:92px;z-index:90;display:none;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--gold);border-radius:999px;padding:9px 12px;box-shadow:0 10px 28px rgba(0,0,0,.45);cursor:pointer;font-weight:800;font-size:14px;color:var(--ink)';
+    el.innerHTML='<span id="l3PomoFloatTxt">⏱️ 25:00</span><button type="button" id="l3PomoFloatBtn" style="border:none;background:var(--gold);color:#1A0E07;border-radius:999px;padding:5px 10px;font-weight:800;cursor:pointer">⏸️</button>';
+    el.onclick=function(){ navigate('screen-pomo'); };
+    document.body.appendChild(el);
+    document.getElementById('l3PomoFloatBtn').onclick=function(ev){ ev.stopPropagation(); if(typeof togglePomodoro==='function') togglePomodoro(); l3PomoFlutuante(); };
+  }
+  var login=document.getElementById('login');
+  var logado=login && login.style.display==='none';
+  var comecou=(typeof pomoAtivo!=='undefined'&&pomoAtivo)||((pomoMin*60+pomoSeg)>0&&(pomoMin*60+pomoSeg)<(pomoDuracao||25)*60);
+  var mostrar=logado&&comecou&&currentScreen!=='screen-pomo';
+  el.style.display=mostrar?'flex':'none';
+  if(mostrar){
+    var falta=pomoAtivo&&pomoFimEm?Math.max(0,Math.ceil((pomoFimEm-Date.now())/1000)):(pomoMin*60+pomoSeg);
+    var txt=document.getElementById('l3PomoFloatTxt');
+    if(txt) txt.textContent=(pomoEhPausa?'☕ ':'⏱️ ')+String(Math.floor(falta/60)).padStart(2,'0')+':'+String(falta%60).padStart(2,'0')+(pomoAtivo?'':' · pausado');
+    var btn=document.getElementById('l3PomoFloatBtn'); if(btn) btn.textContent=pomoAtivo?'⏸️':'▶️';
+  }
+}
+setInterval(l3PomoFlutuante,600);
+
+/* ---------- 9) Fonte maior (Perfil/Acessibilidade) + 10) armazenamento ---------- */
+function l3FonteAtual(){
+  var v=parseFloat((DB&&DB.fonteApp)||localStorage.getItem('estudoturbo_fonte')||'1');
+  return [1,1.12,1.25,1.4].indexOf(v)>=0?v:1;
+}
+function l3AplicarFonte(v,salvarPref){
+  if([1,1.12,1.25,1.4].indexOf(v)<0) v=1;
+  ['shell','login'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.zoom=v===1?'':String(v); });
+  if(salvarPref){ DB.fonteApp=v; try{ localStorage.setItem('estudoturbo_fonte',String(v)); }catch(e){} salvar(); }
+  l3RenderPerfilExtra();
+}
+function l3TamanhoDB(){
+  try{ return new Blob([JSON.stringify(DB)]).size; }catch(e){ return 0; }
+}
+function l3FmtBytes(n){
+  if(n>=1048576) return (n/1048576).toFixed(1).replace('.',',')+' MB';
+  if(n>=1024) return Math.round(n/1024)+' KB';
+  return n+' B';
+}
+function l3RenderPerfilExtra(){
+  var el=document.getElementById('l3PerfilExtra'); if(!el) return;
+  var fonte=l3FonteAtual(), tam=l3TamanhoDB(), pct=Math.min(100,Math.round(tam/(5*1048576)*100));
+  var opcoes=[[1,'Normal'],[1.12,'Grande'],[1.25,'Maior'],[1.4,'Bem grande']];
+  el.innerHTML='<div class="perfil-grupo">♿ ACESSIBILIDADE</div><div class="card">'
+    +'<h4>🔤 Tamanho da fonte do app</h4><div class="muted" style="margin-top:4px">Aumenta textos e botões em todas as telas. Fica salvo neste aparelho e na sua conta.</div>'
+    +'<div class="pillrow" style="margin-top:10px">'+opcoes.map(function(o){
+      return '<span class="pill'+(fonte===o[0]?' on':'')+'" onclick="l3AplicarFonte('+o[0]+',true)">'+o[1]+'</span>';
+    }).join('')+'</div>'
+    +'<div style="margin-top:14px"><b>💾 Armazenamento dos seus dados</b>'
+    +'<div class="muted" style="margin-top:4px">Dados de estudo neste aparelho: <b>'+l3FmtBytes(tam)+'</b> de ~5 MB do navegador ('+pct+'%).'
+    +(pct>=80?' ⚠️ <b>Perto do limite:</b> fotos e arquivos grandes ficam guardados separados (IndexedDB) para não estourar; se encher, o app avisa e salva sem as fotos grandes neste aparelho, sem apagar seu histórico.'
+      :' PDFs da biblioteca e fotos grandes ficam guardados separados (IndexedDB), fora desse limite.')
+    +'</div><div style="height:9px;border-radius:99px;background:var(--surface3);margin-top:7px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(pct>=80?'var(--danger)':'var(--teal)')+'"></div></div>'
+    +'<div id="l3StorageEstimate" class="muted" style="margin-top:6px"></div></div></div>';
+  if(navigator.storage&&navigator.storage.estimate){
+    navigator.storage.estimate().then(function(est){
+      var s=document.getElementById('l3StorageEstimate'); if(!s||!est||!est.quota) return;
+      s.textContent='Espaço total do app neste aparelho (com PDFs/fotos separados): '+l3FmtBytes(est.usage||0)+' usados de '+l3FmtBytes(est.quota)+' disponíveis.';
+    }).catch(function(){});
+  }
+}
+var _renderPerfilOriginal=renderPerfil;
+renderPerfil=function(){ _renderPerfilOriginal(); l3RenderPerfilExtra(); };
+
+/* ---------- 10) Salvar seguro + anti-spam básico ---------- */
+var _salvarOriginal=salvar, _l3AvisouArmazenamento=false;
+salvar=function(){
+  try{
+    var tam=l3TamanhoDB();
+    if(tam>3.8*1048576&&!_l3AvisouArmazenamento){
+      _l3AvisouArmazenamento=true;
+      setTimeout(function(){ toast('⚠️ Seus dados estão perto do limite do aparelho ('+l3FmtBytes(tam)+'). PDFs/fotos grandes ficam separados; veja Perfil → Acessibilidade.'); },300);
+    }
+    _salvarOriginal();
+  }catch(e){
+    /* Quota estourada: salva cópia sem fotos grandes NESTE aparelho,
+       mantendo histórico/textos. Nada é apagado da memória/conta. */
+    try{
+      var copia=JSON.parse(JSON.stringify(DB));
+      ['erros','redacoes','casos'].forEach(function(k){
+        (copia[k]||[]).forEach(function(it){
+          ['foto','imagem','dataUrl'].forEach(function(campo){
+            if(it&&typeof it[campo]==='string'&&it[campo].length>50000){ it[campo]=''; it.fotoForaDoAparelho=true; }
+          });
+        });
+      });
+      localStorage.setItem('estudoturbo_db',JSON.stringify(copia));
+      if(typeof Cloud!=='undefined'&&Cloud&&Cloud.agendarPush) Cloud.agendarPush();
+      toast('⚠️ Armazenamento cheio: salvei tudo sem as fotos grandes neste aparelho. Seu histórico continua intacto.');
+    }catch(e2){
+      toast('⚠️ Não consegui salvar neste aparelho (armazenamento cheio). Libere espaço e tente de novo — nada foi apagado.');
+    }
+  }
+};
+function l3AntiSpam(texto){
+  var t=String(texto||'').trim(), norm=l3NormTxt(t);
+  if(!t) return 'Escreva algo primeiro.';
+  var links=(t.match(/https?:\/\/|www\.|\.com\.br|\.com\b/gi)||[]).length;
+  if(links>2) return 'Muitos links de uma vez parece spam — deixe no máximo 2.';
+  if(/(.)\1{14,}/.test(t)) return 'Texto com muitas letras repetidas parece spam.';
+  var palavras=norm.split(' ').filter(Boolean), cont={}, maxRep=0;
+  palavras.forEach(function(p){ cont[p]=(cont[p]||0)+1; if(cont[p]>maxRep) maxRep=cont[p]; });
+  if(palavras.length>=8&&maxRep/palavras.length>0.45) return 'Texto muito repetido parece spam — escreva com suas palavras.';
+  var proibidas=['porra','caralho','puta que pariu','filho da puta','fdp','merda','buceta','viado','nigger','nazista'];
+  for(var i=0;i<proibidas.length;i++){ if(norm.indexOf(proibidas[i])>=0) return 'Vamos manter o respeito 💜 Tire o xingamento e envie de novo.'; }
+  if(/(ganhe dinheiro|pix gratis|clique aqui e ganhe|renda extra garantida)/.test(norm)) return 'Isso parece propaganda/spam e não foi enviado.';
+  return null;
+}
+var _qcEnviarOriginal=qcEnviar;
+qcEnviar=function(idx,area){
+  var campo=document.getElementById('qcTexto-'+area);
+  var motivo=l3AntiSpam(campo?campo.value:'');
+  if(motivo){ toast('🚫 '+motivo); return; }
+  return _qcEnviarOriginal(idx,area);
+};
+var _rkCompartilharOriginal=rkCompartilharGabarito;
+rkCompartilharGabarito=function(){
+  var textos=['rkGabConcurso','rkVagaCargo'].map(function(id){ var e=document.getElementById(id); return e?e.value:''; }).join(' ');
+  var motivo=l3AntiSpam(textos||'gabarito');
+  if(motivo){ toast('🚫 '+motivo); return; }
+  return _rkCompartilharOriginal();
+};
+
+/* init 3a */
+try{ l3AplicarFonte(l3FonteAtual(),false); }catch(e){}
+document.addEventListener('DOMContentLoaded',function(){
+  setTimeout(function(){ try{ l3AplicarFonte(l3FonteAtual(),false); l3PomoFlutuante(); }catch(e){} },120);
+});
 
 </script>
 </body>
