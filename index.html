@@ -340,6 +340,8 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
       <input class="field" id="horasPorDia" type="number" min="0.5" max="16" step="0.5" placeholder="Ex.: 3">
       <label class="field-label" for="dataInicioCrono">Data de início</label>
       <input class="field" id="dataInicioCrono" type="date">
+      <label class="field-label" for="dataProvaCrono">🎯 Data da prova (opcional)</label>
+      <input class="field" id="dataProvaCrono" type="date">
       <div class="field-label">Dias da semana de estudo</div>
       <div class="pillrow" id="diasSemanaRow">
         <span class="pill on" data-dia="1" onclick="toggleDiaSemana(this)">Seg</span>
@@ -369,6 +371,7 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
         <span class="pill" onclick="limparEdital()" data-i18n="btn_limpar">🗑️ Limpar</span>
       </div>
       <button class="btn ghost sm" style="margin-top:10px;height:44px" onclick="detectarMateriasDoEdital()" data-i18n="btn_detectar">🔍 Detectar matérias e tópicos</button>
+      <div id="estruturaEditalPreview"></div>
     </div>
     <div class="card">
       <h4>📖 Suas matérias</h4>
@@ -1798,7 +1801,7 @@ function setEstilo(e){
   document.getElementById('estilo-'+e).classList.add('on');
   var textos={
     fixo3:'Todo dia você estuda 3 matérias diferentes, revezando entre todas.',
-    ciclo:'Você estuda 1 matéria por dia, passando pelo ciclo de matérias em ordem.',
+    ciclo:'Ciclo de estudos: blocos de matérias girando no mesmo dia, conforme suas horas. Matéria fraca gira mais.',
     peso:'Cada matéria recebe um peso — as de peso maior aparecem com mais frequência.'
   };
   document.getElementById('estiloExplica').textContent=textos[e];
@@ -1890,7 +1893,7 @@ function tituloCase(str){
   return String(str).toLowerCase().replace(/(^|\s)([a-zà-ÿ])/g, function(m,p1,p2){ return p1+p2.toUpperCase(); });
 }
 function parseEdital(txt){
-  var materias={}, ordem=[], matAtual=null, assuntoAtual=null;
+  var materias={}, ordem=[], grupos={}, grupoAtual='', matAtual=null, assuntoAtual=null;
   var conhecidas=['Língua Portuguesa','Português','Raciocínio Lógico','Raciocínio Lógico-Matemático','Matemática','Informática','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Direito Civil','Direito Previdenciário','Legislação Previdenciária','Direito Tributário','Direito do Trabalho','Direito Processual do Trabalho','Administração Pública','Administração Geral','Administração Financeira e Orçamentária','Contabilidade','Estatística','Arquivologia','Ética no Serviço Público','Atualidades','Conhecimentos Gerais','Geografia','História','Legislação','Redação Oficial','Seguridade Social','Noções de Direito','Políticas Públicas','Atendimento ao Público','Vendas e Negociação','Tecnologia da Informação'];
   function iniciar(nome){
     nome=String(nome||'').replace(/[:;.]+$/,'').trim();
@@ -1898,20 +1901,32 @@ function parseEdital(txt){
     nome=chave||tituloCase(nome);
     if(!nome||/^(conhecimentos basicos|conhecimentos especificos|conhecimentos gerais|conteudo programatico|programa de provas)$/i.test(normalizarCabecalhoEdital(nome))) return;
     matAtual=nome;
-    if(!materias[matAtual]){materias[matAtual]=[];ordem.push(matAtual);}
+    if(!materias[matAtual]){materias[matAtual]=[];ordem.push(matAtual);grupos[matAtual]=grupoAtual;}
     assuntoAtual=null;
   }
   function adicionarTopico(valor){
     if(!matAtual) iniciar('Conteúdo do edital');
     if(!assuntoAtual){assuntoAtual={assunto:'Conteúdo programático',topicos:[]};materias[matAtual].push(assuntoAtual);}
-    var partes=String(valor||'').split(/;\s*(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map(function(x){return x.trim();}).filter(function(x){return x.length>2;});
+    var partes=String(valor||'').split(/;\s*/).map(function(x){return x.trim();}).filter(function(x){return x.length>2;});
     (partes.length?partes:[valor]).forEach(function(x){if(!assuntoAtual.topicos.some(function(y){return normalizarCabecalhoEdital(y)===normalizarCabecalhoEdital(x);}))assuntoAtual.topicos.push(x);});
+  }
+  function novoAssunto(valor){
+    var partes=String(valor||'').split(/;\s*/).map(function(x){return x.trim();}).filter(function(x){return x.length>2;});
+    assuntoAtual={assunto:(partes[0]||valor).slice(0,180),topicos:[]};
+    materias[matAtual].push(assuntoAtual);
+    partes.slice(1).forEach(function(x){adicionarTopico(x);});
   }
   String(txt||'').split(/\r?\n/).forEach(function(raw){
     var line=raw.replace(/[•●▪◦·]/g,' ').replace(/^\s*[-–—*]+\s*/,'').replace(/\s+/g,' ').trim();
     if(line.length<3||/^\d{1,4}$/.test(line))return;
+    var gm=line.match(/^conhecimentos\s+(b[aá]sicos|espec[ií]ficos)/i);
+    if(gm) grupoAtual=/b[aá]sicos/i.test(gm[1])?'Conhecimentos Básicos':'Conhecimentos Específicos';
     line=line.replace(/^conhecimentos\s+(?:b[aá]sicos|espec[ií]ficos|gerais)(?:\s+e\s+(?:b[aá]sicos|espec[ií]ficos))?\s*[:–—-]\s*/i,'');
     var normal=normalizarCabecalhoEdital(line);
+    if(line.length<90 && /conhecimentos (basicos|especificos)/.test(normal) && !/[.;]/.test(line.replace(/^\d+(\.\d+)*\.?\s*/,''))){
+      grupoAtual=/basicos/.test(normal)?'Conhecimentos Básicos':'Conhecimentos Específicos'; return;
+    }
+    if(/^cargo( [0-9]+)?( |$)/.test(normal) && line.length<160) return;
     if(!line||/^(conhecimentos( basicos| especificos| gerais| basicos e especificos)?|conteudo programatico|conteudos programaticos|programa de provas|programa de estudos|objetos de avaliacao|habilidades e conhecimentos|cargo|cargo pretendido|anexo( [ivx0-9]+)?)$/.test(normal))return;
     if(/^(prova discursiva|criterios de avaliacao|avaliacao de titulos|resultado final|cronograma|disposicoes finais|dos recursos|das inscricoes|remuneracao|carga horaria)/.test(normal))return;
     var numerada=line.match(/^(\d+(?:\.\d+){0,5})\s*[.)-]?\s+(.+)$/);
@@ -1922,8 +1937,8 @@ function parseEdital(txt){
       var caixaAlta=line.length<100&&line===line.toLocaleUpperCase('pt-BR')&&/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(line)&&!/[.!?;]$/.test(line);
       if(conhecida||(profundidade===1&&caixaAlta)){iniciar(conhecida||line);return;}
       if(!matAtual)iniciar('Conteúdo do edital');
-      if(profundidade===2||!assuntoAtual){assuntoAtual={assunto:line.slice(0,180),topicos:[]};materias[matAtual].push(assuntoAtual);}
-      else adicionarTopico(line);
+      if(profundidade===1) novoAssunto(line);
+      else { if(!assuntoAtual) novoAssunto('Conteúdo programático'); adicionarTopico(line); }
       return;
     }
     var inline=conhecidas.find(function(x){return normal.indexOf(normalizarCabecalhoEdital(x)+' ')===0;});
@@ -1933,7 +1948,7 @@ function parseEdital(txt){
     if(conhecidaExata||cabecalho){iniciar(conhecidaExata||line);return;}
     adicionarTopico(line);
   });
-  return {materias:materias,ordem:ordem};
+  return {materias:materias,ordem:ordem,grupos:grupos};
 }
 function flattenUnidades(assuntosArr){
   var out=[];
@@ -1955,14 +1970,71 @@ function topicosPara(nome, parsedEdital){
   }
   return [{assunto:'Conteúdo programático',topico:'Estudo do conteúdo informado no edital'}];
 }
+function nivelMateria(nome){
+  var n=(DB.niveisMaterias||{})[nome];
+  return (n==='fraca'||n==='forte')?n:'media';
+}
+function multiplicadorNivel(nome){
+  var n=nivelMateria(nome);
+  return n==='fraca'?1.6:(n==='forte'?0.7:1);
+}
+function setNivelMateria(idx,nivel){
+  var parsed=window._estruturaEdital; if(!parsed||!parsed.ordem[idx]) return;
+  if(!DB.niveisMaterias) DB.niveisMaterias={};
+  DB.niveisMaterias[parsed.ordem[idx]]=nivel; salvar();
+  renderEstruturaEdital();
+  toast('Nível de '+parsed.ordem[idx]+': '+nivel+(nivel==='fraca'?' — vai receber mais tempo 💪':''));
+}
+function removerItemEstrutura(mi,ai,ti){
+  var parsed=window._estruturaEdital; if(!parsed) return;
+  var nome=parsed.ordem[mi];
+  if(ai<0){ parsed.ordem.splice(mi,1); delete parsed.materias[nome]; }
+  else if(ti<0){ parsed.materias[nome].splice(ai,1); }
+  else { parsed.materias[nome][ai].topicos.splice(ti,1); }
+  document.getElementById('matsInput').value=parsed.ordem.join('\n');
+  onMatsInput(); renderEstruturaEdital();
+}
+function renderEstruturaEdital(){
+  var el=document.getElementById('estruturaEditalPreview'); if(!el) return;
+  var parsed=window._estruturaEdital;
+  if(!parsed||!parsed.ordem.length){ el.innerHTML=''; return; }
+  var totalTop=0;
+  var html='<div class="card" style="margin-top:12px"><h4>🗂️ Confira a divisão do edital</h4>'+
+    '<div class="muted" style="margin:4px 0 10px">Matéria → tópico → subtópico. Toque no ✕ para tirar o que não quiser e marque seu nível: matéria fraca recebe mais tempo no cronograma.</div>';
+  var grupoAnterior='';
+  parsed.ordem.forEach(function(nome,mi){
+    var grupo=(parsed.grupos||{})[nome]||'';
+    if(grupo&&grupo!==grupoAnterior){ html+='<div style="font-weight:800;margin:12px 0 6px;color:var(--teal)">'+escapeHtml(grupo)+'</div>'; grupoAnterior=grupo; }
+    var nivel=nivelMateria(nome);
+    html+='<div style="margin-top:12px"><div class="row" style="align-items:center"><b style="flex:1">📚 '+escapeHtml(nome)+'</b>'+
+      '<span class="mini" onclick="removerItemEstrutura('+mi+',-1,-1)">✕</span></div>'+
+      '<div class="pillrow" style="margin:6px 0">'+
+      ['fraca','media','forte'].map(function(n){
+        var rot=n==='fraca'?'🔴 Fraca':(n==='media'?'🟡 Média':'🟢 Forte');
+        return '<span class="pill'+(nivel===n?' on':'')+'" onclick="setNivelMateria('+mi+',\''+n+'\')">'+rot+'</span>';
+      }).join('')+'</div>';
+    (parsed.materias[nome]||[]).forEach(function(a,ai){
+      totalTop++;
+      html+='<div style="margin:6px 0 2px 10px"><b>'+(ai+1)+'. '+escapeHtml(a.assunto)+'</b> <span class="mini" onclick="removerItemEstrutura('+mi+','+ai+',-1)">✕</span></div>';
+      (a.topicos||[]).forEach(function(t,ti){
+        html+='<div class="muted" style="margin:2px 0 2px 28px">'+(ai+1)+'.'+(ti+1)+' '+escapeHtml(t)+' <span class="mini" onclick="removerItemEstrutura('+mi+','+ai+','+ti+')">✕</span></div>';
+      });
+    });
+    html+='</div>';
+  });
+  html+='<div class="muted" style="margin-top:12px">'+parsed.ordem.length+' matéria(s) • '+totalTop+' tópico(s). Se algo ficou errado, ajuste o texto acima e toque em Detectar de novo.</div></div>';
+  el.innerHTML=html;
+}
 function detectarMateriasDoEdital(){
   var txt=document.getElementById('editalInput').value;
   if(!txt.trim()){ toast('Cole ou envie o edital primeiro'); return; }
-  var parsed=parseEdital(txt);
+  var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
+  var parsed=parseEdital(extrairConteudoProgramatico(txt,cargo));
   if(!parsed.ordem.length){ toast('Não consegui identificar matérias — verifique a formatação'); return; }
+  window._estruturaEdital=parsed;
   document.getElementById('matsInput').value=parsed.ordem.join('\n');
-  onMatsInput();
-  toast(parsed.ordem.length+' matéria(s) detectada(s) no edital');
+  onMatsInput(); renderEstruturaEdital();
+  toast(parsed.ordem.length+' matéria(s) detectada(s) — confira a divisão abaixo');
 }
 /* Agrupa itens de texto extraídos do PDF em linhas por posição vertical (Y) */
 function itensParaLinhas(items){
@@ -2135,7 +2207,7 @@ function gerarCronograma(){
   onMatsInput();
   var nomes=DB.materias.map(function(m){return m.nome;}).filter(Boolean);
   if(!nomes.length){ toast('Adicione ao menos 1 matéria'); return; }
-  var parsedEdital=parseEdital(document.getElementById('editalInput').value||'');
+  var parsedEdital=window._estruturaEdital||parseEdital(document.getElementById('editalInput').value||'');
   var topicMap={}; nomes.forEach(function(n){ topicMap[n]=topicosPara(n, parsedEdital); });
   var cursor={};
   function nextTopico(nome){
@@ -2153,20 +2225,24 @@ function gerarCronograma(){
     };
   }
   var dias=DB.config.dias;
+  var opPre=lerOpcoesCronograma();
+  var itensNivel=nomes.map(function(n){
+    var m=DB.materias.find(function(x){return x.nome===n;})||{};
+    return {key:n, weight:Math.max(0.3,(DB.config.estilo==='peso'?Math.max(1,m.peso||1):1)*multiplicadorNivel(n))};
+  });
   var dayPlan=[];
   if(DB.config.estilo==='fixo3'){
-    var ptr=0;
-    for(var d=0; d<dias; d++){
-      var picks=[]; var qtd=Math.min(3,nomes.length);
-      for(var i=0;i<qtd;i++) picks.push(nomes[(ptr+i)%nomes.length]);
-      ptr=(ptr+3)%nomes.length;
-      dayPlan.push(picks);
-    }
+    var seqF=weightedRoundRobin(itensNivel,dias*Math.min(3,nomes.length));
+    for(var d=0; d<dias; d++) dayPlan.push(seqF.slice(d*Math.min(3,nomes.length),(d+1)*Math.min(3,nomes.length)));
   } else if(DB.config.estilo==='ciclo'){
-    for(var d2=0; d2<dias; d2++) dayPlan.push([nomes[d2%nomes.length]]);
+    /* Ciclo de estudos: blocos de matérias girando no mesmo dia,
+       conforme as horas disponíveis (1 bloco ≈ 1h, de 2 a 4 blocos). */
+    var blocos=opPre.horasPorDia?Math.max(2,Math.min(4,Math.round(opPre.horasPorDia))):2;
+    blocos=Math.min(blocos,nomes.length);
+    var seqC=weightedRoundRobin(itensNivel,dias*blocos);
+    for(var d2=0; d2<dias; d2++) dayPlan.push(seqC.slice(d2*blocos,(d2+1)*blocos));
   } else {
-    var items=DB.materias.filter(function(m){return m.nome;}).map(function(m){ return {key:m.nome, weight:Math.max(1,m.peso||1)}; });
-    dayPlan=weightedRoundRobin(items,dias).map(function(p){ return [p]; });
+    dayPlan=weightedRoundRobin(itensNivel,dias).map(function(p){ return [p]; });
   }
   var hoje=new Date();
   var diasArr=dayPlan.map(function(matsDoDia,i){
@@ -2184,7 +2260,7 @@ function gerarCronograma(){
     dias:diasArr, estilo:DB.config.estilo, materias:nomes.slice(), criadoEm:new Date().toLocaleDateString('pt-BR')
   };
   var opLocal=lerOpcoesCronograma(); aplicarDatasETempos(diasArr,opLocal);
-  novo.horasPorDia=opLocal.horasPorDia; novo.dataInicio=opLocal.dataInicio; novo.diasSemana=opLocal.diasSemana;
+  novo.horasPorDia=opLocal.horasPorDia; novo.dataInicio=opLocal.dataInicio; novo.diasSemana=opLocal.diasSemana; novo.dataProva=opLocal.dataProva; novo.niveisMaterias=Object.assign({},DB.niveisMaterias||{});
   DB.cronogramas.push(novo);
   DB.cronogramaAtivo=novo.id;
   salvar();
@@ -2223,7 +2299,26 @@ function renderCrono(){
       diaHoje.tarefas.map(function(t){ return '<div style="margin-top:8px;font-size:14px">'+capitalizar(t.frase||t.full)+'</div>'; }).join('')+
       '</div>';
   }
-  el.innerHTML=banner+'<div class="row" style="padding:0 20px;gap:10px">'+
+  var extra='';
+  if(ativo.dataProva){
+    var faltam=Math.ceil((new Date(ativo.dataProva+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000);
+    extra+='<div class="card" style="border-color:var(--gold);text-align:center"><b style="font-size:17px">🎯 '+(faltam>1?faltam+' dias para a prova':(faltam===1?'Amanhã é a prova!':(faltam===0?'Hoje é o dia da prova! Boa prova! 🍀':'Prova já passou')))+'</b><div class="muted">Data da prova: '+new Date(ativo.dataProva+'T00:00:00').toLocaleDateString('pt-BR')+'</div></div>';
+  }
+  var prog={};
+  ativo.dias.forEach(function(d){ (d.tarefas||[]).forEach(function(t){
+    if(!prog[t.materia]) prog[t.materia]={total:0,feitas:0};
+    prog[t.materia].total++; if(t.estudada) prog[t.materia].feitas++;
+  });});
+  var matsProg=Object.keys(prog);
+  if(matsProg.length){
+    extra+='<div class="card"><h4>📊 Progresso por matéria</h4>'+matsProg.map(function(m){
+      var pc=prog[m].total?Math.round(prog[m].feitas/prog[m].total*100):0;
+      var nv=(ativo.niveisMaterias||{})[m];
+      return '<div style="margin-top:10px"><div class="row" style="align-items:center"><span style="flex:1;font-size:13px"><b>'+escapeHtml(m)+'</b>'+(nv==='fraca'?' 🔴':(nv==='forte'?' 🟢':''))+'</span><span class="muted">'+prog[m].feitas+'/'+prog[m].total+' • '+pc+'%</span></div>'+
+      '<div style="height:9px;border-radius:99px;background:var(--surface3);margin-top:5px;overflow:hidden"><div style="height:100%;width:'+pc+'%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--gold))"></div></div></div>';
+    }).join('')+'</div>';
+  }
+  el.innerHTML=banner+extra+'<div class="row" style="padding:0 20px;gap:10px">'+
     '<button class="btn sm ghost" onclick="renomearCrono()">✏️ Renomear</button>'+
     '<button class="btn sm ghost" onclick="duplicarCrono()">📋 Duplicar</button>'+
     '<button class="btn sm danger" onclick="excluirCrono()">🗑️ Excluir</button></div>'+
@@ -4024,7 +4119,9 @@ function lerOpcoesCronograma(){
   var diasSemana=[];
   document.querySelectorAll('#diasSemanaRow .pill.on').forEach(function(p){ diasSemana.push(parseInt(p.getAttribute('data-dia'),10)); });
   if(!diasSemana.length) diasSemana=[0,1,2,3,4,5,6];
-  return {horasPorDia:horas, dataInicio:dataInicio, diasSemana:diasSemana};
+  var pEl=document.getElementById('dataProvaCrono');
+  var dataProva=(pEl&&/^\d{4}-\d{2}-\d{2}$/.test(pEl.value||''))?pEl.value:null;
+  return {horasPorDia:horas, dataInicio:dataInicio, diasSemana:diasSemana, dataProva:dataProva};
 }
 function aplicarDatasETempos(diasArr, op){
   op=op||lerOpcoesCronograma();
@@ -4040,8 +4137,13 @@ function aplicarDatasETempos(diasArr, op){
     var tarefas=d.tarefas||[];
     if(op.horasPorDia && tarefas.length){
       var total=Math.round(op.horasPorDia*60);
-      var base=Math.floor(total/tarefas.length), resto=total-base*tarefas.length;
-      tarefas.forEach(function(t,i){ t.tempoMinutos=base+(i<resto?1:0); });
+      var pesosT=tarefas.map(function(t){ return (typeof multiplicadorNivel==='function')?multiplicadorNivel(t.materia):1; });
+      var somaP=pesosT.reduce(function(a,b){return a+b;},0)||tarefas.length;
+      var usados=0;
+      tarefas.forEach(function(t,i){
+        t.tempoMinutos=(i===tarefas.length-1)?Math.max(5,total-usados):Math.max(5,Math.round(total*pesosT[i]/somaP));
+        usados+=t.tempoMinutos;
+      });
     }else{
       tarefas.forEach(function(t){ delete t.tempoMinutos; });
     }
@@ -4693,10 +4795,10 @@ async function gerarCronogramaIA(){
        Não enviar edital integral para IA nem tentar adivinhar o cargo/seção. */
     var textoParaGerar=extrairConteudoProgramatico(texto,cargo);
     if(textoParaGerar && textoParaGerar!==texto) document.getElementById('editalInput').value=textoParaGerar;
-    var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(1,Number(m.peso)||1); });
+    var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(1,Math.round((Number(m.peso)||1)*multiplicadorNivel(m.nome)*2)/2); });
     var pesosInformados=Object.keys(pesosAtuais).map(function(nome){ return {materia:nome,peso:pesosAtuais[nome]}; });
     var opCrono=lerOpcoesCronograma();
-    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana});
+    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:DB.niveisMaterias||{}});
     if(r&&r.erro) throw new Error(r.erro);
     if(!r||!Array.isArray(r.dias)||!r.dias.length) throw new Error('O organizador não retornou dias de estudo.');
     /* A distribuição por estilo e peso já é calculada no Supabase. Não a refazemos no navegador para não perder tópicos. */
@@ -4704,7 +4806,7 @@ async function gerarCronogramaIA(){
     var diasArr=diasFonte.slice(0,DB.config.dias).map(function(d,i){var data=new Date(Date.now()+i*86400000);return {dia:i+1,diaSemana:['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][data.getDay()],dataBR:data.toLocaleDateString('pt-BR'),dataISO:isoLocal(data),tarefas:(d.tarefas||[]).map(function(t){return {materia:t.materia,assunto:t.assunto,topico:t.topico,full:t.materia+' — '+t.assunto+' — '+t.topico,frase:t.frase||('Hoje você vai estudar '+t.topico+'.'),estudada:false,dataEstudo:null};})};});
     var materiasGeradas=Array.isArray(r.materias)?r.materias:[];
     aplicarDatasETempos(diasArr,opCrono);
-    var novo={id:Date.now(),nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+diasArr.length+'d',dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana};
+    var novo={id:Date.now(),nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+diasArr.length+'d',dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:Object.assign({},DB.niveisMaterias||{})};
     DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;
     if(materiasGeradas.length){document.getElementById('matsInput').value=materiasGeradas.join('\n');onMatsInput();}
     salvar();
