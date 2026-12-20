@@ -2543,25 +2543,36 @@ function extrairConteudoProgramatico(txt,cargo){
   /* Edital verticalizado (materias/topicos ja separados, sem regras
      do edital inteiro) entra direto, sem reprocessar como edital. */
   var textoNorm=norm.join(' ');
-  var temRegrasEdital=/(das inscricoes|dos criterios de avaliacao|disposicoes gerais|disposicoes finais|resultado final|folha de respostas|local de prova)/.test(textoNorm);
+  var temRegrasEdital=/(das inscricoes|dos criterios de avaliacao|disposicoes gerais|disposicoes finais|resultado final|folha de respostas|local de prova|\bgex\b|gerencias executivas|quadro de vagas|distribuicao (das|de) vagas|lotacao|cidade de realizacao do curso)/.test(textoNorm);
   var qtdMaterias=norm.filter(function(n){return conhecidas.some(function(m){return n===m||n.indexOf(m+' ')===0;});}).length;
   var marcadoresVerticalizado=(textoNorm.match(/\b(materia|topico|subtopico|assunto)\s*:/g)||[]).length;
   var verticalizado=!temRegrasEdital && (qtdMaterias>=2 || marcadoresVerticalizado>=2
     || (/conhecimentos (basicos|especificos)/.test(textoNorm) && qtdMaterias>=1));
+  function ehTabelaAdministrativa(n){
+    /* Tabela de vagas/lotacao/GEX/cidade/curso de formacao e anexo
+       administrativo NUNCA e conteudo programatico. */
+    return /\bgex\b|gerencias? executivas?|quadro de vagas|distribuicao (das|de) vagas|\blotacao\b|localidades de (lotacao|curso|prova)|cidades? de realizacao do curso|unidades? de lotacao|municipios? de lotacao/.test(n);
+  }
   function ehRegra(n){
     return /(^|\s)(importante|observacao|atencao)(\s|:|$)/.test(n)
+      || ehTabelaAdministrativa(n)
       || /candidato|provas objetivas terao|local de prova|locais de prova|data provavel|duracao de \d|endereco eletronico|cebraspe|eliminad|classificacao alguma|resultado final|inscricoes|remuneracao|atribuicoes|requisitos|disposicoes|criterios de avaliacao|curso de formacao|folha de respostas|pedidos de|consulta aos|comparecimento|identificacao correta/.test(n);
   }
   function pontuar(inicio){
     var fimJ=Math.min(linhas.length,inicio+140), pontos=0, materias=0, regras=0, semis=0;
     for(var i=inicio;i<fimJ;i++){
       var n=norm[i];
+      /* A janela para no fim da secao: tabela GEX/anexo DEPOIS do
+         conteudo nao pode derrubar a pontuacao da secao certa. */
+      if(i>inicio+2 && /^(\d+ )*(anexo|disposicoes finais|disposicoes gerais|quadro de vagas|gex\b|gerencias executivas)/.test(n)
+         && !/(conteudo programatico|objetos de avaliacao)/.test(n)) break;
       if(/objetos de avaliacao/.test(n)) pontos+=25;
       if(/^(\d+ )*(conhecimentos basicos|conhecimentos especificos|conteudo programatico)/.test(n)) pontos+=18;
       var ehMateria=conhecidas.some(function(m){return n===m||n.indexOf(m+' ')===0||n.indexOf(m+':')===0;});
       if(ehMateria){ materias++; pontos+=14; }
       semis+=(linhas[i].match(/;/g)||[]).length;
       if(ehRegra(n)) regras++;
+      if(ehTabelaAdministrativa(n)) pontos-=10;
       if(/https?:|www\./.test(linhas[i])) pontos-=8;
     }
     pontos+=Math.min(30,semis);
@@ -2588,7 +2599,7 @@ function extrairConteudoProgramatico(txt,cargo){
   }
   if(!melhor || melhor.pontos<35 || (melhor.materias<2 && melhor.semis<8)){
     var junto=norm.join(' ');
-    var pareceEdital=linhas.join(' ').length>2500 || /(inscricoes|remuneracao|atribuicoes|disposicoes|candidato)/.test(junto);
+    var pareceEdital=linhas.join(' ').length>2500 || /(inscricoes|remuneracao|atribuicoes|disposicoes|candidato|\bgex\b|quadro de vagas|lotacao)/.test(junto);
     return pareceEdital?'':linhas.join('\n');
   }
   var inicio=melhor.i;
@@ -2599,13 +2610,19 @@ function extrairConteudoProgramatico(txt,cargo){
   }
   var maiorInicio=parseInt((norm[inicio].match(/^(\d+)\b/)||[])[1],10)||null;
   var fim=linhas.length;
-  var fimRe=/^(\d+ )*(disposicoes gerais|disposicoes finais|cronograma do concurso|dos recursos|resultado final|das inscricoes|inscricoes|anexo [ivx0-9]+ (cronograma|formulario|modelo|declaracao))/;
+  var fimRe=/^(\d+ )*(disposicoes gerais|disposicoes finais|cronograma do concurso|dos recursos|resultado final|das inscricoes|inscricoes|do curso de formacao|curso de formacao|anexo [ivx0-9]+ (cronograma|formulario|modelo|declaracao|quadro|vagas|lotacao|localidades))/;
   for(var k=inicio+3;k<linhas.length;k++){
     var n=norm[k];
+    var semNumFim=n.replace(/^\d+( \d+)* /,'');
+    /* Anexo/tabela de vagas, GEX, lotacao ou cidade encerra o conteudo.
+       So nao encerra se o proprio anexo for o conteudo programatico. */
+    if(/^(anexo|quadro de vagas|distribuicao (das|de) vagas|gex\b|gerencias executivas|localidades|lotacao|cidades? de realizacao)/.test(semNumFim)
+       && !/(conteudo programatico|objetos de avaliacao|conhecimentos (basicos|especificos))/.test(semNumFim)
+       && linhas[k].length<220){ fim=k; break; }
     if(fimRe.test(n) && linhas[k].length<180){ fim=k; break; }
     var maior=parseInt((n.match(/^(\d+)\b/)||[])[1],10)||null;
     if(maiorInicio && maior && maior>maiorInicio && linhas[k].length<140
-       && /^(das|dos|da|do|disposicoes|cronograma|resultado|recursos|inscricoes|curso|prova)/.test(n.replace(/^\d+ /,''))){ fim=k; break; }
+       && /^(das|dos|da|do|disposicoes|cronograma|resultado|recursos|inscricoes|curso|prova|anexo|quadro|vagas|lotacao|localidades)/.test(n.replace(/^\d+ /,''))){ fim=k; break; }
   }
   var recorte=linhas.slice(inicio,fim);
   var cargoNorm=normalizarCabecalhoEdital(cargo||'');
@@ -2636,24 +2653,45 @@ function extrairConteudoProgramatico(txt,cargo){
       var acertos=palavrasCargo.filter(function(w){return n.indexOf(w)>=0;}).length;
       return acertos>=Math.max(1,Math.ceil(palavrasCargo.length*0.5));
     }
-    var posCargo=-1, algumTituloCargo=false;
+    var posCargo=-1, algumTituloCargo=false, titulosCargo=[], casamCargo=[];
     for(var c=0;c<recNorm.length;c++){
-      if(ehTituloCargo(recNorm[c],recorte[c])) algumTituloCargo=true;
-      if(recorte[c].length<200 && casaCargo(recNorm[c]) && (ehTituloCargo(recNorm[c],recorte[c]) || recNorm[c].indexOf(cargoNorm)>=0)){ posCargo=c; break; }
+      if(ehTituloCargo(recNorm[c],recorte[c])){ algumTituloCargo=true; titulosCargo.push(c); }
+      if(recorte[c].length<200 && casaCargo(recNorm[c]) && (ehTituloCargo(recNorm[c],recorte[c]) || recNorm[c].indexOf(cargoNorm)>=0)){
+        if(posCargo<0) posCargo=c;
+        if(ehTituloCargo(recNorm[c],recorte[c])) casamCargo.push(c);
+      }
     }
     /* Cargo escrito nao achado num edital com secoes de cargo:
        nao entrega o conteudo do outro cargo. */
     if(posCargo<0 && algumTituloCargo) return '';
+    /* Dois cargos e o nome escrito casa com mais de uma secao
+       (ex.: so "seguro social", ou "tecnico" com dois tecnicos):
+       sem certeza, nao chuta — a tela pede conferir o nome completo. */
+    if(casamCargo.length>1) return '';
+    /* Dois blocos de especificos sem titulo de cargo identificando
+       qual e de quem: tambem nao mistura nem escolhe no escuro. */
+    if(!algumTituloCargo){
+      var blocosEspecificos=recNorm.filter(function(n){return /^\d*( \d+)* ?conhecimentos especificos\b/.test(n);}).length;
+      if(blocosEspecificos>1) return '';
+    }
     if(posCargo>=0){
-      var fimCargo=recorte.length;
+      var fimCargo=recorte.length, viuEspecificos=false;
       for(var d=posCargo+1;d<recNorm.length;d++){
         if(ehTituloCargo(recNorm[d],recorte[d]) && !casaCargo(recNorm[d])){ fimCargo=d; break; }
+        var ehEsp=/^\d*( \d+)* ?conhecimentos especificos\b/.test(recNorm[d]);
+        var ehBas=/^\d*( \d+)* ?conhecimentos (basicos|gerais)\b/.test(recNorm[d]);
+        /* Ja passou pelos especificos deste cargo e comecou outro
+           bloco (basicos ou especificos de novo): e o outro cargo. */
+        if(viuEspecificos && (ehEsp || ehBas)){ fimCargo=d; break; }
+        if(ehEsp) viuEspecificos=true;
       }
       var primeiroCargo=-1;
       for(var f=0;f<recNorm.length;f++){ if(ehTituloCargo(recNorm[f],recorte[f])){ primeiroCargo=f; break; } }
       var basicos=[];
       if(primeiroCargo>0 && posCargo>=primeiroCargo){
         basicos=recorte.slice(0,primeiroCargo);
+        var corteEsp=basicos.map(normalizarCabecalhoEdital).findIndex(function(n){return /^\d*( \d+)* ?conhecimentos especificos\b/.test(n);});
+        if(corteEsp>0) basicos=basicos.slice(0,corteEsp);
         var nivelCargo=(cargoNorm.match(/fundamental|medio|superior/)||[])[0]
           || (/\b(analista|auditor|procurador|juiz|promotor|delegado|perito)\b/.test(cargoNorm)?'superior':null)
           || (/\b(tecnico|assistente|agente)\b/.test(cargoNorm)?'medio':null)
@@ -2679,6 +2717,8 @@ function extrairConteudoProgramatico(txt,cargo){
     if(/https?:|www\./.test(linha)) return false;
     if(linha.length>90 && /(candidato|local de prova|cebraspe|eliminad|resultado final|folha de respostas|data provavel|duracao de \d|endereco eletronico)/.test(n)) return false;
     if(/^(das provas objetivas|dos criterios de avaliacao|das inscricoes|do resultado|dos recursos)\b/.test(n.replace(/^\d+( \d+)* /,''))) return false;
+    if(ehTabelaAdministrativa(n)) return false;
+    if(/^[a-z]{2} gex\b/.test(n) || /^gex\b/.test(n.replace(/^\d+( \d+)* /,''))) return false;
     return true;
   });
   return recorte.join('\n').trim();
@@ -2704,6 +2744,7 @@ function limparTopicoEdital(x){
   if(/^(conteudo programatico|conteudo do edital|questoes|questao|visao geral|importante|observacao|atencao|conhecimentos basicos|conhecimentos especificos|conhecimentos gerais|das provas objetivas|dos criterios de avaliacao|objetos de avaliacao)$/.test(n)) return '';
   if(/^(o candidato|a candidata|as provas|a prova|sera|serao|ficara|devera|conferir|local|data provavel|duracao|endereco|http|www)/.test(n)) return '';
   if(/local de prova|cebraspe|eliminad|resultado final|folha de respostas/.test(n)) return '';
+  if(/\bgex\b|gerencias? executivas?|cidades? de realizacao do curso|quadro de vagas|distribuicao (das|de) vagas|\blotacao\b|localidades de (lotacao|curso|prova)/.test(n)) return '';
   if(/\bhabilidades?\b/.test(n)) return '';
   /* "filiacao e inscricao" do segurado e conteudo; regra e inscricao no concurso */
   if(/inscricoes|inscricao (no|do|da) (concurso|candidato)|candidato (devera|eliminado|inscrito)/.test(n)) return '';
@@ -2729,7 +2770,7 @@ function dividirTopicosEdital(texto){
   });
   return out;
 }
-function parseEdital(txt){
+function parseEdital(txt,cargo){
   var materias={}, ordem=[], grupos={}, grupoAtual='', matAtual=null, assuntoAtual=null;
   var aguardandoMateria=true; /* logo após grupo/cargo: próximo título é matéria */
   var pulandoHabilidades=false;
@@ -2739,8 +2780,9 @@ function parseEdital(txt){
   var conhecidas=['Administração Financeira e Orçamentária','Raciocínio Lógico-Matemático','Noções de Direito Constitucional','Noções de Direito Administrativo','Noções de Direito Previdenciário','Legislação Previdenciária','Direito Processual do Trabalho','Direito Processual Penal','Direito Processual Civil','Tecnologia da Informação','Administração Pública','Administração Geral','Direito Constitucional','Direito Administrativo','Direito Previdenciário','Atendimento ao Público','Vendas e Negociação','Língua Portuguesa','Raciocínio Lógico','Direito Tributário','Direito do Trabalho','Direito Eleitoral','Direito Ambiental','Direito Financeiro','Direito Empresarial','Conhecimentos Bancários','Redação Oficial','Língua Inglesa','Língua Espanhola','Noções de Informática','Ética no Serviço Público','Direito Penal','Direito Civil','Políticas Públicas','Português','Matemática','Informática','Contabilidade','Estatística','Arquivologia','Atualidades','Geografia','História','Física','Química','Biologia','Inglês','Espanhol','Ética','Redação'];
   function tituloProibido(nome){
     var n=normalizarCabecalhoEdital(nome);
-    return !n || /^(conhecimentos|conteudo|programa|objetos|habilidades|habilidade|das provas|dos criterios|das inscricoes|do resultado|dos recursos|importante|observacao|atencao|anexo|cargo|disposicoes|cronograma|curso de formacao|topicos do edital)/.test(n)
+    return !n || /^(conhecimentos|conteudo|programa|objetos|habilidades|habilidade|das provas|dos criterios|das inscricoes|do resultado|dos recursos|importante|observacao|atencao|anexo|cargo|disposicoes|cronograma|curso de formacao|topicos do edital|gex|gerencia executiva|gerencias executivas|quadro de vagas|vagas|lotacao|localidades|cidade|cidades|municipio|unidade de lotacao)/.test(n)
       || /provas objetivas|criterios de avaliacao|objetos de avaliacao/.test(n)
+      || /\bgex\b|gerencias? executivas?|cidades? de realizacao do curso|quadro de vagas|distribuicao (das|de) vagas|\blotacao\b/.test(n)
       || /\bhabilidades?\b/.test(n);
   }
   function ehHabilidades(line){
@@ -2809,6 +2851,7 @@ function parseEdital(txt){
   }
   function ehCabecalho(line){
     var normal=normalizarCabecalhoEdital(line);
+    if(tituloProibido(line)) return true;
     if(/conhecimentos (basicos|especificos|gerais)/.test(normal) && line.length<200) return true;
     if(/^(importante|observacao|atencao)\b/.test(normal)) return true;
     if(ehHabilidades(line)) return true;
@@ -2836,7 +2879,8 @@ function parseEdital(txt){
     if(ehHabilidades(line)){ pulandoHabilidades=true; assuntoAtual=null; return; }
     var cabGrupo=normal.match(/conhecimentos (basicos|gerais|especificos)/);
     if(cabGrupo && line.length<220 && !conhecidaTitulo(line,false)){
-      grupoAtual=(cabGrupo[1]==='especificos'?'Conhecimentos Específicos':'Conhecimentos Básicos');
+      grupoAtual=(cabGrupo[1]==='especificos'?'Conhecimentos Específicos':'Conhecimentos Básicos')
+        +(cabGrupo[1]==='especificos' && cargo ? ' — '+cargo : '');
       var nivel=(normal.match(/nivel (fundamental|medio|superior)/)||[])[1];
       if(nivel) grupoAtual+=' — Nível '+nivel.charAt(0).toUpperCase()+nivel.slice(1);
       matAtual=null; assuntoAtual=null; aguardandoMateria=true; pulandoHabilidades=false;
@@ -2845,7 +2889,7 @@ function parseEdital(txt){
     if(/objetos de avaliacao/.test(normal) && line.length<200) return;
     if(/^cargo( [0-9]+)?( |$)/.test(normal) && line.length<200){ aguardandoMateria=true; return; }
     if(tituloProibido(line) && line.length<160 && !conhecidaTitulo(line,false)){
-      if(/^(das|dos|disposicoes|cronograma)/.test(normal.replace(/^\d+( \d+)* /,''))){matAtual=null;assuntoAtual=null;}
+      if(/^(das|dos|disposicoes|cronograma|anexo|gex|gerencias executivas|quadro de vagas|vagas|lotacao|localidades|cidade|curso de formacao)/.test(normal.replace(/^\d+( \d+)* /,''))){matAtual=null;assuntoAtual=null;aguardandoMateria=false;}
       return;
     }
     var numerada=line.match(/^(\d+(?:\.\d+){0,5})\s*[.)-]?\s+(.+)$/);
@@ -2898,13 +2942,13 @@ function parseEdital(txt){
     if(!materias[nome].length){ delete materias[nome]; return false; }
     return true;
   });
-  return {materias:materias,ordem:ordem,grupos:grupos};
+  return {materias:materias,ordem:ordem,grupos:grupos,cargo:cargo||''};
 }
 function estruturaEditalValida(parsed){
   if(!parsed||!parsed.ordem||!parsed.ordem.length) return {ok:false,totalTopicos:0,motivo:'nenhuma matéria de verdade foi identificada'};
   var total=0, ruim=false;
   parsed.ordem.forEach(function(nome){
-    if(/conteudo do edital|das provas|importante|criterios|objetos de avaliacao/i.test(normalizarCabecalhoEdital(nome))) ruim=true;
+    if(/conteudo do edital|das provas|importante|criterios|objetos de avaliacao|\bgex\b|gerencias executivas|cidade de realizacao|quadro de vagas|lotacao/i.test(normalizarCabecalhoEdital(nome))) ruim=true;
     (parsed.materias[nome]||[]).forEach(function(a){
       (a.topicos||[]).forEach(function(t){ if(limparTopicoEdital(t)) total++; else ruim=true; });
     });
@@ -2989,6 +3033,7 @@ function renderEstruturaEdital(){
   if(!parsed||!parsed.ordem.length){ el.innerHTML=''; return; }
   var totalTop=0;
   var html='<div class="card" style="margin-top:12px"><h4>🗂️ Confira a divisão do edital</h4>'+
+    (parsed.cargo?'<div style="margin:4px 0 6px"><b>🎯 Conteúdo recortado para o cargo: '+escapeHtml(parsed.cargo)+'</b><div class="muted">Só entrou o conteúdo programático desse cargo. Se aparecer matéria de outro cargo, confira o nome do cargo e detecte de novo.</div></div>':'')+
     '<div class="muted" style="margin:4px 0 10px">Matéria → tópico → subtópico. Toque no ✕ para tirar o que não quiser e marque seu nível: matéria fraca recebe mais tempo no cronograma.</div>';
   var grupoAnterior='';
   parsed.ordem.forEach(function(nome,mi){
@@ -3133,12 +3178,12 @@ function detectarMateriasDoEdital(silencioso){
   var preview=document.getElementById('estruturaEditalPreview');
   if(!recorte.trim()){
     window._estruturaEdital=null; window._pesosEdital=null;
-    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não achei o conteúdo programático</h4><div class="muted" style="margin-top:6px;line-height:1.55">Nesse arquivo eu só encontrei regras da prova (inscrição, duração, local, resultado). Não vou inventar matéria. Confira se o PDF é o edital completo e se o cargo está certinho, ou cole só a parte dos <b>objetos de avaliação / conteúdo programático</b>.</div></div>';
-    if(!silencioso) toast('Não achei o conteúdo programático desse cargo. Nada foi inventado — confira o PDF e o cargo.');
+    if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não achei o conteúdo programático</h4><div class="muted" style="margin-top:6px;line-height:1.55">Nesse arquivo eu só encontrei regras da prova (inscrição, duração, local, resultado). Não vou inventar matéria nem entregar o conteúdo de outro cargo. Se o edital tiver dois cargos, confira o <b>nome completo do cargo</b> (ex.: Técnico do seguro social, não só “técnico”), ou cole só a parte dos <b>objetos de avaliação / conteúdo programático</b> desse cargo.</div></div>';
+    if(!silencioso) toast('Não confirmei o conteúdo desse cargo sem risco de pegar outro. Nada foi inventado — confira o nome completo do cargo.');
     return null;
   }
   if(recorte!==txt){ el.value=recorte; window._editalPreview=recorte; }
-  var parsed=parseEdital(recorte);
+  var parsed=parseEdital(recorte,cargo);
   var validacao=estruturaEditalValida(parsed);
   if(!validacao.ok){
     window._estruturaEdital=null; window._pesosEdital=null;
