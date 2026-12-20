@@ -2793,7 +2793,7 @@ function renderMapaMentalHTML(mapa){
   svg+='<text x="'+cx+'" y="'+(cy-th/2+28)+'" text-anchor="middle" font-size="22">🧠</text>';
   temaLinhas.forEach(function(l,k){ svg+='<text x="'+cx+'" y="'+(cy+12+(k-(temaLinhas.length-1)/2)*22)+'" text-anchor="middle" font-size="17" font-weight="900" fill="#F4F3F1" font-family="Sora,Inter,Arial,sans-serif">'+escapeHtml(l)+'</text>'; });
   svg+='</g>';
-  return '<div class="card mapa-card" style="border-color:var(--teal);overflow-x:auto;padding:10px 4px"><svg viewBox="0 0 1000 '+H+'" style="width:100%;min-width:640px;height:auto;display:block" role="img" aria-label="Mapa mental">'+svg+'</svg><button class="btn" style="margin-top:8px" onclick="abrirMapaCompleto(this)">🔍 Ver mapa completo em tela cheia</button><div class="muted" style="text-align:center;margin-top:4px">Arraste para o lado ou abra em tela cheia para ver tudo 👆</div></div>';
+  return '<div class="card mapa-card" style="border-color:var(--teal);overflow-x:auto;padding:10px 4px"><svg viewBox="0 0 1000 '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa mental">'+svg+'</svg><button class="btn" style="margin-top:8px" onclick="abrirMapaCompleto(this)">🔍 Ver mapa completo em tela cheia</button><div class="muted" style="text-align:center;margin-top:4px">Toque em tela cheia para ver maior 👆</div></div>';
 }
 
 
