@@ -2475,7 +2475,15 @@ function extrairConteudoProgramatico(txt,cargo){
       }
     }
   }
-  if(inicio<0) return linhas.join('\n');
+  if(inicio<0){
+    /* Sem seção de conteúdo identificada: se parece o edital inteiro
+       (longo, com regras/inscrição/requisitos), NÃO devolve tudo — o
+       cronograma só pode usar o conteúdo programático. Texto curto
+       colado pela pessoa é tratado como o próprio conteúdo. */
+    var junto=norm.join(' ');
+    var pareceEditalInteiro=linhas.join(' ').length>6000 && /(inscricoes|requisitos|remuneracao|atribuicoes|disposicoes)/.test(junto);
+    return pareceEditalInteiro?'':linhas.join('\n');
+  }
 
   /* Só encerra em cabeçalhos de seção claramente posteriores, não em palavras
      soltas como "avaliação", "classificatório" ou "prova objetiva". */
@@ -2489,17 +2497,53 @@ function extrairConteudoProgramatico(txt,cargo){
   var cargoNorm=normalizarCabecalhoEdital(cargo||'');
   if(cargoNorm && cargoNorm.length>=4){
     var recNorm=recorte.map(normalizarCabecalhoEdital);
+    var palavrasCargo=cargoNorm.split(' ').filter(function(w){return w.length>2 && ['para','cargo','nivel','superior','medio','fundamental'].indexOf(w)===-1;});
+    function ehTituloCargo(n,linha){
+      if(linha.length>=180) return false;
+      return /^cargo( [0-9]+)?( |$)/.test(n)
+        || /conhecimentos especificos (para|do) cargo/.test(n)
+        || /^para o cargo( de)?( |$)/.test(n)
+        || /^conteudo programatico (para|do) cargo/.test(n);
+    }
+    function casaCargo(n){
+      if(n.indexOf(cargoNorm)>=0) return true;
+      if(!palavrasCargo.length) return false;
+      var acertos=palavrasCargo.filter(function(w){return n.indexOf(w)>=0;}).length;
+      return acertos>=Math.max(1,Math.ceil(palavrasCargo.length*0.7));
+    }
     var posCargo=-1;
-    for(var c=0;c<recNorm.length;c++){ if(recNorm[c].indexOf(cargoNorm)>=0 && recorte[c].length<160){ posCargo=c; break; } }
+    for(var c=0;c<recNorm.length;c++){
+      if(recorte[c].length<180 && casaCargo(recNorm[c]) && (ehTituloCargo(recNorm[c],recorte[c]) || recNorm[c].indexOf(cargoNorm)>=0)){ posCargo=c; break; }
+    }
     if(posCargo>=0){
       var fimCargo=recorte.length;
       for(var d=posCargo+1;d<recNorm.length;d++){
-        if(/^cargo( [0-9]+)?( |$)/.test(recNorm[d]) && recNorm[d].indexOf(cargoNorm)<0){ fimCargo=d; break; }
+        if(ehTituloCargo(recNorm[d],recorte[d]) && !casaCargo(recNorm[d])){ fimCargo=d; break; }
+        /* outro bloco de específicos sem ser o cargo dela também encerra */
+        if(/conhecimentos especificos/.test(recNorm[d]) && recorte[d].length<180 && !casaCargo(recNorm[d]) && d>posCargo+2){ fimCargo=d; break; }
       }
-      /* mantém os conhecimentos básicos comuns (antes do primeiro cargo) + a parte do cargo */
+      /* Básicos comuns: o que vem antes do primeiro cargo. Se os básicos
+         forem divididos por nível (fundamental/médio/superior), fica só o
+         bloco do nível citado no título do cargo, quando houver. */
+      var primeiroCargo=-1;
+      for(var f=0;f<recNorm.length;f++){ if(ehTituloCargo(recNorm[f],recorte[f])){ primeiroCargo=f; break; } }
       var basicos=[];
-      var primeiroCargo=recNorm.findIndex(function(n){ return /^cargo( [0-9]+)?( |$)/.test(n); });
-      if(primeiroCargo>0 && posCargo>=primeiroCargo) basicos=recorte.slice(0,primeiroCargo);
+      if(primeiroCargo>0 && posCargo>=primeiroCargo){
+        basicos=recorte.slice(0,primeiroCargo);
+        var nivelCargo=(cargoNorm.match(/fundamental|medio|superior/)||[])[0]
+          || (/\b(analista|auditor|procurador|juiz|promotor|delegado|perito)\b/.test(cargoNorm)?'superior':null)
+          || (/\bauxiliar\b/.test(cargoNorm)?'fundamental':null);
+        if(nivelCargo){
+          var bNorm=basicos.map(normalizarCabecalhoEdital);
+          var iniciosNivel=[];
+          bNorm.forEach(function(n,i){ if(/conhecimentos (basicos|gerais)/.test(n)){ var nv=(n.match(/fundamental|medio|superior/)||[])[0]; if(nv) iniciosNivel.push({i:i,nv:nv}); } });
+          var meu=iniciosNivel.find(function(x){return x.nv===nivelCargo;});
+          if(meu && iniciosNivel.length>1){
+            var prox=iniciosNivel.find(function(x){return x.i>meu.i;});
+            basicos=basicos.slice(meu===iniciosNivel[0]?0:meu.i,prox?prox.i:basicos.length);
+          }
+        }
+      }
       recorte=basicos.concat(recorte.slice(posCargo,fimCargo));
     }
   }
@@ -2537,6 +2581,12 @@ function parseEdital(txt){
   String(txt||'').split(/\r?\n/).forEach(function(raw){
     var line=raw.replace(/[•●▪◦·]/g,' ').replace(/^\s*[-–—*]+\s*/,'').replace(/\s+/g,' ').trim();
     if(line.length<3||/^\d{1,4}$/.test(line))return;
+    var cabNivel=normalizarCabecalhoEdital(line).match(/^conhecimentos (basicos|gerais|especificos)(?: nivel (fundamental|medio|superior))?$/);
+    if(cabNivel){
+      grupoAtual=(cabNivel[1]==='especificos'?'Conhecimentos Específicos':'Conhecimentos Básicos')
+        +(cabNivel[2]?' — Nível '+cabNivel[2].charAt(0).toUpperCase()+cabNivel[2].slice(1):'');
+      return;
+    }
     var gm=line.match(/^conhecimentos\s+(b[aá]sicos|espec[ií]ficos)/i);
     if(gm) grupoAtual=/b[aá]sicos/i.test(gm[1])?'Conhecimentos Básicos':'Conhecimentos Específicos';
     line=line.replace(/^conhecimentos\s+(?:b[aá]sicos|espec[ií]ficos|gerais)(?:\s+e\s+(?:b[aá]sicos|espec[ií]ficos))?\s*[:–—-]\s*/i,'');
@@ -2638,7 +2688,9 @@ function renderEstruturaEdital(){
     var grupo=(parsed.grupos||{})[nome]||'';
     if(grupo&&grupo!==grupoAnterior){ html+='<div style="font-weight:800;margin:12px 0 6px;color:var(--teal)">'+escapeHtml(grupo)+'</div>'; grupoAnterior=grupo; }
     var nivel=nivelMateria(nome);
-    html+='<div style="margin-top:12px"><div class="row" style="align-items:center"><b style="flex:1">📚 '+escapeHtml(nome)+'</b>'+
+    var _pw=(window._pesosEdital||{})[nome]||{};
+    var _selo=(_pw.questoes?' ⚖️ '+_pw.questoes+' questões':'')+(_pw.especifica?' 🎯 específica':'');
+    html+='<div style="margin-top:12px"><div class="row" style="align-items:center"><b style="flex:1">📚 '+escapeHtml(nome)+_selo+'</b>'+
       '<span class="mini" onclick="removerItemEstrutura('+mi+',-1,-1)">✕</span></div>'+
       '<div class="pillrow" style="margin:6px 0">'+
       ['fraca','media','forte'].map(function(n){
@@ -2657,16 +2709,127 @@ function renderEstruturaEdital(){
   html+='<div class="muted" style="margin-top:12px">'+parsed.ordem.length+' matéria(s) • '+totalTop+' tópico(s). Se algo ficou errado, ajuste o texto acima e toque em Detectar de novo.</div></div>';
   el.innerHTML=html;
 }
-function detectarMateriasDoEdital(){
+
+/* Peso de cada matéria como as bancas organizam: nº de questões/pontos
+   quando o edital informa; senão o tamanho do conteúdo. Específicos do
+   cargo pesam mais que os básicos comuns. */
+function pesosDoEdital(parsed, texto){
+  var pesos={}; if(!parsed||!parsed.ordem) return pesos;
+  var linhas=String(texto||'').split(/\r?\n/);
+  var tamanhos=parsed.ordem.map(function(nome){
+    var total=0; (parsed.materias[nome]||[]).forEach(function(a){ total+=Math.max(1,(a.topicos||[]).length); });
+    return total;
+  });
+  var mediaTam=tamanhos.length?tamanhos.reduce(function(a,b){return a+b;},0)/tamanhos.length:1;
+  parsed.ordem.forEach(function(nome,i){
+    var nomeNorm=normalizarCabecalhoEdital(nome);
+    var questoes=null;
+    linhas.forEach(function(l){
+      if(questoes!==null) return;
+      var ln=normalizarCabecalhoEdital(l);
+      if(ln.indexOf(nomeNorm)===-1) return;
+      var m=ln.match(/(\d{1,3})\s*(questoes|questao|pontos|ponto)\b/) || ln.match(/\bpeso\s*(\d{1,2})\b/);
+      if(m) questoes=parseInt(m[1],10);
+    });
+    var grupo=(parsed.grupos||{})[nome]||'';
+    var especifica=/espec/i.test(grupo);
+    var fatorQuestoes=questoes?Math.max(0.6,Math.min(2,Math.sqrt(questoes/10))):null;
+    var fatorTamanho=Math.max(0.7,Math.min(1.6,Math.sqrt((tamanhos[i]||1)/Math.max(1,mediaTam))));
+    pesos[nome]={questoes:questoes, especifica:especifica, topicos:tamanhos[i],
+      fator:(fatorQuestoes||fatorTamanho)*(especifica?1.35:1)};
+  });
+  return pesos;
+}
+function pesoFinalMateria(nome){
+  var p=(window._pesosEdital||{})[nome];
+  var fator=p?p.fator:1;
+  var manual=1;
+  if(DB.config.estilo==='peso'){
+    var m=(DB.materias||[]).find(function(x){return x.nome===nome;});
+    manual=Math.max(1,(m&&m.peso)||3)/3;
+  }
+  return Math.max(0.3, fator*manual*multiplicadorNivel(nome));
+}
+/* O que a pessoa conferiu (com os ✕) é exatamente o que gera o cronograma. */
+function serializarEstruturaEdital(parsed){
+  if(!parsed||!parsed.ordem||!parsed.ordem.length) return '';
+  var out=[], grupoAnterior='';
+  parsed.ordem.forEach(function(nome){
+    var grupo=(parsed.grupos||{})[nome]||'';
+    if(grupo&&grupo!==grupoAnterior){ out.push(grupo.toUpperCase()); grupoAnterior=grupo; }
+    out.push(nome.toUpperCase());
+    (parsed.materias[nome]||[]).forEach(function(a,ai){
+      out.push((ai+1)+'. '+a.assunto);
+      (a.topicos||[]).forEach(function(t,ti){ out.push((ai+1)+'.'+(ti+1)+' '+t); });
+    });
+  });
+  return out.join('\n');
+}
+/* Revisão no começo do dia, questões no fim do bloco e reta final de
+   revisão/simulado nas últimas semanas antes da prova. */
+function acrescentarRevisaoQuestoesERetaFinal(diasArr, op, materias){
+  op=op||{}; diasArr=diasArr||[];
+  var mats=(materias&&materias.length)?materias.slice():[];
+  diasArr.forEach(function(d){ (d.tarefas||[]).forEach(function(t){ if(t.materia&&mats.indexOf(t.materia)===-1) mats.push(t.materia); }); });
+  function tarefa(tipo,materia,assunto,topico,peso){
+    return {materia:materia,assunto:assunto,topico:topico,subtopicos:[topico],tipo:tipo,
+      pesoTempo:peso,full:materia+' — '+assunto+' — '+topico,
+      frase:'Hoje você vai '+topico.toLowerCase()+' de '+materia.toLowerCase()+'.',
+      estudada:false,dataEstudo:null};
+  }
+  /* reta final: só quando a prova cai dentro (ou logo depois) do plano */
+  var nFinal=0;
+  if(op.dataProva && diasArr.length){
+    var inicio=new Date((op.dataInicio||todayISO())+'T00:00:00');
+    var prova=new Date(op.dataProva+'T00:00:00');
+    var ateProva=Math.ceil((prova-inicio)/86400000);
+    if(ateProva>=10 && ateProva<=diasArr.length+7){
+      nFinal=Math.max(2,Math.min(14,Math.round(Math.min(ateProva,diasArr.length)*0.2)));
+    }
+  }
+  var ordenadas=mats.slice().sort(function(a,b){return pesoFinalMateria(b)-pesoFinalMateria(a);});
+  diasArr.forEach(function(d,i){
+    if(d._revQ) return; d._revQ=true;
+    var tarefas=d.tarefas||[];
+    if(nFinal && i>=diasArr.length-nFinal && ordenadas.length){
+      var m1=ordenadas[(i*2)%ordenadas.length], m2=ordenadas[(i*2+1)%ordenadas.length];
+      d.tarefas=[
+        tarefa('revisao',m1,'🔁 Reta final — revisão geral','Revisar os tópicos já estudados e o caderno de erros',1),
+        tarefa('simulado',m2,'📝 Reta final — simulado e questões','Fazer questões da banca e corrigir os erros na hora',1)
+      ];
+      return;
+    }
+    var novas=[];
+    if(i>0){
+      var anterior=(diasArr[i-1].tarefas||[]).filter(function(t){return !t.tipo;})[0];
+      if(anterior) novas.push(tarefa('revisao',anterior.materia,'🔁 Revisão rápida do dia anterior','Revisar '+(anterior.assunto||anterior.topico||'o conteúdo de ontem'),0.35));
+    }
+    novas=novas.concat(tarefas);
+    var matsDia=[]; tarefas.forEach(function(t){ if(matsDia.indexOf(t.materia)===-1) matsDia.push(t.materia); });
+    if(matsDia.length) novas.push(tarefa('questoes',matsDia[0],'❓ Questões do dia','Resolver questões de '+matsDia.join(', ')+' e anotar os erros',0.5));
+    d.tarefas=novas;
+  });
+  return diasArr;
+}
+function detectarMateriasDoEdital(silencioso){
   var txt=document.getElementById('editalInput').value;
-  if(!txt.trim()){ toast('Cole ou envie o edital primeiro'); return; }
+  if(!txt.trim()){ if(!silencioso) toast('Cole ou envie o edital primeiro'); return; }
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
-  var parsed=parseEdital(extrairConteudoProgramatico(txt,cargo));
-  if(!parsed.ordem.length){ toast('Não consegui identificar matérias — verifique a formatação'); return; }
+  /* Se veio de PDF e a pessoa trocou o cargo, recorta de novo do integral */
+  var fonte=(window._editalTextoIntegral && txt===window._editalPreview)?window._editalTextoIntegral:txt;
+  var recorte=extrairConteudoProgramatico(fonte,cargo);
+  if(!recorte.trim()){
+    if(!silencioso) toast('Não achei o conteúdo programático nesse edital. Confira o cargo pretendido ou cole só a parte do conteúdo programático.');
+    return;
+  }
+  if(recorte!==txt){ document.getElementById('editalInput').value=recorte; window._editalPreview=recorte; }
+  var parsed=parseEdital(recorte);
+  if(!parsed.ordem.length){ if(!silencioso) toast('Não consegui identificar matérias — verifique a formatação'); return; }
   window._estruturaEdital=parsed;
+  window._pesosEdital=pesosDoEdital(parsed,recorte);
   document.getElementById('matsInput').value=parsed.ordem.join('\n');
   onMatsInput(); renderEstruturaEdital();
-  toast(parsed.ordem.length+' matéria(s) detectada(s) — confira a divisão abaixo');
+  if(!silencioso) toast(parsed.ordem.length+' matéria(s) do conteúdo programático'+(cargo?' de '+cargo:'')+' — confira a divisão abaixo');
 }
 /* Agrupa itens de texto extraídos do PDF em linhas por posição vertical (Y) */
 function itensParaLinhas(items){
@@ -2853,7 +3016,7 @@ function gerarCronograma(){
     return {
       materia:nome, assunto:u.assunto, topico:u.topico,
       subtopicos:(u.subtopicos||[u.topico]).slice(0,4),
-      pesoTempo:(itensNivel.find(function(x){return x.key===nome;})||{}).weight||1,
+      pesoTempo:pesoFinalMateria(nome),
       full:nome+' — '+u.assunto+' — '+u.topico+(revisao?' (revisão)':''),
       frase:'Hoje você vai estudar '+nome.toLowerCase()+', '+u.assunto.toLowerCase()+', '+u.topico.toLowerCase()+'.',
       estudada:false, dataEstudo:null
@@ -2863,7 +3026,7 @@ function gerarCronograma(){
   var opPre=lerOpcoesCronograma();
   var itensNivel=nomes.map(function(n){
     var m=DB.materias.find(function(x){return x.nome===n;})||{};
-    return {key:n, weight:Math.max(0.3,(DB.config.estilo==='peso'?Math.max(1,m.peso||1):1)*multiplicadorNivel(n))};
+    return {key:n, weight:pesoFinalMateria(n)};
   });
   var dayPlan=[];
   if(DB.config.estilo==='ciclo'){
@@ -2913,7 +3076,9 @@ function gerarCronograma(){
     id:Date.now(), nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+dias+'d',
     dias:diasArr, estilo:DB.config.estilo, materias:nomes.slice(), criadoEm:new Date().toLocaleDateString('pt-BR')
   };
-  var opLocal=lerOpcoesCronograma(); aplicarDatasETempos(diasArr,opLocal);
+  var opLocal=lerOpcoesCronograma();
+  acrescentarRevisaoQuestoesERetaFinal(diasArr,opLocal,nomes);
+  aplicarDatasETempos(diasArr,opLocal);
   novo.horasPorDia=opLocal.horasPorDia; novo.dataInicio=opLocal.dataInicio; novo.diasSemana=opLocal.diasSemana; novo.dataProva=opLocal.dataProva; novo.niveisMaterias=Object.assign({},DB.niveisMaterias||{});
   DB.cronogramas.push(novo);
   DB.cronogramaAtivo=novo.id;
@@ -7003,12 +7168,17 @@ async function gerarCronogramaIA(){
   try{
     /* Nova lógica: o texto colado ou o PDF verticalizado é a fonte de verdade.
        Não enviar edital integral para IA nem tentar adivinhar o cargo/seção. */
-    var textoParaGerar=extrairConteudoProgramatico(texto,cargo);
-    if(textoParaGerar && textoParaGerar!==texto) document.getElementById('editalInput').value=textoParaGerar;
-    var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(1,Math.round((Number(m.peso)||1)*multiplicadorNivel(m.nome)*2)/2); });
+    /* Só o conteúdo programático do cargo — e exatamente o que foi
+       conferido na tela (matérias/tópicos removidos com ✕ não voltam). */
+    if(!window._estruturaEdital) detectarMateriasDoEdital(true);
+    var textoParaGerar=serializarEstruturaEdital(window._estruturaEdital)||extrairConteudoProgramatico(texto,cargo);
+    if(!textoParaGerar.trim()){ btn.textContent=orig; btn.disabled=false; toast('Não achei o conteúdo programático desse cargo no edital. Confira o cargo ou cole só essa parte.'); return; }
+    if(textoParaGerar!==texto) document.getElementById('editalInput').value=textoParaGerar;
+    if(!window._pesosEdital && window._estruturaEdital) window._pesosEdital=pesosDoEdital(window._estruturaEdital,textoParaGerar);
+    var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(0.5,Math.round(pesoFinalMateria(m.nome)*2)/2); });
     var pesosInformados=Object.keys(pesosAtuais).map(function(nome){ return {materia:nome,peso:pesosAtuais[nome]}; });
     var opCrono=lerOpcoesCronograma();
-    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:DB.niveisMaterias||{},maxSubtopicosPorTarefa:3,maxMateriasPorDia:3});
+    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:DB.niveisMaterias||{},maxSubtopicosPorTarefa:3,maxMateriasPorDia:3,distribuicao:{porPesoENivel:true,especificosMaisTempo:true,revisaoInicioDoDia:true,questoesFimDoBloco:true,retaFinalRevisaoSimulado:true}});
     if(r&&r.erro) throw new Error(r.erro);
     if(!r||!Array.isArray(r.dias)||!r.dias.length) throw new Error('O organizador não retornou dias de estudo.');
     /* A distribuição por estilo e peso já é calculada no Supabase. Não a refazemos no navegador para não perder tópicos. */
@@ -7016,7 +7186,8 @@ async function gerarCronogramaIA(){
     var diasArr=diasFonte.slice(0,DB.config.dias).map(function(d,i){var data=new Date(Date.now()+i*86400000);return {dia:i+1,diaSemana:['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][data.getDay()],dataBR:data.toLocaleDateString('pt-BR'),dataISO:isoLocal(data),tarefas:(d.tarefas||[]).map(function(t){return {materia:t.materia,assunto:t.assunto,topico:t.topico,full:t.materia+' — '+t.assunto+' — '+t.topico,frase:t.frase||('Hoje você vai estudar '+t.topico+'.'),estudada:false,dataEstudo:null};})};});
     var materiasGeradas=Array.isArray(r.materias)?r.materias:[];
     diasArr=normalizarDistribuicaoIA(diasArr,DB.config.estilo,opCrono.horasPorDia);
-    diasArr.forEach(function(d){ d.tarefas.forEach(function(t){ t.pesoTempo=pesosAtuais[t.materia]||multiplicadorNivel(t.materia); }); });
+    diasArr.forEach(function(d){ d.tarefas.forEach(function(t){ t.pesoTempo=pesosAtuais[t.materia]||pesoFinalMateria(t.materia); }); });
+    acrescentarRevisaoQuestoesERetaFinal(diasArr,opCrono,materiasGeradas);
     aplicarDatasETempos(diasArr,opCrono);
     var novo={id:Date.now(),nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+diasArr.length+'d',dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:Object.assign({},DB.niveisMaterias||{})};
     DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;
@@ -8523,6 +8694,7 @@ function irPassoGerar(n){
     var b=document.getElementById('gerarPassoBtn'+i); if(b) b.classList.toggle('on',i===n);
   });
   if(n===3){
+    if(typeof detectarMateriasDoEdital==='function') detectarMateriasDoEdital(true);
     var resumo=document.getElementById('gerarConferirResumo');
     if(resumo){
       var cargo=(document.getElementById('cargoPretendido')||{}).value||'';
