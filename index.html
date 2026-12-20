@@ -305,7 +305,7 @@ mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
         <div class="hstat"><b id="hsPerc">0%</b><span>📊 <span data-i18n="hs_perc">acerto</span></span></div>
       </div>
     </div>
-    <div class="card" id="fraseMotivacional" style="margin:14px 20px 0;text-align:center;border:1px solid var(--gold)"><div style="font-size:26px">💪</div><div id="fraseTexto" style="font-weight:800;font-size:16px;line-height:1.4;margin-top:4px"></div><button class="btn ghost" style="margin-top:10px" onclick="outraFrase()">🔀 Outra frase</button></div>
+    <div class="card" id="fraseMotivacional" style="margin:14px 20px 0;text-align:center;border:1px solid var(--gold)"><img id="fraseImg" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);display:block;margin:0 auto"><div id="fraseTexto" style="font-weight:800;font-size:16px;line-height:1.4;margin-top:4px"></div><button class="btn ghost" style="margin-top:10px" onclick="outraFrase()">🔀 Outra frase</button></div>
     <div class="section-label"><h3 data-i18n="sec_ferramentas">FERRAMENTAS</h3></div>
     <div class="tool-grid" id="toolGrid"></div>
     <div class="card premium-banner" id="premiumBanner" onclick="navigate('screen-premium')"><div style="font-size:30px">👑</div><div style="flex:1"><b>Estudo Turbo Premium</b><div class="muted">Sem anúncios + temas exclusivos</div></div><div style="font-size:18px">›</div></div>
@@ -1614,6 +1614,13 @@ function mostrarFrase(idx){
   _fraseIdx=((idx%FRASES_MOTIVACIONAIS.length)+FRASES_MOTIVACIONAIS.length)%FRASES_MOTIVACIONAIS.length;
   el.textContent=FRASES_MOTIVACIONAIS[_fraseIdx];
 }
+
+function fraseImagem(){
+  var img=document.getElementById('fraseImg'); if(!img) return;
+  try{ var t=TEMAS.find(function(x){return x.id===DB.tema;})||TEMAS[0]; if(t&&t.img) img.src=t.img; }catch(e){}
+}
+setTimeout(fraseImagem,700);
+
 function outraFrase(){ mostrarFrase(_fraseIdx+1+Math.floor(Math.random()*5)); }
 function fraseDoDia(){ var d=new Date(); mostrarFrase(d.getFullYear()*372+d.getMonth()*31+d.getDate()); }
 setTimeout(fraseDoDia,600);
