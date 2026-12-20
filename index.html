@@ -3329,7 +3329,7 @@ function acrescentarRevisaoQuestoesERetaFinal(diasArr, op, materias){
 
 
 /* Pesquisa do conteudo programatico com IA (Edge Function que o app
-   ja tem: ia-pesquisar-conteudo; ia-extrair-edital como reserva).
+   ja tem: ia-pesquisar-conteudo; reserva generica, nunca o extrator de PDF).
    A pessoa informa concurso/cargo, a IA manda o conteudo ja separado
    em basicos/especificos, organizado e com nivel de dificuldade
    sugerido por materia, para ela so conferir e ajustar. */
@@ -3373,12 +3373,17 @@ function interpretarPesquisaConteudoIA(r){
     });
     return out.join('\n');
   }
-  if(typeof r==='string') return {texto:r.trim(),niveis:niveis};
+  if(typeof r==='string'){
+    var t=r.trim();
+    if(t.charAt(0)==='{'){ try{ return interpretarPesquisaConteudoIA(JSON.parse(t)); }catch(_){} }
+    return {texto:t,niveis:niveis};
+  }
   if(!r||typeof r!=='object') return {texto:'',niveis:niveis};
   coletarNiveis(r);
   var fonte=r.resultado||r.dados||r;
   if(fonte!==r) coletarNiveis(fonte);
-  var texto=String(fonte.conteudoProgramatico||fonte.conteudo||fonte.texto||fonte.edital||fonte.resposta||'').trim();
+  var texto=String(fonte.conteudoProgramatico||fonte.conteudo||fonte.texto||fonte.edital||fonte.resposta||fonte.resumo||fonte.output||fonte.mensagem||fonte.content||'').trim();
+  if(texto.charAt(0)==='{'){ try{ var dentro=interpretarPesquisaConteudoIA(JSON.parse(texto)); if(dentro.texto) return dentro; }catch(_){} }
   if(!texto && Array.isArray(fonte.materias)) texto=serializarMaterias(fonte.materias);
   if(!texto && Array.isArray(fonte.estrutura)) texto=serializarMaterias(fonte.estrutura);
   if(!texto && (fonte.basicos||fonte.especificos)){
@@ -3390,6 +3395,14 @@ function interpretarPesquisaConteudoIA(r){
 async function pesquisarConteudoProgramaticoIA(){
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
   var concurso=String((document.getElementById('concursoPesquisaIA')||{}).value||'').trim();
+  /* Aceita "INSS, técnico do seguro social" no campo do concurso. */
+  if(concurso.indexOf(',')>-1){
+    var partes=concurso.split(',').map(function(x){return x.trim();}).filter(Boolean);
+    if(partes.length>1){
+      if(!cargo){ cargo=partes.slice(1).join(', '); document.getElementById('cargoPretendido').value=cargo; }
+      concurso=partes[0]; document.getElementById('concursoPesquisaIA').value=concurso;
+    }
+  }
   var out=document.getElementById('pesquisaConteudoIAResultado');
   if(!cargo){ toast('Informe o cargo pretendido para a IA pesquisar o conteúdo dele.'); document.getElementById('cargoPretendido').focus(); return; }
   if(!concurso){ toast('Informe o concurso/órgão para a IA pesquisar o conteúdo certo.'); document.getElementById('concursoPesquisaIA').focus(); return; }
@@ -3398,17 +3411,37 @@ async function pesquisarConteudoProgramaticoIA(){
   if(out) out.innerHTML='<div class="muted">Pesquisando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
   try{
     await garantirIA();
+    var instrucaoPesquisa='Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado, no campo "conteudoProgramatico": primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Cada matéria em CAIXA ALTA seguida de dois-pontos e os tópicos numerados (1, 2, 3...), um assunto por item. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.';
+    var temaPesquisa='Conteúdo programático do concurso '+concurso+' — cargo '+cargo;
     var payload={acao:'pesquisar_conteudo_programatico',concurso:concurso,orgao:concurso,cargo:cargo,
+      tema:temaPesquisa,assunto:temaPesquisa,pergunta:temaPesquisa,query:temaPesquisa,busca:temaPesquisa,
       termoBusca:concurso+' '+cargo+' conteúdo programático edital',
       retornarNiveis:true,formato:'texto',
-      instrucao:'Pesquise o conteúdo programático oficial do concurso '+concurso+' para o cargo '+cargo+' no edital mais recente publicado. Se o edital novo ainda não saiu, use o ÚLTIMO edital publicado desse concurso/cargo (edital anterior) e informe isso nos campos anoEdital (ano do edital usado), editalAnterior (true se for o anterior, porque o novo ainda não saiu) e fonte. Retorne SOMENTE o conteúdo programático desse cargo, já corrigido e organizado: primeiro "CONHECIMENTOS BÁSICOS" do nível do cargo, depois "CONHECIMENTOS ESPECÍFICOS" desse cargo, inteiros. Cada matéria em CAIXA ALTA seguida de dois-pontos e os tópicos numerados (1, 2, 3...), um assunto por item. Sem regras da prova, sem inscrição, sem vagas/lotação, sem conteúdo de outro cargo e sem habilidades. Inclua também "niveisMaterias": lista com {materia, nivel} sugerindo a dificuldade de cada matéria para quem está começando: "fraca" para matéria difícil/longa que precisa de mais tempo, "media" para intermediária e "forte" para mais leve.'};
-    var r=null,erro=null;
-    try{ r=await IA.chamar('ia-pesquisar-conteudo',payload); }
-    catch(e){ erro=e; try{ r=await IA.chamar('ia-extrair-edital',Object.assign({modo:'pesquisar'},payload)); }catch(e2){ erro=e2; } }
-    if(!r) throw erro||new Error('sem resposta');
-    if(r.erro) throw new Error(r.erro);
-    var achado=interpretarPesquisaConteudoIA(r);
-    if(!achado.texto) throw new Error('A IA respondeu sem o conteúdo programático. Tente de novo ou cole o conteúdo na Opção 1.');
+      prompt:instrucaoPesquisa,mensagem:instrucaoPesquisa,contexto:instrucaoPesquisa,
+      instrucao:instrucaoPesquisa};
+    /* NUNCA cair em ia-extrair-edital aqui: aquela função extrai texto de
+       PDF/edital enviado e, sem arquivo, devolve erro de PDF — foi o erro
+       errado que apareceu para quem só pesquisou concurso+cargo.
+       Tenta a função de pesquisa (2x, o rodízio de IAs pode falhar uma vez)
+       e depois funções genéricas de IA com a mesma instrução. */
+    var tentativas=[
+      {fn:'ia-pesquisar-conteudo',body:payload},
+      {fn:'ia-pesquisar-conteudo',body:payload},
+      {fn:'ia-gerar-resumo',body:Object.assign({texto:instrucaoPesquisa},payload)},
+      {fn:'ia-gerar-questoes',body:Object.assign({materia:temaPesquisa,assunto:'Conteúdo programático',quantidade:1,tipoQuestao:'multipla',nivel:'medio',idioma:'pt'},payload)}
+    ];
+    var r=null,erro=null,achado=null;
+    for(var ti=0;ti<tentativas.length && !achado;ti++){
+      try{
+        if(out && ti>0) out.innerHTML='<div class="muted">A IA demorou/falhou na tentativa '+(ti)+'. Tentando de novo ('+(ti+1)+' de '+tentativas.length+')...</div>';
+        r=await IA.chamar(tentativas[ti].fn,tentativas[ti].body,{timeoutMs:75000});
+        if(r && r.erro) throw new Error(r.erro);
+        var candidato=interpretarPesquisaConteudoIA(r);
+        if(candidato.texto && candidato.texto.length>=200) achado=candidato;
+        else erro=new Error('A IA respondeu sem o conteúdo programático completo.');
+      }catch(e){ erro=e; console.error('Pesquisa IA tentativa '+(ti+1),e); }
+    }
+    if(!achado) throw erro||new Error('sem resposta');
     window._editalTextoIntegral=null; window._editalPreview=null;
     document.getElementById('editalInput').value=achado.texto;
     var parsed=detectarMateriasDoEdital(true);
@@ -3435,7 +3468,13 @@ async function pesquisarConteudoProgramaticoIA(){
     toast('Conteúdo pesquisado pela IA! Confira antes de gerar.');
   }catch(e){
     console.error(e);
-    var msg=e&&e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para a IA pesquisar o conteúdo.':(e&&e.message?e.message:'A IA não conseguiu pesquisar agora. Tente de novo ou cole o conteúdo na Opção 1.');
+    var bruto=String((e&&e.message)||'');
+    var msg;
+    if(bruto==='LOGIN_NECESSARIO' || /faça login|sessão inválida|não autenticado|entre novamente/i.test(bruto)) msg='Entre na sua conta (ou saia e entre de novo) para a IA pesquisar o conteúdo.';
+    else if(bruto==='TEMPO_ESGOTADO') msg='A IA demorou demais para pesquisar agora. Tente de novo em instantes ou cole o conteúdo na Opção 1.';
+    else if(/pdf|extrair texto|selecionável/i.test(bruto)) msg='A IA não conseguiu pesquisar o conteúdo agora. Tente de novo em instantes ou cole o conteúdo na Opção 1.';
+    else if(bruto && bruto.length<=180 && !/edge function|http \d|fetch|network/i.test(bruto)) msg=bruto;
+    else msg='A IA não conseguiu pesquisar agora. Confira a internet, tente de novo ou cole o conteúdo na Opção 1.';
     if(out) out.innerHTML='<div class="muted">⚠️ '+escapeHtml(msg)+'</div>';
     toast(msg);
   }
@@ -8016,8 +8055,19 @@ var IA={
     var url=APP_CONFIG.SUPABASE_URL+'/functions/v1/'+encodeURIComponent(nome);
     var r;
     try{
-      r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+sess.access_token},body:JSON.stringify(payload||{})});
-    }catch(net){ var ne=new Error('Falha de conexão com a Edge Function '+nome); ne.edgeFunction=nome; ne.cause=net; throw ne; }
+      var fetchOpts={method:'POST',headers:{'Content-Type':'application/json','apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+sess.access_token},body:JSON.stringify(payload||{})};
+      var timer=null;
+      if(opts.timeoutMs && typeof AbortController!=='undefined'){
+        var ctrl=new AbortController(); fetchOpts.signal=ctrl.signal;
+        timer=setTimeout(function(){ try{ctrl.abort();}catch(_){} },opts.timeoutMs);
+      }
+      try{ r=await fetch(url,fetchOpts); } finally { if(timer) clearTimeout(timer); }
+    }catch(net){
+      if(net && (net.name==='AbortError' || /abort/i.test(String(net.message||'')))){
+        var te=new Error('TEMPO_ESGOTADO'); te.edgeFunction=nome; te.cause=net; throw te;
+      }
+      var ne=new Error('Falha de conexão com a Edge Function '+nome); ne.edgeFunction=nome; ne.cause=net; throw ne;
+    }
     var raw=''; try{ raw=await r.text(); }catch(_){ raw=''; }
     var data=null; try{ data=raw?JSON.parse(raw):null; }catch(_){ data=raw; }
     if(!r.ok){
