@@ -5055,7 +5055,7 @@ function vadeAbrirLei(idx, artigo){
   vadeLeitura={lei:l,slug:vadeSlugDe(l),dados:null,mostrados:0,artigoAlvo:artigo||null,busca:''};
   DB.vadeHistorico=DB.vadeHistorico.filter(function(h){return h.lei!==l.nome;});
   DB.vadeHistorico.unshift({lei:l.nome,slug:vadeLeitura.slug,artigo:artigo||null,data:new Date().toLocaleDateString('pt-BR')});
-  DB.vadeHistorico=DB.vadeHistorico.slice(0,10); salvar();
+  DB.vadeHistorico=DB.vadeHistorico.slice(0,1); salvar();
   navigate('screen-vade-leitura');
   renderVadeLeitura();
 }
@@ -5262,7 +5262,7 @@ function renderVadeExtras(){
   vadeColecoes();
   var hist=document.getElementById('vadeHistorico');
   if(hist){
-    hist.innerHTML=DB.vadeHistorico.length?'<div class="card"><h4>▶️ Continuar lendo</h4>'+DB.vadeHistorico.slice(0,5).map(function(h){
+    hist.innerHTML=DB.vadeHistorico.length?'<div class="card"><h4>▶️ Continuar lendo</h4>'+DB.vadeHistorico.slice(0,1).map(function(h){
       return '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vadeAbrirPorNome(\''+h.lei.replace(/'/g,"\\'")+'\''+(h.artigo?',\''+h.artigo+'\'':'')+')"><span>'+escapeHtml(h.lei)+(h.artigo?' — Art. '+escapeHtml(h.artigo):'')+'</span><span class="muted">'+escapeHtml(h.data||'')+'</span></div>';
     }).join('')+'</div>':'';
   }
