@@ -684,17 +684,28 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <div class="muted">Envie o PDF ou cole o conteúdo programático do jeito que estiver — a IA organiza matérias, tópicos e subtópicos e monta o cronograma dia a dia.</div>
       <div style="margin-top:10px">
         <label class="field-label" for="cargoPretendido">🎯 Cargo pretendido (obrigatório)</label>
-        <input class="field" id="cargoPretendido" placeholder="Ex.: Técnico do Seguro Social — INSS" autocomplete="off" required>
+        <input class="field" id="cargoPretendido" placeholder="Ex.: Técnico do Seguro Social — INSS" autocomplete="off" required oninput="agendarSalvarRascunhoEdital()">
         <div class="muted" style="margin-top:5px">Se o edital tiver vários cargos, informe o nome completo do cargo para não misturar os conteúdos.</div>
       </div>
       <div style="display:grid;gap:12px;margin-top:12px">
         <div style="border:2px solid var(--teal);border-radius:16px;padding:12px">
           <h4 style="margin:0">📋 Opção 1 — Colar o conteúdo programático</h4>
-          <div class="muted" style="margin-top:5px;line-height:1.55">Cole aqui o conteúdo programático do cargo, do jeito que estiver — sem precisar exportar PDF toda hora.</div>
-          <textarea class="field" id="editalInput" style="margin-top:10px;min-height:200px" placeholder="Cole aqui o conteúdo programático, do jeito que estiver..." data-i18n-ph="ph_edital"></textarea>
-          <div class="row" style="margin-top:8px">
+          <div class="muted" style="margin-top:5px;line-height:1.55">Cole aqui o conteúdo programático do cargo, do jeito que estiver — sem precisar exportar PDF toda hora. <b>Conteúdo muito grande?</b> Cole uma parte de cada vez: ela fica salva neste aparelho e você pode sair, voltar e acrescentar as outras partes depois, sem perder nada.</div>
+          <textarea class="field" id="editalInput" style="margin-top:10px;min-height:200px" placeholder="Cole aqui o conteúdo programático, do jeito que estiver..." data-i18n-ph="ph_edital" oninput="agendarSalvarRascunhoEdital()"></textarea>
+          <div class="muted" id="editalRascunhoInfo" aria-live="polite" style="margin-top:6px;line-height:1.5">💾 O que você colar fica salvo neste aparelho, mesmo se sair e voltar depois.</div>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <span class="pill" onclick="abrirAcrescentarParteEdital()">➕ Acrescentar outra parte</span>
             <span class="pill" onclick="carregarExemploEdital()" data-i18n="btn_ver_exemplo">👁️ Ver exemplo</span>
             <span class="pill" onclick="limparEdital()" data-i18n="btn_limpar">🗑️ Limpar</span>
+          </div>
+          <div id="editalAcrescentarBox" style="display:none;margin-top:10px;border:1px dashed var(--teal);border-radius:14px;padding:12px">
+            <label class="field-label" for="editalParteInput" style="margin-top:0">➕ Próxima parte do conteúdo</label>
+            <div class="muted" style="line-height:1.55">Cole aqui a outra parte. Ela entra no fim do conteúdo que já está colado — <b>nada do que já estava é apagado</b>.</div>
+            <textarea class="field" id="editalParteInput" style="margin-top:8px;min-height:140px" placeholder="Cole aqui a próxima parte do conteúdo programático..." oninput="agendarSalvarRascunhoEdital()"></textarea>
+            <div class="row" style="margin-top:8px;flex-wrap:wrap">
+              <button type="button" class="btn sm" style="height:44px" onclick="adicionarParteEdital()">✅ Adicionar esta parte</button>
+              <span class="pill" onclick="fecharAcrescentarParteEdital()">Cancelar</span>
+            </div>
           </div>
           <button class="btn ghost sm" style="margin-top:10px;height:44px" onclick="detectarMateriasDoEdital()" data-i18n="btn_detectar">🔍 Detectar matérias e tópicos</button>
         </div>
@@ -2518,10 +2529,140 @@ function onMatsInput(){
   } else { box.innerHTML=''; }
 }
 function setPeso(i,v){ DB.materias[i].peso=parseInt(v); onMatsInput(); }
+
+/* =================== RASCUNHO DO CONTEÚDO COLADO ===================
+   Conteúdo programático grande costuma vir em partes: a pessoa cola
+   uma parte, sai para buscar a outra e volta. O texto colado (e a
+   parte ainda não adicionada) fica salvo neste aparelho, com contador
+   de caracteres/partes, e só some se ela limpar e confirmar. */
+var EDITAL_RASCUNHO_KEY='estudoturbo_edital_rascunho';
+var _editalPartes=0, _editalRascunhoTimer=null, _editalRascunhoErro=false;
+function formatarNumeroEdital(n){ return Number(n||0).toLocaleString('pt-BR'); }
+function atualizarInfoRascunhoEdital(){
+  var info=document.getElementById('editalRascunhoInfo'); if(!info) return;
+  var el=document.getElementById('editalInput');
+  var texto=el?String(el.value||''):'';
+  if(_editalRascunhoErro){
+    info.innerHTML='⚠️ <b>Não consegui salvar o rascunho neste aparelho</b> (armazenamento cheio). Não saia desta tela antes de gerar o cronograma.';
+    return;
+  }
+  if(!texto.trim()){
+    info.innerHTML='💾 O que você colar fica salvo neste aparelho, mesmo se sair e voltar depois.';
+    return;
+  }
+  var partes=Math.max(1,_editalPartes||1);
+  info.innerHTML='💾 <b>Rascunho salvo neste aparelho</b> • '+formatarNumeroEdital(texto.length)+' caracteres • '+partes+(partes===1?' parte colada':' partes coladas')+'. Pode sair e voltar: continua aqui.';
+}
+function salvarRascunhoEdital(opcoes){
+  opcoes=opcoes||{};
+  var el=document.getElementById('editalInput'); if(!el) return;
+  if(_editalRascunhoTimer){ clearTimeout(_editalRascunhoTimer); _editalRascunhoTimer=null; }
+  var texto=String(el.value||'');
+  var parteEl=document.getElementById('editalParteInput');
+  var parte=parteEl?String(parteEl.value||''):'';
+  if(opcoes.partes!=null) _editalPartes=opcoes.partes;
+  if(texto.trim() && _editalPartes<1) _editalPartes=1;
+  if(!texto.trim()) _editalPartes=0;
+  try{
+    if(texto.trim() || parte.trim()){
+      var cargoEl=document.getElementById('cargoPretendido');
+      localStorage.setItem(EDITAL_RASCUNHO_KEY, JSON.stringify({
+        texto:texto, parte:parte, partes:_editalPartes,
+        cargo:cargoEl?String(cargoEl.value||''):'',
+        atualizadoEm:new Date().toISOString()
+      }));
+    } else {
+      localStorage.removeItem(EDITAL_RASCUNHO_KEY);
+    }
+    _editalRascunhoErro=false;
+  }catch(e){
+    console.error('Rascunho do edital não salvo',e);
+    _editalRascunhoErro=true;
+  }
+  atualizarInfoRascunhoEdital();
+}
+function agendarSalvarRascunhoEdital(){
+  atualizarInfoRascunhoEdital();
+  if(_editalRascunhoTimer) clearTimeout(_editalRascunhoTimer);
+  _editalRascunhoTimer=setTimeout(function(){ salvarRascunhoEdital(); },300);
+}
+function restaurarRascunhoEdital(){
+  var el=document.getElementById('editalInput'); if(!el) return;
+  /* Edição recém-feita (ex.: apagou tudo) ainda não gravada: grava
+     primeiro, para não ressuscitar texto que a pessoa acabou de tirar. */
+  if(_editalRascunhoTimer){ salvarRascunhoEdital(); return; }
+  if(!String(el.value||'').trim()){
+    try{
+      var raw=localStorage.getItem(EDITAL_RASCUNHO_KEY);
+      if(raw){
+        var d=JSON.parse(raw);
+        if(d && (String(d.texto||'').trim() || String(d.parte||'').trim())){
+          el.value=String(d.texto||'');
+          _editalPartes=Number(d.partes)||(String(d.texto||'').trim()?1:0);
+          var cargoEl=document.getElementById('cargoPretendido');
+          if(cargoEl && !String(cargoEl.value||'').trim() && d.cargo) cargoEl.value=String(d.cargo);
+          var parteEl=document.getElementById('editalParteInput');
+          if(parteEl && String(d.parte||'').trim()){
+            parteEl.value=String(d.parte);
+            var box=document.getElementById('editalAcrescentarBox');
+            if(box) box.style.display='block';
+          }
+        }
+      }
+    }catch(e){ console.error('Rascunho do edital não restaurado',e); }
+  }
+  if(!window._editalRascunhoLigado){
+    window._editalRascunhoLigado=true;
+    document.addEventListener('visibilitychange',function(){ if(document.hidden) salvarRascunhoEdital(); });
+    window.addEventListener('pagehide',function(){ salvarRascunhoEdital(); });
+  }
+  atualizarInfoRascunhoEdital();
+}
+function abrirAcrescentarParteEdital(){
+  var box=document.getElementById('editalAcrescentarBox'); if(!box) return;
+  box.style.display='block';
+  var parteEl=document.getElementById('editalParteInput');
+  if(parteEl) setTimeout(function(){ parteEl.focus(); },60);
+}
+function fecharAcrescentarParteEdital(){
+  var box=document.getElementById('editalAcrescentarBox'); if(box) box.style.display='none';
+}
+function adicionarParteEdital(){
+  var el=document.getElementById('editalInput');
+  var parteEl=document.getElementById('editalParteInput');
+  if(!el || !parteEl) return;
+  var parte=String(parteEl.value||'');
+  if(!parte.trim()){ toast('Cole a próxima parte primeiro 📋'); parteEl.focus(); return; }
+  var atual=String(el.value||'');
+  var tinhaTexto=!!atual.trim();
+  el.value=tinhaTexto
+    ? atual.replace(/\s+$/,'')+'\n\n'+parte.replace(/^\s+/,'').replace(/\s+$/,'')
+    : parte.replace(/^\s+/,'').replace(/\s+$/,'');
+  _editalPartes=tinhaTexto?Math.max(1,_editalPartes||1)+1:1;
+  parteEl.value='';
+  fecharAcrescentarParteEdital();
+  /* A divisão anterior não vale mais para o texto completo. */
+  if(window._estruturaEdital){
+    window._estruturaEdital=null; window._pesosEdital=null;
+    var preview=document.getElementById('estruturaEditalPreview');
+    if(preview) preview.innerHTML='<div class="ia-note">➕ Parte acrescentada e salva. Toque em <b>Detectar matérias e tópicos</b> para conferir o conteúdo completo, com todas as partes juntas.</div>';
+  }
+  salvarRascunhoEdital();
+  toast('Parte acrescentada e salva 💾 Agora são '+_editalPartes+(_editalPartes===1?' parte':' partes')+', sem apagar o que já estava.');
+}
 function carregarExemploEdital(){
-  document.getElementById('editalInput').value=
+  var el=document.getElementById('editalInput');
+  var aplicar=function(){
+    el.value=
 'PORTUGUÊS\n1. Morfologia\n1.1 Verbo\n1.2 Substantivo\n1.3 Crase\n2. Sintaxe\n2.1 Concordância verbal e nominal\n2.2 Regência\nDIREITO CONSTITUCIONAL\n1. Remédios constitucionais\n1.1 Habeas Corpus\n1.2 Mandado de Segurança\nDIREITO ADMINISTRATIVO\n1. Atos administrativos\n1.1 Elementos e atributos';
-  detectarMateriasDoEdital();
+    salvarRascunhoEdital({partes:1});
+    detectarMateriasDoEdital();
+  };
+  if(el && String(el.value||'').trim()){
+    confirmarAcao('Trocar pelo exemplo?', 'Você já tem conteúdo colado e salvo neste aparelho. Ver o exemplo substitui esse conteúdo. Continuar?', aplicar);
+    return;
+  }
+  aplicar();
 }
 /* Extrai somente a parte de conteúdo programático do edital.
    O restante do edital (inscrição, requisitos, atribuições, salários, vagas,
@@ -3444,6 +3585,7 @@ async function pesquisarConteudoProgramaticoIA(){
     if(!achado) throw erro||new Error('sem resposta');
     window._editalTextoIntegral=null; window._editalPreview=null;
     document.getElementById('editalInput').value=achado.texto;
+    salvarRascunhoEdital({partes:1});
     var parsed=detectarMateriasDoEdital(true);
     if(!parsed) throw new Error('A IA trouxe um texto, mas não confirmei matérias/tópicos dele. Ele ficou na Opção 1 para você conferir e ajustar.');
     /* Nivel sugerido pela IA; onde ela nao sugeriu, estima pelo
@@ -3495,7 +3637,7 @@ function detectarMateriasDoEdital(silencioso){
     if(!silencioso) toast('Não confirmei o conteúdo desse cargo sem risco de pegar outro. Nada foi inventado — confira o nome completo do cargo.');
     return null;
   }
-  if(recorte!==txt){ el.value=recorte; window._editalPreview=recorte; }
+  if(recorte!==txt){ el.value=recorte; window._editalPreview=recorte; salvarRascunhoEdital(); }
   var parsed=parseEdital(recorte,cargo);
   var validacao=estruturaEditalValida(parsed);
   if(!validacao.ok){
@@ -3656,6 +3798,7 @@ async function handlePdfUpload(evt){
       window._editalTextoIntegral=textoFinal;
       window._editalPreview=recorteUp;
       document.getElementById('editalInput').value=recorteUp;
+      salvarRascunhoEdital({partes:1});
       var detectado=detectarMateriasDoEdital(true);
       toast(detectado?('Li o edital e separei só o conteúdo programático'+(cargoUp?' do cargo '+cargoUp:'')+'. Confira antes de gerar.'):'Não achei o conteúdo programático nesse PDF. Confira o cargo ou cole só essa parte — nada foi inventado.');
     }
@@ -6952,13 +7095,31 @@ function desfazer(){
 
 function limparEdital(){
   var el=document.getElementById('editalInput'); var ant=el.value;
+  var parteEl=document.getElementById('editalParteInput');
+  var antParte=parteEl?parteEl.value:'';
+  var antPartes=_editalPartes;
   var antIntegral=window._editalTextoIntegral, antPreview=window._editalPreview;
-  if(!ant && !antIntegral) return;
-  el.value=''; window._editalTextoIntegral=null; window._editalPreview=null;
-  window._estruturaEdital=null; window._pesosEdital=null;
-  var prev=document.getElementById('estruturaEditalPreview'); if(prev) prev.innerHTML='';
-  var mats=document.getElementById('matsInput'); if(mats) mats.value='';
-  pushUndo(function(){ el.value=ant; window._editalTextoIntegral=antIntegral; window._editalPreview=antPreview; detectarMateriasDoEdital(true); },'Edital limpo');
+  if(!ant && !antParte && !antIntegral) return;
+  var totalChars=String(ant||'').length+String(antParte||'').length;
+  confirmarAcao('Limpar o conteúdo colado?',
+    'Isso apaga o rascunho salvo neste aparelho ('+formatarNumeroEdital(totalChars)+' caracteres'+(antPartes?', '+antPartes+(antPartes===1?' parte':' partes'):'')+'). Você pode desfazer logo depois de limpar. Continuar?',
+    function(){
+      el.value=''; if(parteEl) parteEl.value='';
+      fecharAcrescentarParteEdital();
+      window._editalTextoIntegral=null; window._editalPreview=null;
+      window._estruturaEdital=null; window._pesosEdital=null;
+      var prev=document.getElementById('estruturaEditalPreview'); if(prev) prev.innerHTML='';
+      var mats=document.getElementById('matsInput'); if(mats) mats.value='';
+      _editalPartes=0;
+      salvarRascunhoEdital();
+      pushUndo(function(){
+        el.value=ant; if(parteEl) parteEl.value=antParte;
+        if(antParte) abrirAcrescentarParteEdital();
+        window._editalTextoIntegral=antIntegral; window._editalPreview=antPreview;
+        salvarRascunhoEdital({partes:antPartes});
+        detectarMateriasDoEdital(true);
+      },'Edital limpo');
+    });
 }
 
 function limparTradutor(){
@@ -8184,7 +8345,7 @@ async function gerarCronogramaIA(){
        conferido na tela (matérias/tópicos removidos com ✕ não voltam). */
     var textoParaGerar=serializarEstruturaEdital(window._estruturaEdital);
     if(!textoParaGerar.trim()){ btn.textContent=orig; btn.disabled=false; toast('Não achei o conteúdo programático desse cargo no edital. Confira o cargo ou cole só essa parte.'); return; }
-    if(textoParaGerar!==texto) document.getElementById('editalInput').value=textoParaGerar;
+    if(textoParaGerar!==texto){ document.getElementById('editalInput').value=textoParaGerar; salvarRascunhoEdital(); }
     if(!window._pesosEdital && window._estruturaEdital) window._pesosEdital=pesosDoEdital(window._estruturaEdital,textoParaGerar);
     var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(0.5,Math.round(pesoFinalMateria(m.nome)*2)/2); });
     var pesosInformados=Object.keys(pesosAtuais).map(function(nome){ return {materia:nome,peso:pesosAtuais[nome]}; });
@@ -9197,6 +9358,7 @@ document.addEventListener('DOMContentLoaded', function(){
   iniciarUndo();
   qgCheckOutro();
   carregar();
+  restaurarRascunhoEdital();
   garantirCiclosDoDia();
   if(DB.pomoCiclosData) document.getElementById('pomoCiclos').textContent='Ciclos concluídos hoje: '+(DB.pomoCiclosData.ciclos||0);
   onMatsInput();
@@ -9707,6 +9869,8 @@ function alternarNovoForm(id,btn){
   if(abrir){ var campo=el.querySelector('textarea,input'); if(campo) setTimeout(function(){ campo.focus(); },60); }
 }
 function irPassoGerar(n){
+  /* Saiu e voltou: o conteúdo colado em partes continua aqui. */
+  if(typeof restaurarRascunhoEdital==='function') restaurarRascunhoEdital();
   if(n===3){
     var cargoG=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
     var editalG=String((document.getElementById('editalInput')||{}).value||'').trim();
