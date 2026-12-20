@@ -649,6 +649,12 @@ Informática</textarea>
   <div class="screen" id="screen-resumos">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="resumos_titulo">Resumos</h2><div class="sub" data-i18n="resumos_sub">Seus resumos ficam salvos aqui</div></div></div>
     <div id="pastasBarResumos"></div>
+    <div class="card" style="border-color:var(--teal)">
+      <h4>📚 Resumir um PDF inteiro</h4>
+      <div class="muted" style="margin:6px 0 10px">Envie o PDF completo (pode ter 250 páginas): o aplicativo lê <b>todas as páginas</b> e faz um resumo eficaz do assunto todo, parte a parte, com visão geral e mapa mental.</div>
+      <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span>📕 Enviar PDF para resumir tudo</span><input type="file" accept=".pdf,application/pdf" onchange="resumirPdfInteiro(event)"></div>
+      <div class="muted" id="resumoPdfStatus" style="margin-top:8px"></div>
+    </div>
     <div class="card">
       <div class="muted" style="margin-bottom:10px">✍️ Escreva ou cole seu próprio resumo. Ele será salvo na sua conta e poderá ser organizado em pastas. Nenhuma IA é necessária.</div>
       <input class="field" id="rTitulo" style="margin-top:4px" placeholder="Título do resumo" data-i18n-ph="ph_rtitulo">
@@ -4049,6 +4055,80 @@ function gerarFlashcardsDoTexto(texto, origem){
   toast(criados+' flashcard(s) criado(s)'+(origem?' de '+origem:'')+' 🧠 Veja em Flashcards');
   return criados;
 }
+
+/* ===== Resumo do PDF inteiro (ex.: 250 páginas), bloco a bloco ===== */
+function frasesPontuadas(texto, max){
+  var limpo=String(texto||'').replace(/\s+/g,' ').trim();
+  var frases=limpo.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map(function(x){return x.trim();}).filter(function(x){return x.length>=45&&x.length<=340;});
+  if(!frases.length) return [];
+  var freq={}, stop={'para':1,'como':1,'mais':1,'tambem':1,'também':1,'sobre':1,'entre':1,'quando':1,'onde':1,'isso':1,'esse':1,'essa':1,'este':1,'esta':1,'sendo':1,'foram':1,'será':1,'pela':1,'pelo':1,'pelas':1,'pelos':1,'numa':1,'num':1,'das':1,'dos':1,'que':1,'com':1,'por':1,'uma':1,'não':1,'são':1};
+  frases.forEach(function(f){ f.toLowerCase().replace(/[^a-záéíóúâêôãõç\s]/g,' ').split(/\s+/).forEach(function(w){ if(w.length>=5&&!stop[w]) freq[w]=(freq[w]||0)+1; }); });
+  var pontuadas=frases.map(function(f,i){
+    var score=0, vistas={};
+    f.toLowerCase().replace(/[^a-záéíóúâêôãõç\s]/g,' ').split(/\s+/).forEach(function(w){ if(freq[w]&&!vistas[w]){ score+=freq[w]; vistas[w]=1; } });
+    if(/é importante|destaca|conclui|portanto|em resumo|define|significa|consiste|principal|fundamental|deve|obrigat/i.test(f)) score+=8;
+    return {f:f,i:i,score:score/Math.max(6,f.split(/\s+/).length)};
+  });
+  pontuadas.sort(function(a,b){return b.score-a.score;});
+  var escolhidas=pontuadas.slice(0,max||6).sort(function(a,b){return a.i-b.i;});
+  return escolhidas.map(function(x){return x.f;});
+}
+function titulosDoBloco(texto){
+  return String(texto||'').split(/\n+/).map(function(x){return x.trim();}).filter(function(x){
+    return x.length>=4&&x.length<=90&&((x===x.toLocaleUpperCase('pt-BR')&&/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4}/.test(x))||/^(cap[ií]tulo|unidade|parte|se[cç][aã]o)\s+[\divx]/i.test(x));
+  }).slice(0,4);
+}
+async function resumirPdfInteiro(evt){
+  var file=evt.target.files && evt.target.files[0];
+  if(!file) return;
+  var status=document.getElementById('resumoPdfStatus');
+  try{
+    status.textContent='⏳ Abrindo o PDF...';
+    var lib=await carregarPdfJs();
+    if(lib.GlobalWorkerOptions) lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    var buffer=await lerBuffer(file);
+    var pdf=await lib.getDocument({data:new Uint8Array(buffer)}).promise;
+    var total=pdf.numPages, paginas=[];
+    for(var p=1;p<=total;p++){
+      status.textContent='⏳ Lendo página '+p+' de '+total+'...';
+      var page=await pdf.getPage(p);
+      var content=await page.getTextContent();
+      paginas.push(itensParaLinhas(content.items).join('\n'));
+    }
+    var textoTodo=paginas.join('\n');
+    if(textoTodo.trim().length<200){
+      status.textContent='⏳ PDF escaneado: lendo as páginas como imagem (OCR), pode demorar...';
+      textoTodo=await ocrArquivosLocais([file],function(m){ status.textContent=m; });
+      paginas=[textoTodo];
+    }
+    if(!textoTodo.trim()){ status.textContent='Não consegui ler texto nesse PDF.'; return; }
+    /* blocos de 10 páginas: nenhum assunto fica de fora */
+    var porBloco=paginas.length>1?10:1, secoes=[], ramos=[];
+    for(var ini=0;ini<paginas.length;ini+=porBloco){
+      var fim=Math.min(paginas.length,ini+porBloco);
+      var bloco=paginas.slice(ini,fim).join('\n');
+      status.textContent='🧠 Resumindo páginas '+(ini+1)+' a '+fim+' de '+total+'...';
+      await new Promise(function(r){setTimeout(r,10);});
+      var pontos=frasesPontuadas(bloco,8);
+      var titulos=titulosDoBloco(bloco);
+      var nomeSecao=titulos[0]||('Páginas '+(ini+1)+'–'+fim);
+      secoes.push({nome:nomeSecao,paginas:(ini+1)+'–'+fim,titulos:titulos,pontos:pontos});
+      if(ramos.length<8) ramos.push({titulo:nomeSecao.slice(0,60),subtopicos:pontos.slice(0,4).map(function(x){return x.slice(0,110);}),palavrasChave:[]});
+    }
+    var titulo='Resumo completo — '+String(file.name||'PDF').replace(/\.pdf$/i,'');
+    var geral=frasesPontuadas(textoTodo,10);
+    var textoResumo='RESUMO COMPLETO ('+total+' páginas)\n\n⭐ VISÃO GERAL DO ASSUNTO TODO\n'+geral.map(function(x,i){return (i+1)+'. '+x;}).join('\n')
+      +'\n\n📚 RESUMO PARTE A PARTE\n'+secoes.map(function(s){
+          return '\n▸ '+s.nome+' (páginas '+s.paginas+')\n'+(s.pontos.length?s.pontos.map(function(x){return '• '+x;}).join('\n'):'• (páginas sem texto aproveitável)');
+        }).join('\n');
+    DB.resumos.unshift({id:Date.now(),titulo:titulo,texto:textoResumo,data:new Date().toLocaleDateString('pt-BR'),origem:'pdf-inteiro',pastaId:null,mapaMental:{tema:titulo,ramos:ramos}});
+    salvar(); renderResumos();
+    status.textContent='✅ Resumo pronto: li as '+total+' páginas e resumi o assunto todo, parte a parte. Está salvo aqui embaixo, já com mapa mental.';
+    toast('Resumo do PDF inteiro pronto 📚');
+  }catch(err){ console.error(err); status.textContent='Não consegui resumir esse PDF. '+msgErroArquivo(err); }
+  evt.target.value='';
+}
+
 function gerarResumoDoTexto(texto, titulo, origem){
   if(String(texto||'').trim().length<40){ toast('Trecho muito curto para resumir'); return null; }
   var organizado=gerarResumoMapaLocal(texto,titulo||'Resumo do trecho');
