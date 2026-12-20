@@ -201,6 +201,18 @@ textarea.field{min-height:88px;resize:vertical}
 .q-acc-body>.card{margin:12px 0 0}
 .q-acc-body>.day-header{padding-left:0;padding-right:0}
 .q-acc-fechar{margin-top:12px}
+.q-per-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.q-per-card{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
+.q-per-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.q-per-nome{font-weight:900;font-size:13px;line-height:1.25}
+.q-per-data{color:var(--ink-faint);font-size:10.5px;line-height:1.3;margin-top:2px}
+.q-per-perc{font-family:'Sora',sans-serif;font-weight:900;font-size:18px;line-height:1;white-space:nowrap}
+.q-per-total{font-family:'Sora',sans-serif;font-weight:900;font-size:24px;line-height:1.15;margin-top:10px}
+.q-per-total small{font-family:inherit;font-size:11px;font-weight:700;color:var(--ink-dim)}
+.q-per-detalhe{color:var(--ink-dim);font-size:11.5px;line-height:1.55;margin-top:5px;min-height:18px}
+.q-per-barra{height:9px;border-radius:99px;background:var(--surface3);overflow:hidden;margin-top:9px}
+.q-per-barra>div{height:100%;border-radius:99px;transition:width .25s ease}
+.q-per-vazio{color:var(--ink-faint);font-size:11.5px;line-height:1.45;margin-top:5px}
 
 /* =============== TEMAS DO APLICATIVO =============== */
 .tema-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:0 20px}
@@ -571,24 +583,12 @@ Informática</textarea>
       <div class="card q-acc" id="qAcc-desempenho">
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-desempenho" onclick="qAlternarSecao('desempenho')">
           <span class="q-acc-ico teal">📊</span>
-          <span class="q-acc-txt"><b>Meu desempenho</b><span>Questões, acertos, erros e matérias</span></span>
+          <span class="q-acc-txt"><b>Meu desempenho</b><span id="qDesempenhoResumo">Hoje, semana, mês e total</span></span>
           <span class="q-acc-seta" aria-hidden="true">⌄</span>
         </button>
         <div class="q-acc-body" id="qAccBody-desempenho">
-        <div style="margin-top:12px">
-        <div class="muted" style="font-weight:700;color:var(--ink-dim);margin-bottom:2px" data-i18n="quest_hoje">HOJE</div>
-        <div class="statgrid">
-          <div class="statbox"><b id="qHojeTotal">0</b><small data-i18n="quest_stat_questoes_hoje">questões hoje</small></div>
-          <div class="statbox"><b id="qHojePerc">0%</b><small data-i18n="quest_stat_acerto_hoje">acerto hoje</small></div>
-        </div>
-        <div class="muted" style="font-weight:700;color:var(--ink-dim);margin:14px 0 2px" data-i18n="quest_sempre">DESDE SEMPRE</div>
-        <div class="statgrid">
-          <div class="statbox"><b id="qTotal">0</b><small data-i18n="quest_stat_feitas">questões feitas</small></div>
-          <div class="statbox"><b id="qPerc">0%</b><small data-i18n="quest_stat_acerto">de acerto</small></div>
-          <div class="statbox" style="background:var(--teal-dim)"><b id="qCertas" style="color:var(--teal)">0</b><small data-i18n="quest_stat_acertos">acertos</small></div>
-          <div class="statbox" style="background:var(--danger-dim)"><b id="qErradas" style="color:var(--danger)">0</b><small data-i18n="quest_stat_erros">erros</small></div>
-        </div>
-        </div>
+        <div id="qDesempenhoPeriodos" class="q-per-grid" aria-live="polite"></div>
+        <div class="muted" style="margin-top:8px;font-size:11.5px">A semana vai de segunda a domingo. Registros antigos entram nos períodos pela data já salva.</div>
         <div class="card"><h4>🎯 Desempenho por matéria</h4><div id="qDesempenhoMateria" class="muted">Responda questões para ver seus pontos fortes e fracos por matéria.</div></div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('desempenho')">Fechar</button>
         </div>
@@ -1115,6 +1115,11 @@ Informática</textarea>
         <button class="btn" id="pomoBtn" onclick="togglePomodoro()" data-i18n="pomo_comecar">▶️ Começar foco</button>
         <button class="btn ghost" onclick="resetPomodoro()" data-i18n="pomo_reset">🔄 Reset</button>
       </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="pomoSomBtn" onclick="alternarSomPomodoro()">🔔 Alarme ligado</button>
+        <button class="btn ghost" onclick="testarAlarmePomodoro()">🔊 Testar alarme</button>
+      </div>
+      <div class="muted" style="margin-top:6px" id="pomoSomAviso">🔔 Quando o tempo acabar, toca um alarmezinho — mesmo se você trocar de tela no app.</div>
       <div class="muted" style="margin-top:10px" id="pomoCiclos">Ciclos concluídos hoje: 0</div>
       <button class="btn ghost" onclick="zerarCiclosHoje()">🗑️ Zerar ciclos de hoje</button>
     </div>
@@ -1324,6 +1329,7 @@ var DB = {
   cronogramas:[],
   cronogramaAtivo:null,
   questoes:[],
+  questoesHistoricoDiario:[],
   flashcards:[],
   resumos:[],
   erros:[],
@@ -1340,6 +1346,7 @@ var DB = {
   premium:{ativo:false, ate:null},
   lembrete:{ativo:false, hora:'20:00', ultimo:''},
   pomoCiclosData:{data:'', ciclos:0},
+  pomoSom:true,
   tema:'padrao',
   idiomaApp:'pt'
 };
@@ -1353,8 +1360,8 @@ var PASTA_CONFIG={
   erros:{pastas:'pastasErros', itens:'erros', selectId:'ePastaSelect', barId:'pastasBarErros', render:function(){renderErros();}}
 };
 
-function garantirColecoes(){ if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; if(!DB.comentariosQuestoes||typeof DB.comentariosQuestoes!=='object'||Array.isArray(DB.comentariosQuestoes)) DB.comentariosQuestoes={}; }
-function salvar(){ garantirColecoes(); localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
+function garantirColecoes(){ if(!Array.isArray(DB.questoes)) DB.questoes=[]; if(!Array.isArray(DB.questoesHistoricoDiario)) DB.questoesHistoricoDiario=[]; if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; if(!DB.comentariosQuestoes||typeof DB.comentariosQuestoes!=='object'||Array.isArray(DB.comentariosQuestoes)) DB.comentariosQuestoes={}; }
+function salvar(){ garantirColecoes(); if(typeof qAtualizarHistoricoDiario==='function') qAtualizarHistoricoDiario(); localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
 function carregar(){
   try{ var m=localStorage.getItem('estudoturbo_modo'); if(m) DB.modoClaro=(m==='claro'); }catch(e){}
   var raw=localStorage.getItem('estudoturbo_db');
@@ -1854,7 +1861,7 @@ function sair(){
 function apagarTudo(){
   var user=DB.user;
   DB={user:user, materias:[], edital:'', config:{dias:30,estilo:'fixo3'}, cronogramas:[], cronogramaAtivo:null,
-      questoes:[], flashcards:[], resumos:[], erros:[], revisoesFeitas:[], marcacoesPDF:[], mapasMentais:[], vadeGrifos:[], vadeNotas:[], vadeHistorico:[], vadeFavoritos:[], redacoes:[], casos:[], rankings:[], pastasFlash:[], pastasResumos:[], pastasErros:[], tema:DB.tema, idiomaApp:DB.idiomaApp, premium:DB.premium, lembrete:DB.lembrete, _syncedAt:DB._syncedAt, pomoCiclosData:{data:'',ciclos:0}};
+      questoes:[], questoesHistoricoDiario:[], flashcards:[], resumos:[], erros:[], revisoesFeitas:[], marcacoesPDF:[], mapasMentais:[], vadeGrifos:[], vadeNotas:[], vadeHistorico:[], vadeFavoritos:[], redacoes:[], casos:[], rankings:[], pastasFlash:[], pastasResumos:[], pastasErros:[], tema:DB.tema, idiomaApp:DB.idiomaApp, premium:DB.premium, lembrete:DB.lembrete, _syncedAt:DB._syncedAt, pomoCiclosData:{data:'',ciclos:0}};
   salvar(); renderTudo(); goHome(); toast('Dados apagados');
 }
 
@@ -2132,7 +2139,7 @@ function renderHome(){
   document.getElementById('homeCronoResumo').textContent = textoResumo;
   document.getElementById('hsStreak').textContent=streakAtual();
   document.getElementById('hsRevisoes').textContent=revisoesPendentes().length;
-  var tot=DB.questoes.reduce(function(s,q){return s+q.acertos+q.erros;},0);
+  var tot=DB.questoes.reduce(function(s,q){return s+(Number(q.total)||((Number(q.acertos)||0)+(Number(q.erros)||0)+(Number(q.brancos)||0)));},0);
   var ac=DB.questoes.reduce(function(s,q){return s+q.acertos;},0);
   document.getElementById('hsPerc').textContent = tot ? Math.round(ac/tot*100)+'%' : '0%';
   renderToolGrid(); renderHeroTema();
@@ -2822,22 +2829,111 @@ function onQtdQuestoesInput(){
   var a=document.getElementById('qAcertos');
   if(a.value==='') a.max=qtd;
 }
+function qNumeroSeguro(v){ var n=Number(v); return isFinite(n)&&n>0?Math.round(n):0; }
+function qContagemRegistro(q){
+  q=q||{};
+  var acertos=qNumeroSeguro(q.acertos), erros=qNumeroSeguro(q.erros), brancos=qNumeroSeguro(q.brancos);
+  var total=qNumeroSeguro(q.total);
+  if(!total) total=acertos+erros+brancos;
+  acertos=Math.min(acertos,total);
+  erros=Math.min(erros,Math.max(0,total-acertos));
+  if(q.brancos==null) brancos=Math.max(0,total-acertos-erros);
+  else brancos=Math.min(brancos,Math.max(0,total-acertos-erros));
+  return {total:total,acertos:acertos,erros:erros,brancos:brancos};
+}
+function qDataRegistro(q){
+  if(!q) return null;
+  var iso=String(q.dataISO||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(iso){
+    var dIso=new Date(Number(iso[1]),Number(iso[2])-1,Number(iso[3]));
+    if(dIso.getFullYear()===Number(iso[1])&&dIso.getMonth()===Number(iso[2])-1&&dIso.getDate()===Number(iso[3])) return dIso;
+  }
+  var br=String(q.data||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(br){
+    var dBr=new Date(Number(br[3]),Number(br[2])-1,Number(br[1]));
+    if(dBr.getFullYear()===Number(br[3])&&dBr.getMonth()===Number(br[2])-1&&dBr.getDate()===Number(br[1])) return dBr;
+  }
+  return null;
+}
+function qAtualizarHistoricoDiario(){
+  var mapa={};
+  (Array.isArray(DB.questoes)?DB.questoes:[]).forEach(function(q){
+    var d=qDataRegistro(q); if(!d||isNaN(d.getTime())) return;
+    var chave=isoLocal(d), c=qContagemRegistro(q);
+    if(!mapa[chave]) mapa[chave]={dataISO:chave,data:d.toLocaleDateString('pt-BR'),total:0,acertos:0,erros:0,brancos:0};
+    mapa[chave].total+=c.total; mapa[chave].acertos+=c.acertos; mapa[chave].erros+=c.erros; mapa[chave].brancos+=c.brancos;
+  });
+  DB.questoesHistoricoDiario=Object.keys(mapa).sort().reverse().map(function(k){
+    var h=mapa[k]; h.perc=h.total?Math.round(h.acertos/h.total*1000)/10:0; return h;
+  });
+  return DB.questoesHistoricoDiario;
+}
+function qSomarPeriodo(inicio,fimExclusivo){
+  var soma={total:0,acertos:0,erros:0,brancos:0};
+  (Array.isArray(DB.questoes)?DB.questoes:[]).forEach(function(q){
+    if(inicio||fimExclusivo){
+      var d=qDataRegistro(q); if(!d||isNaN(d.getTime())) return;
+      if(inicio&&d<inicio) return;
+      if(fimExclusivo&&d>=fimExclusivo) return;
+    }
+    var c=qContagemRegistro(q);
+    soma.total+=c.total; soma.acertos+=c.acertos; soma.erros+=c.erros; soma.brancos+=c.brancos;
+  });
+  soma.perc=soma.total?soma.acertos/soma.total*100:0;
+  return soma;
+}
+function qFmtNumero(n){ return Number(n||0).toLocaleString('pt-BR'); }
+function qFmtPerc(p){
+  if(!p) return '0%';
+  var arredondado=Math.round(p*10)/10;
+  return (Number.isInteger(arredondado)?String(arredondado):String(arredondado).replace('.',','))+'%';
+}
+function qPeriodoCardHTML(icone,nome,detalheData,soma){
+  var perc=soma.perc||0;
+  var cor=!soma.total?'var(--surface3)':(perc>=70?'var(--teal)':(perc>=50?'var(--gold)':'var(--danger)'));
+  var detalhe=soma.total
+    ? '✅ '+qFmtNumero(soma.acertos)+' acertos<br>❌ '+qFmtNumero(soma.erros)+' erros'+(soma.brancos?'<br>⚪ '+qFmtNumero(soma.brancos)+' em branco':'')
+    : '<span class="q-per-vazio">Nenhuma questão neste período ainda.</span>';
+  return '<div class="q-per-card">'+
+    '<div class="q-per-top"><div><div class="q-per-nome">'+icone+' '+nome+'</div><div class="q-per-data">'+detalheData+'</div></div>'+
+    '<div class="q-per-perc" style="color:'+cor+'">'+qFmtPerc(perc)+'</div></div>'+
+    '<div class="q-per-total">'+qFmtNumero(soma.total)+' <small>'+(soma.total===1?'questão feita':'questões feitas')+'</small></div>'+
+    '<div class="q-per-detalhe">'+detalhe+'</div>'+
+    '<div class="q-per-barra" role="img" aria-label="'+qFmtPerc(perc)+' de acerto"><div style="width:'+Math.max(0,Math.min(100,perc))+'%;background:'+cor+'"></div></div>'+
+  '</div>';
+}
+function qRenderDesempenhoPeriodos(){
+  var el=document.getElementById('qDesempenhoPeriodos'); if(!el) return;
+  qAtualizarHistoricoDiario();
+  var agora=new Date();
+  var hoje=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate());
+  var amanha=new Date(hoje); amanha.setDate(amanha.getDate()+1);
+  var inicioSemana=new Date(hoje); inicioSemana.setDate(inicioSemana.getDate()-((hoje.getDay()+6)%7));
+  var fimSemana=new Date(inicioSemana); fimSemana.setDate(fimSemana.getDate()+7);
+  var fimDomingo=new Date(inicioSemana); fimDomingo.setDate(fimDomingo.getDate()+6);
+  var inicioMes=new Date(hoje.getFullYear(),hoje.getMonth(),1);
+  var fimMes=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
+  var fmtCurta=function(d){ return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); };
+  var nomeMes=hoje.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  nomeMes=nomeMes.charAt(0).toUpperCase()+nomeMes.slice(1);
+  var somaHoje=qSomarPeriodo(hoje,amanha);
+  var somaSemana=qSomarPeriodo(inicioSemana,fimSemana);
+  var somaMes=qSomarPeriodo(inicioMes,fimMes);
+  var somaTotal=qSomarPeriodo(null,null);
+  el.innerHTML=
+    qPeriodoCardHTML('📅','Hoje',hoje.toLocaleDateString('pt-BR'),somaHoje)+
+    qPeriodoCardHTML('🗓️','Semana',fmtCurta(inicioSemana)+' a '+fmtCurta(fimDomingo),somaSemana)+
+    qPeriodoCardHTML('📆','Mês',nomeMes,somaMes)+
+    qPeriodoCardHTML('🏆','Total','Até agora',somaTotal);
+  var resumo=document.getElementById('qDesempenhoResumo');
+  if(resumo) resumo.textContent=somaHoje.total
+    ? 'Hoje: '+qFmtNumero(somaHoje.total)+' questões · '+qFmtPerc(somaHoje.perc)+' de acerto'
+    : 'Hoje, semana, mês e total';
+}
 function renderQuestoes(){
   if(typeof qgDesempenhoPorMateria==='function') qgDesempenhoPorMateria();
+  qRenderDesempenhoPeriodos();
   var hojeBR=new Date().toLocaleDateString('pt-BR');
-  var hojeItens=DB.questoes.filter(function(q){return q.data===hojeBR;});
-  var hojeTotal=hojeItens.reduce(function(s,q){return s+q.total;},0);
-  var hojeAc=hojeItens.reduce(function(s,q){return s+q.acertos;},0);
-  document.getElementById('qHojeTotal').textContent=hojeTotal;
-  document.getElementById('qHojePerc').textContent=hojeTotal?Math.round(hojeAc/hojeTotal*100)+'%':'0%';
-
-  var tot=DB.questoes.reduce(function(s,q){return s+q.total;},0);
-  var ac=DB.questoes.reduce(function(s,q){return s+q.acertos;},0);
-  var er=DB.questoes.reduce(function(s,q){return s+q.erros;},0);
-  document.getElementById('qTotal').textContent=tot;
-  document.getElementById('qPerc').textContent=tot?Math.round(ac/tot*100)+'%':'0%';
-  document.getElementById('qCertas').textContent=ac;
-  document.getElementById('qErradas').textContent=er;
 
   var el=document.getElementById('listaQuestoes');
   if(!DB.questoes.length){ el.innerHTML='<div class="empty"><span class="ic">📊</span>Nenhum registro ainda</div>'; return; }
@@ -2853,7 +2949,7 @@ function renderQuestoes(){
       g.itens.map(function(q){
         return '<div class="card" style="margin-top:6px"><div class="list-item" style="margin-top:0"><div class="top"><b>'+escapeHtml(q.materia)+'</b>'+
         '<span class="badge" style="background:'+(q.perc>=70?'var(--teal-dim)':'var(--coral-dim)')+';color:'+(q.perc>=70?'var(--teal)':'var(--coral)')+'">'+q.perc+'%</span></div>'+
-        '<div class="muted" style="margin-top:6px">✅ '+q.acertos+' acertos · ❌ '+q.erros+' erros · '+q.total+' questões</div>'+
+        '<div class="muted" style="margin-top:6px">✅ '+q.acertos+' acertos · ❌ '+q.erros+' erros'+(qContagemRegistro(q).brancos?' · ⚪ '+qContagemRegistro(q).brancos+' em branco':'')+' · '+q.total+' questões</div>'+
         '<div class="actionrow"><span class="mini" onclick="editarQuestao('+q.id+')">'+T('acao_editar')+'</span>'+
         '<span class="mini danger" onclick="excluirQuestao('+q.id+')">'+T('acao_excluir')+'</span></div></div></div>';
       }).join('');
@@ -2869,7 +2965,7 @@ function addQuestao(){
   if(!m){ toast('Digite a matéria/tópico'); return; }
   if(total<=0){ toast('Informe a quantidade de questões (ou acertos/erros)'); return; }
   if(a+e>total){ toast('Acertos + erros não podem passar da quantidade total'); return; }
-  DB.questoes.unshift({id:Date.now(), materia:m, total:total, acertos:a, erros:e, perc:Math.round(a/total*100), data:new Date().toLocaleDateString('pt-BR')});
+  DB.questoes.unshift({id:Date.now(), materia:m, total:total, acertos:a, erros:e, brancos:Math.max(0,total-a-e), perc:Math.round(a/total*100), data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO()});
   document.getElementById('qMateria').value=''; document.getElementById('qQtd').value=''; document.getElementById('qAcertos').value=''; document.getElementById('qErros').value='';
   salvar(); renderQuestoes(); renderHome(); toast('Registro salvo');
 }
@@ -2886,6 +2982,8 @@ function editarQuestao(id){
     if(!isNaN(nt) && nt>0) q.total=nt;
     if(!isNaN(na)) q.acertos=na;
     if(!isNaN(ne)) q.erros=ne;
+    q.brancos=Math.max(0,(q.total||0)-(q.acertos||0)-(q.erros||0));
+    if(!q.dataISO){ var dq=qDataRegistro(q); if(dq) q.dataISO=isoLocal(dq); }
     q.perc=q.total?Math.round(q.acertos/q.total*100):0;
     salvar(); renderQuestoes(); renderHome(); toast('Registro atualizado');
   });
@@ -3348,7 +3446,7 @@ function pcEntregar(tempoEsgotado){
   pcResultado={total:total,acertos:acertos,erros:erros,brancos:brancos,nota:nota,percentual:total?Math.round(acertos/total*1000)/10:0,tempoEsgotado:!!tempoEsgotado};
   pcResultado.materias=(typeof rkDesempenhoDeDetalhe==='function')?rkDesempenhoDeDetalhe(qs.map(function(q,i){return {materia:q.materia||'Sem matéria informada',status:!pcRespostas[i]?'branco':(pcRespostas[i]===q.correta?'acerto':'erro')};})):[];
   var rotulo='📝 Prova completa — '+pcTitulo(pcAtual);
-  DB.questoes.unshift({id:Date.now(),materia:rotulo,total:total,acertos:acertos,erros:erros+brancos,perc:Math.round(pcResultado.percentual),data:new Date().toLocaleDateString('pt-BR')});
+  DB.questoes.unshift({id:Date.now(),materia:rotulo,total:total,acertos:acertos,erros:erros,brancos:brancos,perc:Math.round(pcResultado.percentual),data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO()});
   var errosNovos=0;
   qs.forEach(function(q,i){
     if(pcRespostas[i]===q.correta) return;
@@ -3486,7 +3584,9 @@ function qgMostrarResultado(){
   document.getElementById('qgTelaResult').style.display='block';
   var acertos=Object.keys(qgRespostas).filter(function(k){return qgRespostas[k].correta;}).length;
   var total=qgBanco.length;
-  var erros=total-acertos;
+  var respondidas=Object.keys(qgRespostas).length;
+  var erros=Math.max(0,respondidas-acertos);
+  var brancos=Math.max(0,total-respondidas);
   var totalSeg=Object.keys(qgTempos).reduce(function(a,k){return a+qgTempos[k];},0);
   var media=Math.round(totalSeg/total)||0;
   document.getElementById('qgResResumo').innerHTML='<div class="qg-statgrid">'+
@@ -3495,7 +3595,7 @@ function qgMostrarResultado(){
     '<div class="statbox"><b>'+Math.floor(totalSeg/60)+'m '+(totalSeg%60)+'s</b><small>'+T('qg_tempo_col')+'</small></div></div>'+
     '<div class="muted" style="margin-top:8px;text-align:center">'+T('qg_media_seg')+': '+media+'s</div>'+
     '<div style="text-align:center;font-weight:800;margin-top:6px">🏆 Nota: '+(total?(acertos/total*10).toFixed(1).replace('.',','):'0')+' / 10'+(qgModo==='simulado'?' (simulado cronometrado)':'')+'</div>'+
-    (erros?'<div class="muted" style="margin-top:6px;text-align:center">🔁 As '+erros+' errada(s) entraram no caderno de erros e na revisão espaçada (1, 7 e 21 dias). Toque em “Revisar as erradas” para refazer agora.</div>':'');
+    ((erros+brancos)?'<div class="muted" style="margin-top:6px;text-align:center">🔁 As '+(erros+brancos)+' errada(s)/em branco entraram no caderno de erros e na revisão espaçada (1, 7 e 21 dias). Toque em “Revisar as erradas” para refazer agora.</div>':'');
   var lista='';
   qgBanco.forEach(function(q,i){
     var r=qgRespostas[i], tt=qgTempos[i]||0, ok=!!(r&&r.correta);
@@ -3517,7 +3617,7 @@ function qgMostrarResultado(){
   window._rkSessaoQuestao=null;
   /* Soma automaticamente ao "Meu desempenho" */
   var materiaLabel=(document.getElementById('qgMateria').value.trim()||'Geral')+' — '+(document.getElementById('qgAssunto').value.trim()||'Questões geradas');
-  DB.questoes.unshift({id:Date.now(), materia:'🤖 '+materiaLabel, total:total, acertos:acertos, erros:erros, perc:Math.round(acertos/total*100), data:new Date().toLocaleDateString('pt-BR')});
+  DB.questoes.unshift({id:Date.now(), materia:'🤖 '+materiaLabel, total:total, acertos:acertos, erros:erros, brancos:brancos, perc:Math.round(acertos/total*100), data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO()});
   /* Questões erradas entram no caderno de erros e viram revisão espaçada (1, 7 e 21 dias) */
   var errosNovos=0;
   qgBanco.forEach(function(q,i){
@@ -4264,7 +4364,85 @@ function renderSequencia(){
 }
 
 /* =================== POMODORO =================== */
-var pomoMin=25, pomoSeg=0, pomoTimer=null, pomoAtivo=false, pomoDuracao=25, pomoEhPausa=false;
+var pomoMin=25, pomoSeg=0, pomoTimer=null, pomoAtivo=false, pomoDuracao=25, pomoEhPausa=false, pomoFimEm=null;
+var pomoAudioCtx=null;
+function pomoSomLigado(){ return DB.pomoSom!==false; }
+function atualizarBotaoSomPomodoro(){
+  var b=document.getElementById('pomoSomBtn'); if(!b) return;
+  b.textContent=pomoSomLigado()?'🔔 Alarme ligado':'🔕 Alarme desligado';
+}
+function alternarSomPomodoro(){
+  DB.pomoSom=!pomoSomLigado(); salvar(); atualizarBotaoSomPomodoro();
+  if(DB.pomoSom){ prepararAudioPomodoro(true); toast('🔔 Alarme do Pomodoro ligado'); }
+  else toast('🔕 Alarme do Pomodoro desligado');
+}
+/* Destrava o som no toque da pessoa (o navegador só deixa tocar depois de um toque).
+   Chamado ao começar o foco/pausa e ao testar, para o alarme tocar no fim mesmo em outra tela. */
+function prepararAudioPomodoro(avisar){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC){ if(avisar) avisoSomPomodoro('🔇 Este aparelho não toca som pelo navegador. O aviso na tela e a vibração continuam.'); return false; }
+    if(!pomoAudioCtx) pomoAudioCtx=new AC();
+    if(pomoAudioCtx.state==='suspended'){
+      var pr=pomoAudioCtx.resume();
+      if(pr && pr.catch) pr.catch(function(){});
+    }
+    if(pomoAudioCtx.state!=='running' && avisar){
+      setTimeout(function(){
+        if(pomoAudioCtx && pomoAudioCtx.state!=='running')
+          avisoSomPomodoro('🔇 O navegador segurou o som. Toque em “🔊 Testar alarme” para liberar — aí o alarme toca no fim do tempo.');
+      },350);
+    }
+    return true;
+  }catch(e){ return false; }
+}
+function avisoSomPomodoro(msg){
+  var el=document.getElementById('pomoSomAviso'); if(el) el.textContent=msg;
+}
+function tocarAlarmePomodoro(tipo, forcar){
+  if(navigator.vibrate){ try{ navigator.vibrate([220,110,220,110,420]); }catch(e){} }
+  if(!forcar && !pomoSomLigado()) return;
+  if(!prepararAudioPomodoro(false) || !pomoAudioCtx) return;
+  try{
+    var ctx=pomoAudioCtx, agora=ctx.currentTime+0.03;
+    /* sininho agradável: sobe no fim do foco, desce suave no fim da pausa; repete 2x */
+    var notas=(tipo==='pausa')?[1046.5,783.99,659.25]:[659.25,783.99,1046.5,1318.5];
+    for(var repete=0; repete<2; repete++){
+      notas.forEach(function(freq, idx){
+        var t=agora+repete*(notas.length*0.22+0.35)+idx*0.22;
+        var osc=ctx.createOscillator(), ganho=ctx.createGain();
+        osc.type='sine'; osc.frequency.value=freq;
+        ganho.gain.setValueAtTime(0.0001,t);
+        ganho.gain.exponentialRampToValueAtTime(0.32,t+0.03);
+        ganho.gain.exponentialRampToValueAtTime(0.0001,t+0.55);
+        osc.connect(ganho); ganho.connect(ctx.destination);
+        osc.start(t); osc.stop(t+0.6);
+      });
+    }
+  }catch(e){}
+}
+function testarAlarmePomodoro(){
+  prepararAudioPomodoro(true);
+  tocarAlarmePomodoro(pomoEhPausa?'pausa':'foco', true);
+  toast(pomoSomLigado()?'🔊 É esse o alarmezinho do fim do tempo!':'🔊 Teste do alarme (o alarme está desligado)');
+}
+function mostrarAvisoPomodoro(titulo, detalhe){
+  var frase='';
+  try{ var lista=(typeof frasesAtuais==='function')?frasesAtuais():[]; if(lista.length) frase=lista[Math.floor(Math.random()*lista.length)]; }catch(e){}
+  var antigo=document.getElementById('pomoAlarmeAviso'); if(antigo) antigo.remove();
+  var box=document.createElement('div');
+  box.id='pomoAlarmeAviso';
+  box.setAttribute('role','alert');
+  box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9999;max-width:520px;margin:0 auto;background:var(--surface,#1E2029);color:var(--ink,#fff);border:2px solid var(--teal,#42D6FF);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);text-align:center';
+  box.innerHTML='<div style="font-size:19px;font-weight:900">'+escapeHtml(titulo)+'</div>'
+    +'<div style="margin-top:6px">'+escapeHtml(detalhe)+'</div>'
+    +(frase?'<div style="margin-top:8px;opacity:.85">'+escapeHtml(frase)+'</div>':'')
+    +'<div style="display:flex;gap:10px;margin-top:14px">'
+    +'<button class="btn" style="flex:1" onclick="fecharAvisoPomodoro();navigate(\'screen-pomo\')">🍅 Ir ao Pomodoro</button>'
+    +'<button class="btn ghost" style="flex:1" onclick="fecharAvisoPomodoro()">Fechar</button></div>';
+  document.body.appendChild(box);
+}
+function fecharAvisoPomodoro(){ var el=document.getElementById('pomoAlarmeAviso'); if(el) el.remove(); }
 function zerarCiclosHoje(){
   garantirCiclosDoDia();
   if(!DB.pomoCiclosData.ciclos){ toast('Nenhum ciclo para zerar'); return; }
@@ -4276,7 +4454,7 @@ function garantirCiclosDoDia(){
 }
 function setPausaPomodoro(m){
   pomoEhPausa=true; pomoMin=m; pomoDuracao=m; pomoSeg=0;
-  clearInterval(pomoTimer); pomoAtivo=false;
+  clearInterval(pomoTimer); pomoAtivo=false; pomoFimEm=null;
   document.getElementById('pomoBtn').textContent='▶️ Começar pausa';
   document.getElementById('pomoFase').textContent=m>=15?'🌴 Pausa longa — descanse de verdade':'☕ Pausa curta — levante e tome água';
   document.getElementById('pomoTime').textContent=String(m).padStart(2,'0')+':00';
@@ -4284,42 +4462,57 @@ function setPausaPomodoro(m){
 function pomoMateriaAtual(){ var el=document.getElementById('pomoMateria'); return el?el.value.trim():''; }
 function setPomodoro(m){
   pomoEhPausa=false;
+  clearInterval(pomoTimer); pomoAtivo=false; pomoFimEm=null;
   var f=document.getElementById('pomoFase'); if(f) f.textContent='🎯 Foco'+(pomoMateriaAtual()?' — '+pomoMateriaAtual():'');
   pomoMin=m; pomoDuracao=m; pomoSeg=0;
   document.querySelectorAll('#screen-pomo .pill').forEach(function(p){p.classList.remove('on');});
   document.getElementById('pomo-'+m).classList.add('on');
   document.getElementById('pomoTime').textContent=String(m).padStart(2,'0')+':00';
 }
+function pomoRestanteSeg(){ return Math.max(0, pomoMin*60+pomoSeg); }
+function pomoMostrarTempo(){
+  var el=document.getElementById('pomoTime');
+  if(el) el.textContent=String(pomoMin).padStart(2,'0')+':'+String(pomoSeg).padStart(2,'0');
+}
+function pomoTerminou(){
+  clearInterval(pomoTimer); pomoAtivo=false; pomoFimEm=null; pomoMin=0; pomoSeg=0; pomoMostrarTempo();
+  if(pomoEhPausa){
+    tocarAlarmePomodoro('pausa');
+    mostrarAvisoPomodoro('☕ Pausa terminada!','Bora focar de novo? O próximo foco já está prontinho.');
+    toast('☕ Pausa terminada! Bora focar de novo?');
+    setPomodoro(25); document.getElementById('pomoBtn').textContent='▶️ Começar foco';
+    return;
+  }
+  garantirCiclosDoDia(); DB.pomoCiclosData.ciclos++; if(!Array.isArray(DB.pomoHistorico)) DB.pomoHistorico=[]; DB.pomoHistorico.push({data:todayISO(),minutos:pomoDuracao||25,materia:pomoMateriaAtual()||null}); salvar();
+  rankingRegistrarAtividade('pomodoro_concluido','pomodoro-'+todayISO()+'-'+DB.pomoCiclosData.ciclos,'pomodoro-concluido');
+  document.getElementById('pomoCiclos').textContent='Ciclos concluídos hoje: '+DB.pomoCiclosData.ciclos;
+  var pausaLonga=DB.pomoCiclosData.ciclos%4===0;
+  tocarAlarmePomodoro('foco');
+  mostrarAvisoPomodoro('🎉 Pomodoro concluído!', pausaLonga?'Hora da pausa longa de 15 min 🌴 — descanse de verdade.':'Pausa curta de 5 min ☕ — levante e tome água.');
+  toast('🎉 Pomodoro concluído! '+(pausaLonga?'Hora da pausa longa 🌴':'Pausa curta de 5 min ☕'));
+  setPausaPomodoro(pausaLonga?15:5);
+}
 function togglePomodoro(){
   if(pomoAtivo){
-    clearInterval(pomoTimer); pomoAtivo=false;
+    /* guarda o tempo que falta para continuar de onde parou */
+    if(pomoFimEm){ var falta=Math.max(0,Math.ceil((pomoFimEm-Date.now())/1000)); pomoMin=Math.floor(falta/60); pomoSeg=falta%60; }
+    clearInterval(pomoTimer); pomoAtivo=false; pomoFimEm=null; pomoMostrarTempo();
     document.getElementById('pomoBtn').textContent='▶️ Continuar';
   } else {
+    if(pomoSomLigado()) prepararAudioPomodoro(true);
     pomoAtivo=true; document.getElementById('pomoBtn').textContent='⏸️ Pausar';
+    /* conta pelo relógio: continua certo mesmo trocando de tela no app */
+    pomoFimEm=Date.now()+pomoRestanteSeg()*1000;
+    clearInterval(pomoTimer);
     pomoTimer=setInterval(function(){
-      if(pomoSeg===0){
-        if(pomoMin===0){
-          clearInterval(pomoTimer); pomoAtivo=false;
-          if(pomoEhPausa){
-            toast('☕ Pausa terminada! Bora focar de novo?');
-            setPomodoro(25); document.getElementById('pomoBtn').textContent='▶️ Começar foco';
-            return;
-          }
-          garantirCiclosDoDia(); DB.pomoCiclosData.ciclos++; if(!Array.isArray(DB.pomoHistorico)) DB.pomoHistorico=[]; DB.pomoHistorico.push({data:todayISO(),minutos:pomoDuracao||25,materia:pomoMateriaAtual()||null}); salvar();
-          rankingRegistrarAtividade('pomodoro_concluido','pomodoro-'+todayISO()+'-'+DB.pomoCiclosData.ciclos,'pomodoro-concluido');
-          document.getElementById('pomoCiclos').textContent='Ciclos concluídos hoje: '+DB.pomoCiclosData.ciclos;
-          var pausaLonga=DB.pomoCiclosData.ciclos%4===0;
-          toast('🎉 Pomodoro concluído! '+(pausaLonga?'Hora da pausa longa 🌴':'Pausa curta de 5 min ☕'));
-          setPausaPomodoro(pausaLonga?15:5);
-          return;
-        }
-        pomoMin--; pomoSeg=59;
-      } else pomoSeg--;
-      document.getElementById('pomoTime').textContent=String(pomoMin).padStart(2,'0')+':'+String(pomoSeg).padStart(2,'0');
-    },1000);
+      var falta=Math.ceil((pomoFimEm-Date.now())/1000);
+      if(falta<=0){ pomoTerminou(); return; }
+      pomoMin=Math.floor(falta/60); pomoSeg=falta%60; pomoMostrarTempo();
+    },500);
   }
 }
-function resetPomodoro(){ clearInterval(pomoTimer); pomoAtivo=false; document.getElementById('pomoBtn').textContent='▶️ Começar foco'; setPomodoro(25); }
+function resetPomodoro(){ clearInterval(pomoTimer); pomoAtivo=false; pomoFimEm=null; document.getElementById('pomoBtn').textContent='▶️ Começar foco'; setPomodoro(25); }
+setTimeout(atualizarBotaoSomPomodoro,700);
 
 /* =================== TEMAS DO APLICATIVO =================== */
 /* =================== CONFIGURAÇÃO — EDITE AQUI ===================
