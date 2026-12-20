@@ -6693,7 +6693,10 @@ function renderRevisao(){
   var el=document.getElementById('revisaoConteudo');
   var pend=revisoesPendentes();
   if(!pend.length){
-    el.innerHTML='<div class="card"><div class="empty"><span class="ic">🎉</span>Nenhuma revisão pendente hoje.<br><span class="muted">Marque matérias como estudadas no cronograma para gerar revisões automáticas em 1, 7 e 21 dias.</span></div></div>';
+    var flashDev0=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); }).length;
+    el.innerHTML=flashDev0
+      ? '<div class="card"><div class="empty"><span class="ic">🧠</span>Sem revisão do cronograma hoje — mas você tem '+flashDev0+' flashcard(s) para revisar na fila acima.</div></div>'
+      : '<div class="card"><div class="empty"><span class="ic">🎉</span>Nenhuma revisão pendente hoje.<br><span class="muted">Marque matérias como estudadas no cronograma para gerar revisões automáticas em 1, 7 e 21 dias.</span></div></div>';
     return;
   }
   var grupos={1:[],7:[],21:[]};
