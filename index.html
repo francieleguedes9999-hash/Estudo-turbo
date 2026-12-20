@@ -662,6 +662,8 @@ Informática</textarea>
       <textarea class="field" id="fPergunta" placeholder="Ex: O que é crase?" data-i18n-ph="ph_fpergunta"></textarea>
       <div class="field-label" style="color:var(--teal)" data-i18n="flash_resposta_label">✅ Resposta (verso)</div>
       <textarea class="field" id="fResposta" placeholder="Ex: Fusão da preposição 'a' com o artigo 'a(s)'..." data-i18n-ph="ph_fresposta"></textarea>
+      <div class="field-label">📚 Matéria / baralho</div>
+      <input class="field" id="fMateria" placeholder="Ex: Direito Constitucional">
       <div class="field-label" data-i18n="label_pasta">📁 Pasta</div>
       <select class="field" id="fPastaSelect"></select>
       <button class="btn" onclick="addFlashcard()" data-i18n="flash_add_btn">➕ Adicionar flashcard</button>
@@ -2934,18 +2936,77 @@ function nomePasta(tipo,id){
   var p=DB[PASTA_CONFIG[tipo].pastas].find(function(x){return x.id===id;});
   return p?p.nome:null;
 }
+var flashSessao=null;
+function flashSRS(f){ if(!f.srs) f.srs={intervalo:0,proxima:null,revisoes:0,acertos:0}; return f.srs; }
+function flashDevido(f){ var r=flashSRS(f); return !r.proxima || r.proxima<=todayISO(); }
+function flashProgressoHTML(){
+  var total=DB.flashcards.length; if(!total) return '';
+  var devidos=DB.flashcards.filter(flashDevido).length;
+  var dominados=DB.flashcards.filter(function(f){return flashSRS(f).intervalo>=21;}).length;
+  var porMat={}; DB.flashcards.forEach(function(f){ var m=f.materia||nomePasta('flash',f.pastaId)||'Geral'; porMat[m]=(porMat[m]||0)+1; });
+  var mats=Object.keys(porMat).sort().map(function(m){return escapeHtml(m)+' ('+porMat[m]+')';}).join(' · ');
+  return '<div class="card"><h4>🔁 Revisão espaçada</h4><div class="muted">'+devidos+' card(s) para revisar hoje · '+dominados+'/'+total+' dominado(s)</div>'+
+    '<div class="progress-outer"><div class="progress-inner" style="width:'+Math.round(dominados/total*100)+'%"></div></div>'+
+    '<div class="muted" style="margin-top:6px">Baralhos: '+mats+'</div>'+
+    (devidos?'<button class="btn" onclick="iniciarRevisaoFlash()">▶️ Revisar os de hoje ('+devidos+')</button>':'<div class="muted" style="margin-top:8px">🎉 Nada vencido hoje. Volte amanhã!</div>')+
+    '<button class="btn ghost" onclick="iniciarRevisaoFlash(true)">🃏 Revisar todos</button></div>';
+}
+function iniciarRevisaoFlash(todos){
+  var filtro=filtroPasta.flash;
+  var base=DB.flashcards.filter(function(f){ return filtro===null || (f.pastaId||null)===filtro; });
+  var ids=(todos?base:base.filter(flashDevido)).map(function(f){return f.id;});
+  if(!ids.length){ toast('Nenhum flashcard para revisar agora'); return; }
+  flashSessao={ids:ids,idx:0,virado:false,feitos:0};
+  renderFlashSessao();
+}
+function renderFlashSessao(){
+  var el=document.getElementById('listaFlash'); if(!flashSessao) return;
+  if(flashSessao.idx>=flashSessao.ids.length){
+    el.innerHTML='<div class="card" style="text-align:center"><div style="font-size:44px">🎉</div><h4>Revisão concluída!</h4><div class="muted">'+flashSessao.feitos+' card(s) revisado(s). Os próximos voltam no dia certo.</div><button class="btn" onclick="flashSessao=null;renderFlashcards()">Voltar aos flashcards</button></div>';
+    return;
+  }
+  var f=DB.flashcards.find(function(x){return x.id===flashSessao.ids[flashSessao.idx];});
+  if(!f){ flashSessao.idx++; renderFlashSessao(); return; }
+  var pct=Math.round(flashSessao.idx/flashSessao.ids.length*100);
+  el.innerHTML='<div class="card"><div class="muted">Card '+(flashSessao.idx+1)+' de '+flashSessao.ids.length+(f.materia?' · 📚 '+escapeHtml(f.materia):'')+'</div>'+
+    '<div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div>'+
+    '<div class="flashcard'+(flashSessao.virado?' flip':'')+'" style="margin-top:12px" onclick="flashSessao.virado=!flashSessao.virado;renderFlashSessao()">'+
+    '<div class="flashinner"><div class="flashface flashfront"><small>❓ PERGUNTA — toque para virar</small><b>'+escapeHtml(f.pergunta)+'</b></div>'+
+    '<div class="flashface flashback"><small>✅ RESPOSTA</small><b>'+escapeHtml(f.resposta||'—')+'</b></div></div></div>'+
+    (flashSessao.virado
+      ? '<div class="muted" style="text-align:center;margin-top:10px">Como foi?</div><div style="display:flex;gap:8px;margin-top:6px">'+
+        '<button class="btn danger" style="flex:1" onclick="avaliarFlash(\'dificil\')">😖 Difícil<br><small>amanhã</small></button>'+
+        '<button class="btn ghost" style="flex:1" onclick="avaliarFlash(\'medio\')">😐 Médio</button>'+
+        '<button class="btn" style="flex:1" onclick="avaliarFlash(\'facil\')">😄 Fácil</button></div>'
+      : '<button class="btn" onclick="flashSessao.virado=true;renderFlashSessao()">👀 Mostrar resposta</button>')+
+    '<button class="btn ghost" onclick="flashSessao=null;renderFlashcards()">✕ Sair da revisão</button></div>';
+}
+function avaliarFlash(nivel){
+  var f=DB.flashcards.find(function(x){return x.id===flashSessao.ids[flashSessao.idx];});
+  if(f){
+    var r=flashSRS(f); r.revisoes++;
+    if(nivel==='dificil'){ r.intervalo=1; flashSessao.ids.push(f.id); }
+    else if(nivel==='medio'){ r.intervalo=Math.max(2,Math.round((r.intervalo||1)*2)); r.acertos++; }
+    else { r.intervalo=Math.max(4,Math.round((r.intervalo||2)*3)); r.acertos++; }
+    var d=new Date(); d.setDate(d.getDate()+r.intervalo); r.proxima=isoLocal(d);
+    rankingRegistrarAtividade('flashcard_revisado','flash-review-'+f.id+'-'+todayISO()+'-'+r.revisoes,'flashcard-revisado');
+    salvar();
+  }
+  flashSessao.feitos++; flashSessao.idx++; flashSessao.virado=false;
+  renderFlashSessao();
+}
 function renderFlashcards(){
   renderPastasBar('flash'); popularPastaSelect('flash');
   var el=document.getElementById('listaFlash');
   var filtro=filtroPasta.flash;
   var itens=DB.flashcards.filter(function(f){ return filtro===null || (f.pastaId||null)===filtro; });
-  if(!itens.length){ el.innerHTML='<div class="empty"><span class="ic">🧠</span>'+(DB.flashcards.length?T('vazio_flash_pasta'):T('vazio_flash'))+'</div>'; return; }
-  el.innerHTML=itens.map(function(f){
+  if(!itens.length){ el.innerHTML=flashProgressoHTML()+'<div class="empty"><span class="ic">🧠</span>'+(DB.flashcards.length?T('vazio_flash_pasta'):T('vazio_flash'))+'</div>'; return; }
+  el.innerHTML=flashProgressoHTML()+itens.map(function(f){
     var pn=nomePasta('flash', f.pastaId);
     return '<div class="flashcard'+(flashFlipped[f.id]?' flip':'')+'" onclick="virarFlash('+f.id+')">'+
       '<div class="flashinner"><div class="flashface flashfront"><small>❓ PERGUNTA — toque para virar</small><b>'+escapeHtml(f.pergunta)+'</b></div>'+
       '<div class="flashface flashback"><small>✅ RESPOSTA</small><b>'+escapeHtml(f.resposta||'—')+'</b></div></div></div>'+
-      (pn?'<div class="muted" style="margin:-8px 0 6px">📁 '+escapeHtml(pn)+'</div>':'')+
+      '<div class="muted" style="margin:-8px 0 6px">'+(f.materia?'📚 '+escapeHtml(f.materia)+' ':'')+(pn?'📁 '+escapeHtml(pn)+' ':'')+(flashSRS(f).proxima?'· 🔁 próxima revisão: '+flashSRS(f).proxima.split('-').reverse().join('/'):'· 🔁 revisar hoje')+'</div>'+
       '<div class="actionrow" style="margin:-2px 0 4px" onclick="event.stopPropagation()">'+
       '<span class="mini" onclick="editarFlash('+f.id+')">'+T('acao_editar')+'</span>'+
       '<span class="mini" onclick="moverParaPasta(\'flash\','+f.id+')">'+T('acao_mover')+'</span>'+
@@ -2959,7 +3020,7 @@ function addFlashcard(){
   var pastaVal=document.getElementById('fPastaSelect').value;
   if(!p){ toast('Digite a pergunta'); return; }
   var novoFlashId=Date.now();
-  DB.flashcards.unshift({id:novoFlashId, pergunta:p, resposta:r, pastaId: pastaVal?parseInt(pastaVal):null});
+  DB.flashcards.unshift({id:novoFlashId, pergunta:p, resposta:r, materia:(document.getElementById('fMateria')||{}).value?document.getElementById('fMateria').value.trim():'', srs:{intervalo:0,proxima:null,revisoes:0,acertos:0}, pastaId: pastaVal?parseInt(pastaVal):null});
   rankingRegistrarAtividade('flashcard_criado','flashcard-create-'+novoFlashId,'flashcard-criado');
   document.getElementById('fPergunta').value=''; document.getElementById('fResposta').value='';
   salvar(); renderFlashcards(); toast('Flashcard adicionado');
@@ -3189,13 +3250,24 @@ function renderErros(){
   var filtro=filtroPasta.erros;
   var itens=DB.erros.filter(function(e){ return filtro===null || (e.pastaId||null)===filtro; });
   if(!itens.length){ el.innerHTML='<div class="empty"><span class="ic">🚨</span>'+(DB.erros.length?T('vazio_erros_pasta'):T('vazio_erros'))+'</div>'; return; }
-  el.innerHTML=itens.map(function(e){
+  var abertos=itens.filter(function(e){return !e.aprendido;}).length;
+  var porMatE={}; itens.forEach(function(e){ var m=e.materia||'Geral'; porMatE[m]=(porMatE[m]||0)+1; });
+  var resumoE='<div class="card"><h4>🚨 '+abertos+' erro(s) para aprender · '+(itens.length-abertos)+' aprendido(s)</h4><div class="muted">'+Object.keys(porMatE).sort().map(function(m){return escapeHtml(m)+' ('+porMatE[m]+')';}).join(' · ')+'</div></div>';
+  var ordenados=itens.slice().sort(function(a,b){ return String(a.materia||'Geral').localeCompare(String(b.materia||'Geral')) || ((a.aprendido?1:0)-(b.aprendido?1:0)); });
+  var ultimaMat=null;
+  el.innerHTML=resumoE+ordenados.map(function(e){
     var pn=nomePasta('erros', e.pastaId);
-    return '<div class="card"><div class="list-item" style="margin-top:0"><div class="top"><b>'+escapeHtml(e.materia||'Geral')+'</b><span class="muted">'+e.data+'</span></div>'+
+    var cab=''; var matE=e.materia||'Geral';
+    if(matE!==ultimaMat){ ultimaMat=matE; cab='<div class="rev-group-title">📚 '+escapeHtml(matE)+'</div>'; }
+    return cab+'<div class="card" style="'+(e.aprendido?'opacity:.55':'')+'"><div class="list-item" style="margin-top:0"><div class="top"><b>'+escapeHtml(e.materia||'Geral')+(e.aprendido?' ✅ aprendido':'')+'</b><span class="muted">'+e.data+'</span></div>'+
       (pn?'<div class="muted" style="margin-top:2px">📁 '+escapeHtml(pn)+'</div>':'')+
       '<div style="font-size:13px;margin-top:6px">'+escapeHtml(e.texto)+'</div>'+
       (e.foto?'<img src="'+e.foto+'" style="max-width:100%;border-radius:10px;margin-top:8px;cursor:pointer" onclick="window.open(this.src)">':'')+
-      '<div class="actionrow"><span class="mini" onclick="editarErro('+e.id+')">'+T('acao_editar')+'</span>'+
+      '<div id="erroRefazer-'+e.id+'"></div>'+
+      '<div class="actionrow">'+
+      (e.ops&&e.pergunta?'<span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="refazerErro('+e.id+')">🔁 Refazer a questão</span>':'')+
+      '<span class="mini" onclick="toggleErroAprendido('+e.id+')">'+(e.aprendido?'↩️ Reabrir':'✅ Já aprendi')+'</span>'+
+      '<span class="mini" onclick="editarErro('+e.id+')">'+T('acao_editar')+'</span>'+
       '<span class="mini" onclick="moverParaPasta(\'erros\','+e.id+')">'+T('acao_mover')+'</span>'+
       '<span class="mini danger" onclick="excluirErro('+e.id+')">'+T('acao_excluir')+'</span></div></div></div>';
   }).join('');
@@ -3219,6 +3291,28 @@ function editarErro(id){
     if((vals.texto||'').trim()) e.texto=vals.texto;
     salvar(); renderErros(); toast('Erro atualizado');
   });
+}
+function toggleErroAprendido(id){
+  var e=DB.erros.find(function(x){return x.id===id;}); if(!e) return;
+  e.aprendido=!e.aprendido; salvar(); renderErros();
+  toast(e.aprendido?'✅ Marcado como aprendido. Parabéns!':'Erro reaberto');
+}
+function refazerErro(id){
+  var e=DB.erros.find(function(x){return x.id===id;}); if(!e||!e.ops) return;
+  var box=document.getElementById('erroRefazer-'+id); if(!box) return;
+  var letras=Object.keys(e.ops);
+  box.innerHTML='<div style="margin-top:10px"><b>'+escapeHtml(e.pergunta)+'</b>'+
+    letras.map(function(l){ return '<button class="btn ghost" style="text-align:left" onclick="responderRefazerErro('+id+',\''+l+'\')"><b>'+l+')</b> '+escapeHtml(e.ops[l])+'</button>'; }).join('')+'</div>';
+}
+function responderRefazerErro(id,letra){
+  var e=DB.erros.find(function(x){return x.id===id;}); if(!e) return;
+  var box=document.getElementById('erroRefazer-'+id);
+  var ok=letra===e.correta;
+  e.vezesRefaz=(e.vezesRefaz||0)+1;
+  if(ok){ e.aprendido=true; }
+  salvar();
+  if(box) box.innerHTML='<div class="rd-item '+(ok?'ok':'bad')+'" style="margin-top:10px">'+(ok?'🎉 Acertou! Marcado como aprendido.':'❌ Ainda não. Correta: <b>'+escapeHtml(e.correta)+' — '+escapeHtml(e.ops[e.correta]||'')+'</b>')+(e.explicacao?'<div class="muted" style="margin-top:4px">'+escapeHtml(e.explicacao)+'</div>':'')+'</div>';
+  if(ok) setTimeout(renderErros,1600);
 }
 function excluirErro(id){
   confirmarAcao('Excluir erro', 'Excluir este erro do caderno?', function(){
@@ -3292,7 +3386,7 @@ function revisoesPendentes(){
           var dt=new Date(t.dataEstudo+'T00:00:00'); dt.setDate(dt.getDate()+offset);
           var iso=isoLocal(dt);
           var id=t.materia+'|'+t.topico+'|'+offset+'|'+t.dataEstudo;
-          if(iso<=hoje && DB.revisoesFeitas.indexOf(id)===-1){
+          if(iso<=hoje && DB.revisoesFeitas.indexOf(id)===-1 && !((DB.revisoesAdiadas||{})[id]>hoje)){
             list.push({id:id, materia:t.materia, topico:t.topico, tipo:offset, dataRevisao:iso, atrasada: iso<hoje});
           }
         });
@@ -3329,7 +3423,7 @@ function revisoesPendentes(){
     });
   });
   var seen={}; var out=[];
-  list.forEach(function(r){ if(!seen[r.id]){ seen[r.id]=1; out.push(r); } });
+  list.forEach(function(r){ if((DB.revisoesAdiadas||{})[r.id]>hoje) return; if(!seen[r.id]){ seen[r.id]=1; out.push(r); } });
   out.sort(function(a,b){ return a.tipo-b.tipo; });
   return out;
 }
@@ -3342,15 +3436,18 @@ function renderRevisao(){
   }
   var grupos={1:[],7:[],21:[]};
   pend.forEach(function(r){ grupos[r.tipo].push(r); });
+  var atrasadas=pend.filter(function(r){return r.atrasada;}).length;
+  var flashDev=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); }).length;
   var titulos={1:'📌 REVISAR HOJE (1 DIA)', 7:'📌 REVISÃO DE 7 DIAS', 21:'📌 REVISÃO DE 21 DIAS'};
-  var html='';
+  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+pend.length+' revisão(ões) esperando'+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s)':'')+(flashDev?' · 🧠 '+flashDev+' flashcard(s) para revisar':'')+'</div>'+
+    (flashDev?'<button class="btn" onclick="navigate(\'screen-flash\');setTimeout(iniciarRevisaoFlash,80)">🧠 Revisar flashcards de hoje</button>':'')+'</div>';
   [1,7,21].forEach(function(tipo){
     if(!grupos[tipo].length) return;
     html+='<div class="rev-group-title">'+titulos[tipo]+'</div>';
     grupos[tipo].forEach(function(r){
       html+='<div class="card" style="margin-top:8px"><div class="list-item" style="margin-top:0">'+
         '<b>'+escapeHtml(r.materia)+'</b><br><span class="muted">'+escapeHtml(r.topico)+(r.atrasada?' • atrasada':'')+'</span>'+
-        '<div class="actionrow"><span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="concluirRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">✅ Concluí a revisão</span><span class="mini" style="background:var(--danger-dim);color:var(--danger)" onclick="dispensarRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">🗑️ Excluir</span></div>'+
+        '<div class="actionrow"><span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="concluirRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">✅ Concluí a revisão</span><span class="mini" onclick="adiarRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">⏭️ Adiar para amanhã</span><span class="mini" style="background:var(--danger-dim);color:var(--danger)" onclick="dispensarRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">🗑️ Excluir</span></div>'+
       '</div></div>';
     });
   });
@@ -3359,6 +3456,11 @@ function renderRevisao(){
 function dispensarRevisao(id){
   if(DB.revisoesFeitas.indexOf(id)===-1) DB.revisoesFeitas.push(id);
   salvar(); renderRevisao(); renderHome(); toast('Revisão removida da lista');
+}
+function adiarRevisao(id){
+  if(!DB.revisoesAdiadas) DB.revisoesAdiadas={};
+  var d=new Date(); d.setDate(d.getDate()+1); DB.revisoesAdiadas[id]=isoLocal(d);
+  salvar(); renderRevisao(); toast('⏭️ Revisão adiada para amanhã');
 }
 function concluirRevisao(id){
   if(DB.revisoesFeitas.indexOf(id)!==-1){toast('Esta revisão já foi concluída');return;}
