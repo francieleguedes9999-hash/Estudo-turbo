@@ -1439,12 +1439,24 @@ var TOOLS=[
 ];
 function renderToolGrid(){
   var el=document.getElementById('toolGrid'); if(!el) return;
-  el.innerHTML=TOOLS.map(function(t){
+  var grupos=[
+    {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo']},
+    {nome:'📚 Estudar o conteúdo', ids:['pdf','vademecum','resumos','mapas','flash']},
+    {nome:'📊 Praticar e testar', ids:['quest','redacao','caso','ranking']},
+    {nome:'🔁 Revisar e corrigir', ids:['revisao','erros']},
+    {nome:'✨ Mais ferramentas', ids:['tradutor','temas']}
+  ];
+  function card(t){
     var label=T(t.labelKey), sub=t.subKey?T(t.subKey):'';
     return '<div class="tool-card'+(t.featured?' featured':'')+'" onclick="navigate(\'screen-'+t.id+'\')">'+
       '<div class="tool-badge" style="background:'+t.color+'">'+iconeTool(t)+'</div>'+
       '<div><span class="label">'+label+'</span>'+(sub?'<br><small>'+sub+'</small>':'')+'</div>'+
     '</div>';
+  }
+  el.innerHTML=grupos.map(function(g){
+    var itens=g.ids.map(function(id){ return TOOLS.find(function(t){return t.id===id;}); }).filter(Boolean);
+    if(!itens.length) return '';
+    return '<div style="grid-column:span 2;margin-top:10px;font-weight:800;font-size:14px">'+g.nome+'</div>'+itens.map(card).join('');
   }).join('');
 }
 function navigate(id){
