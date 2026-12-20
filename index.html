@@ -862,7 +862,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
         <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar pacote offline</button>
+          <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar questões sem internet</button>
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📴 Treinar sem internet</button>
         </div>
         <div class="muted" id="l3QbOfflineInfo" style="margin-top:8px"></div>
@@ -1712,7 +1712,7 @@ var I18N = {
   flash_titulo:'Flashcards', flash_sub:'Pergunta na frente, resposta no verso', flash_pergunta_label:'❓ Pergunta (frente)',
   ph_fpergunta:'Ex: O que é crase?', flash_resposta_label:'✅ Resposta (verso)', ph_fresposta:"Ex: Fusão da preposição 'a' com o artigo 'a(s)'...",
   label_pasta:'📁 Pasta', flash_add_btn:'➕ Adicionar flashcard',
-  resumos_titulo:'Resumos', resumos_sub:'Seus resumos ficam salvos aqui', resumos_manual:'✍️ Manual', resumos_upload:'📁 Upload de arquivo',
+  resumos_titulo:'Resumos', resumos_sub:'Seus resumos ficam salvos aqui', resumos_manual:'✍️ Manual', resumos_upload:'📁 Enviar arquivo',
   btn_escolher_arquivo:'📁 Escolher arquivo (.txt, .md, .pdf)', upload_dica:'O conteúdo do arquivo preenche os campos abaixo — revise e salve.',
   ph_rtitulo:'Título do resumo', ph_rtexto:'Escreva seu resumo aqui...', resumos_salvar_btn:'➕ Salvar resumo',
   revisao_titulo:'Revisão inteligente', revisao_sub:'Repetição espaçada — 1, 7 e 21 dias',
@@ -2098,9 +2098,9 @@ var LEGAL_TEXTOS={
     titulo:'Política de Privacidade',
     html:'<p><b>Última atualização:</b> 2026</p>'+
       '<h4>1. Quais dados coletamos</h4><p>Nome e e-mail informados no login, e o conteúdo que você cria dentro do app: cronogramas, matérias, questões, flashcards, resumos e anotações de erros.</p>'+
-      '<h4>2. Onde os dados ficam</h4><p>Todo o conteúdo de estudo é armazenado localmente no seu próprio aparelho (armazenamento do navegador/app). Não enviamos esse conteúdo para servidores externos.</p>'+
+      '<h4>2. Onde os dados ficam</h4><p>Todo o conteúdo de estudo fica guardado no seu próprio aparelho. Não enviamos esse conteúdo para fora do aparelho.</p>'+
       '<h4>3. Compartilhamento</h4><p>Não vendemos nem compartilhamos seus dados pessoais com terceiros para fins de publicidade.</p>'+
-      '<h4>4. Conteúdo dos resumos</h4><p>Os resumos e mapas mentais criados pelo estudante são salvos na área pessoal da conta para sincronização entre dispositivos.</p>'+
+      '<h4>4. Conteúdo dos resumos</h4><p>Os resumos e mapas mentais criados pelo estudante são salvos na área pessoal da conta para você acessar em outro aparelho.</p>'+
       '<h4>5. Exclusão de dados</h4><p>Você pode apagar todos os seus dados a qualquer momento em Perfil → Apagar todos os dados, ou desinstalando o aplicativo.</p>'+
       '<h4>6. Crianças</h4><p>O app não é direcionado a menores de 13 anos sem supervisão de um responsável.</p>'+
       '<h4>7. Alterações</h4><p>Esta política pode ser atualizada; a data de "última atualização" no topo indica a versão vigente.</p>'+
@@ -2161,7 +2161,7 @@ async function loginComEmail(modo){
   toast('Aguarde, conectando...');
   try{ await Cloud.init(); }catch(e){}
   if(Cloud.enabled && Cloud.client){ var ok=await Cloud.loginEmail(nome,email,senha,modo); if(ok){ salvar(); entrarNoApp(); } return; }
-  toast('Não consegui conectar ao servidor. Confira sua internet e tente de novo.'); return;
+  toast('Não consegui conectar. Confira sua internet e tente de novo.'); return;
   DB.user={nome:nome, email:email||'sememail@estudoturbo.com', provider:'email'};
   salvar(); entrarNoApp();
 }
@@ -5504,8 +5504,8 @@ async function qbCarregarOpcoes(forcar){
     qbAtualizarFiltros();
     var st=document.getElementById('qbStatus');
     if(st) st.textContent=qbMetaOnlineOk
-      ? (qbMetaOnlineTotal+' questões reais no banco online'+(qbMeta.length>qbMetaOnlineTotal?' + '+(qbMeta.length-qbMetaOnlineTotal)+' salva(s) só no app.':'.'))
-      : 'Banco online indisponível agora — mostrando as questões reais salvas no app.';
+      ? (qbMeta.length+' questões reais para treinar.')
+      : 'Mostrando as questões reais guardadas no app.';
   })();
   return qbMetaCarregando;
 }
@@ -5598,7 +5598,7 @@ async function pcCarregarOpcoes(forcar){
   var sel=document.getElementById('pcProva'); if(!sel||pcCarregando) return;
   if(pcProvas.length&&!forcar){pcAtualizarInfo();return;}
   pcCarregando=true;
-  var info=document.getElementById('pcInfo'); if(info) info.textContent='Buscando provas reais no banco…';
+  var info=document.getElementById('pcInfo'); if(info) info.textContent='Buscando provas reais…';
   var online=[];
   try{
     var rows=await qbFetch('select=*&order=id.asc&limit=2000');
@@ -5632,14 +5632,14 @@ async function pcCarregarOpcoes(forcar){
   pcProvas.sort(function(a,b){return String(a.cargo||'').localeCompare(String(b.cargo||''),'pt-BR')||(Number(b.ano)||0)-(Number(a.ano)||0)||String(a.banca||'').localeCompare(String(b.banca||''),'pt-BR')||String(a.orgao||'').localeCompare(String(b.orgao||''),'pt-BR');});
   pcRenderOpcoesProvas();
   pcCarregando=false;
-  pcAtualizarInfo(online.length?'':'Banco online indisponível agora — mostrando as provas reais salvas no app. ');
+  pcAtualizarInfo(online.length?'':'Mostrando as provas reais guardadas no app. ');
 }
 function pcRotuloProva(p){
   var partes=[p.banca,p.concurso||p.orgao,p.cargo,p.ano];
   if(p.nivel) partes.push('Nível '+pcNivelRotulo(p.nivel).toLowerCase());
   if(p.area&&pcNormQ(p.cargo).indexOf(pcNormQ(p.area))<0) partes.push('Área: '+p.area);
   if(p.regiao) partes.push('📍 '+p.regiao);
-  partes.push(p.questoes.length+' questão(ões) no banco');
+  partes.push(p.questoes.length+' questão(ões)');
   return partes.filter(Boolean).join(' · ');
 }
 function pcRenderOpcoesProvas(){
@@ -5678,7 +5678,7 @@ function pcRenderOpcoesProvas(){
   }).join(''):'<option value="">Nenhuma prova já coletada bate com esses filtros</option>';
   if(anterior!==''&&sel.querySelector('option[value="'+anterior+'"]')) sel.value=anterior;
   var cont=document.getElementById('pcContagem');
-  if(cont) cont.textContent=pcProvas.length?('📚 '+visiveis+' de '+pcProvas.length+' prova(s) real(is) já coletada(s) no banco'+((cargo||nivel||busca)?' com esses filtros':'')+'.'):'';
+  if(cont) cont.textContent=pcProvas.length?('📚 '+visiveis+' de '+pcProvas.length+' prova(s) real(is)'+((cargo||nivel||busca)?' com esses filtros':'')+'.'):'';
 }
 function pcFiltrarProvas(){ pcRenderOpcoesProvas(); pcAtualizarInfo(); }
 function pcSelecionada(){
@@ -5697,14 +5697,14 @@ function pcAtualizarInfo(prefixo){
   if(p.area) detalhes+=' · Área: '+p.area;
   if(p.regiao) detalhes+=' · 📍 '+p.regiao;
   info.innerHTML=escapeHtml(prefixo||'')+'🎯 '+(almejado?'Cargo que você almeja':'Cargo desta prova')+': <b>'+escapeHtml(cargo)+'</b>'+(detalhes?' — '+escapeHtml(detalhes):'')+'. '+
-    'Você fará a <b>prova inteira desse cargo</b> que já foi coletada para o banco: <b>'+n+' questão(ões)</b>, na ordem, com cronômetro de <b>'+min+' min</b> (3 min por questão).'+
-    (n<10?' <b>Atenção:</b> são poucas questões desta prova no banco por enquanto — fazemos só com as que existem, sem inventar questão.':'');
+    'Você fará a <b>prova inteira desse cargo</b> guardada no app: <b>'+n+' questão(ões)</b>, na ordem, com cronômetro de <b>'+min+' min</b> (3 min por questão).'+
+    (n<10?' <b>Atenção:</b> são poucas questões desta prova por enquanto — fazemos só com as que existem, sem inventar questão.':'');
 }
 function pcFmt(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 async function pcIniciar(){
   if(!pcProvas.length) await pcCarregarOpcoes(true);
   var p=pcSelecionada();
-  if(!p||!p.questoes.length){toast('Escolha uma prova com questões no banco 📝');return;}
+  if(!p||!p.questoes.length){toast('Escolha uma prova com questões 📝');return;}
   qAbrirSecao('prova',true);
   pcAtual=p;pcIdx=0;pcRespostas={};pcPausado=false;pcEnviadoPosicao=false;pcResultado=null;
   pcRestante=p.questoes.length*180;
@@ -5838,7 +5838,7 @@ function pcEntregar(tempoEsgotado){
 }
 async function pcComentarIA(){
   var out=document.getElementById('pcComentarioIA'); if(!out||!pcAtual||!pcResultado) return;
-  if(typeof IA==='undefined'||!IA.logado()){out.innerHTML='<div class="muted">🤖 Para o gabarito comentado pela IA, entre na sua conta. O gabarito com as explicações do banco já está abaixo.</div>';return;}
+  if(typeof IA==='undefined'||!IA.logado()){out.innerHTML='<div class="muted">🤖 Para o gabarito comentado pela IA, entre na sua conta. O gabarito com as explicações já está abaixo.</div>';return;}
   var revisar=pcAtual.questoes.map(function(q,i){return {questao:i+1,materia:q.materia,enunciado:q.pergunta,alternativas:q.ops,marcada:pcRespostas[i]||'em branco',correta:q.correta,explicacaoBase:q.explicacao};}).filter(function(x){return x.marcada!==x.correta;});
   if(!revisar.length){out.innerHTML='<div class="muted">🏆 Você gabaritou — não há questão para a IA comentar.</div>';return;}
   out.innerHTML='<div class="muted">🤖 A IA está comentando seu gabarito…</div>';
@@ -5847,7 +5847,7 @@ async function pcComentarIA(){
   var r=null,erro=null;
   try{r=await IA.chamar('ia-analisar-gabarito',payload);}
   catch(e){erro=e;try{r=await IA.chamar('ia-gerar-questoes',Object.assign({contexto:payload.instrucao+'\n'+JSON.stringify(revisar)},payload));}catch(e2){erro=e2;}}
-  if(!r){out.innerHTML='<div class="muted">⚠️ A IA não respondeu agora. O gabarito com as explicações do banco continua abaixo; tente de novo em instantes.</div>';return;}
+  if(!r){out.innerHTML='<div class="muted">⚠️ A IA não respondeu agora. O gabarito com as explicações continua abaixo; tente de novo em instantes.</div>';return;}
   var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
   var texto=String(d.comentario||d.explicacao||d.analise||d.texto||r.comentario||r.explicacao||r.texto||'').trim();
   if(!texto&&Array.isArray(d.comentarios)) texto=d.comentarios.map(function(c){return typeof c==='string'?c:('Questão '+(c.questao||'')+': '+(c.comentario||c.explicacao||''));}).join('\n\n');
@@ -7743,7 +7743,7 @@ async function cxGerar(){
   }
   document.getElementById('cxEnunciado').value=modelos[Math.floor(Math.random()*modelos.length)];
   document.getElementById('cxResposta').value=''; document.getElementById('cxResultado').innerHTML=''; cxContar();
-  toast('Caso gerado — modelo local');
+  toast('Caso gerado');
 }
 function cxAvaliar(){
   var enun=document.getElementById('cxEnunciado').value.trim();
@@ -9474,7 +9474,7 @@ async function qcCarregar(idx,area){
     var rows=await r.json();
     qcRender(idx,area,qcListaHTML(rows.concat(qcLocais(chave))));
   }catch(e){
-    qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Comentários online ainda não ativados. Seu comentário fica salvo neste aparelho por enquanto.');
+    qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Seu comentário fica salvo neste aparelho por enquanto.');
   }
 }
 async function qcEnviar(idx,area){
@@ -9494,7 +9494,7 @@ async function qcEnviar(idx,area){
     DB.comentariosQuestoes[chave].push({autor:autor,texto:texto,data:new Date().toLocaleDateString('pt-BR')});
     salvar();
     toast('Comentário salvo neste aparelho 💬');
-    qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Comentários online ainda não ativados. Seu comentário ficou salvo neste aparelho por enquanto.');
+    qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Seu comentário ficou salvo neste aparelho por enquanto.');
   }
 }
 async function qcPedirIA(idx,area){
@@ -9986,7 +9986,7 @@ async function rkCompartilharGabarito(){
     toast('📤 Gabarito compartilhado');
   }catch(e){
     rkGabGuardarLocal(payload);
-    rkGabStatus('⚠️ <b>Gabaritos compartilhados online ainda não ativados.</b> Seu gabarito ficou salvo neste aparelho por enquanto e a conferência local continua funcionando normalmente.','fora');
+    rkGabStatus('Seu gabarito ficou salvo neste aparelho por enquanto.','fora');
     toast('Gabarito salvo neste aparelho 📤');
   }finally{
     if(btn){btn.disabled=false;btn.textContent='📤 Compartilhar este gabarito';}
@@ -10051,8 +10051,8 @@ async function rkBuscarGabaritoCompartilhado(){
     }
     toast('🔄 Gabarito atualizado aplicado');
   }catch(e){
-    rkGabStatus('⚠️ <b>Gabaritos compartilhados online ainda não ativados.</b> Não foi possível buscar agora, mas seu gabarito local continua funcionando normalmente.','fora');
-    toast('Busca online ainda não ativada 🔄');
+    rkGabStatus('⚠️ Não foi possível buscar agora. Seu gabarito salvo continua valendo.','fora');
+    toast('Não foi possível buscar agora 🔄');
   }finally{
     if(btn){btn.disabled=false;btn.textContent='🔄 Buscar gabarito atualizado';}
   }
@@ -11142,15 +11142,15 @@ function l3RenderPerfilExtra(){
       return '<span class="pill'+(fonte===o[0]?' on':'')+'" onclick="l3AplicarFonte('+o[0]+',true)">'+o[1]+'</span>';
     }).join('')+'</div>'
     +'<div style="margin-top:14px"><b>💾 Armazenamento dos seus dados</b>'
-    +'<div class="muted" style="margin-top:4px">Dados de estudo neste aparelho: <b>'+l3FmtBytes(tam)+'</b> de ~5 MB do navegador ('+pct+'%).'
-    +(pct>=80?' ⚠️ <b>Perto do limite:</b> fotos e arquivos grandes ficam guardados separados (IndexedDB) para não estourar; se encher, o app avisa e salva sem as fotos grandes neste aparelho, sem apagar seu histórico.'
-      :' PDFs da biblioteca e fotos grandes ficam guardados separados (IndexedDB), fora desse limite.')
+    +'<div class="muted" style="margin-top:4px">Seus dados de estudo ficam guardados neste aparelho.'
+    +(pct>=80?' ⚠️ <b>Espaço quase cheio:</b> se encher, o app avisa e continua salvando seus textos e histórico, sem apagar nada.'
+      :' PDFs da biblioteca e fotos grandes também ficam guardados aqui.')
     +'</div><div style="height:9px;border-radius:99px;background:var(--surface3);margin-top:7px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(pct>=80?'var(--danger)':'var(--teal)')+'"></div></div>'
     +'<div id="l3StorageEstimate" class="muted" style="margin-top:6px"></div></div></div></div>';
   if(navigator.storage&&navigator.storage.estimate){
     navigator.storage.estimate().then(function(est){
       var s=document.getElementById('l3StorageEstimate'); if(!s||!est||!est.quota) return;
-      s.textContent='Espaço total do app neste aparelho (com PDFs/fotos separados): '+l3FmtBytes(est.usage||0)+' usados de '+l3FmtBytes(est.quota)+' disponíveis.';
+      s.textContent='';
     }).catch(function(){});
   }
 }
@@ -11164,7 +11164,7 @@ salvar=function(){
     var tam=l3TamanhoDB();
     if(tam>3.8*1048576&&!_l3AvisouArmazenamento){
       _l3AvisouArmazenamento=true;
-      setTimeout(function(){ toast('⚠️ Seus dados estão perto do limite do aparelho ('+l3FmtBytes(tam)+'). PDFs/fotos grandes ficam separados; veja Perfil → Acessibilidade.'); },300);
+      setTimeout(function(){ toast('⚠️ O espaço do aparelho está quase cheio. Veja Perfil → Acessibilidade.'); },300);
     }
     _salvarOriginal();
   }catch(e){
@@ -11332,13 +11332,13 @@ async function l3QbOfflineInfo(){
   try{
     var pac=await l3IdbGet('questoesOffline','pacote');
     el.textContent=pac&&pac.rows&&pac.rows.length
-      ? '📦 Pacote offline neste aparelho: '+pac.rows.length+' questão(ões), baixado em '+pac.quando+'. Sem internet, a busca usa esse pacote automaticamente.'
-      : '📦 Nenhum pacote offline ainda. Baixe para treinar sem internet.';
-  }catch(e){ el.textContent='📦 Pacote offline não disponível aqui.'; }
+      ? '📦 Questões guardadas neste aparelho: '+pac.rows.length+' questão(ões), baixadas em '+pac.quando+'. Sem internet, você treina com elas.'
+      : '📦 Nenhuma questão guardada ainda. Baixe para treinar sem internet.';
+  }catch(e){ el.textContent='📦 Questões sem internet não disponíveis aqui.'; }
 }
 async function l3BaixarPacoteOffline(){
   var f=l3QbFiltros(), st=document.getElementById('qbStatus');
-  if(st) st.textContent='📦 Baixando pacote offline…';
+  if(st) st.textContent='📦 Baixando questões…';
   try{
     var params='select=*&limit=500';
     if(f.cargo) params+='&cargo=eq.'+encodeURIComponent(f.cargo);
@@ -11350,8 +11350,8 @@ async function l3BaixarPacoteOffline(){
     if(!rows.length){ if(st) st.textContent='Nenhuma questão com esses filtros para baixar. Afrouxe os filtros e tente de novo.'; return; }
     await l3AvisarSeEspacoApertado(JSON.stringify(rows).length);
     await l3IdbPut('questoesOffline',{id:'pacote',quando:new Date().toLocaleString('pt-BR'),filtros:f,rows:rows});
-    if(st) st.textContent='✅ Pacote offline salvo: '+rows.length+' questão(ões) neste aparelho, fora do limite dos dados de estudo.';
-    toast('📦 Pacote offline salvo ('+rows.length+' questões)');
+    if(st) st.textContent='✅ Questões guardadas: '+rows.length+' questão(ões) neste aparelho, para treinar sem internet.';
+    toast('📦 Questões guardadas ('+rows.length+')');
     l3QbOfflineInfo();
   }catch(e){
     if(st) st.textContent='⚠️ Não consegui baixar agora (internet ou espaço do aparelho). Confira a conexão/espaço e tente de novo.';
@@ -11362,14 +11362,14 @@ async function l3UsarPacoteOffline(){
   var st=document.getElementById('qbStatus');
   try{
     var pac=await l3IdbGet('questoesOffline','pacote');
-    if(!pac||!pac.rows||!pac.rows.length){ if(st) st.textContent='Nenhum pacote offline baixado ainda — toque em “Baixar pacote offline” com internet.'; return; }
+    if(!pac||!pac.rows||!pac.rows.length){ if(st) st.textContent='Nenhuma questão guardada ainda — toque em “Baixar questões sem internet” com internet.'; return; }
     var rows=l3QbFiltrarLocal(pac.rows,f);
     if(!rows.length) rows=pac.rows;
     rows=rows.slice().sort(function(){return Math.random()-0.5;});
     qgBanco=l3QbMapear(rows,qtd); qgRespostas={}; qgTempos={}; qgIdx=0;
-    if(st) st.textContent='📦 '+qgBanco.length+' questão(ões) do pacote offline (baixado em '+pac.quando+').';
+    if(st) st.textContent='📦 '+qgBanco.length+' questão(ões) guardadas neste aparelho (baixadas em '+pac.quando+').';
     qgIniciarProva('questoes-reais');
-  }catch(e){ if(st) st.textContent='⚠️ Não consegui abrir o pacote offline neste aparelho.'; }
+  }catch(e){ if(st) st.textContent='⚠️ Não consegui abrir as questões guardadas neste aparelho.'; }
 }
 var _qbCarregarOpcoesOriginal=qbCarregarOpcoes;
 qbCarregarOpcoes=async function(forcar){
@@ -11389,7 +11389,7 @@ qbBuscar=async function(){
       var qtd=parseInt((document.getElementById('qbQtd')||{}).value,10)||10;
       locais=locais.slice().sort(function(){return Math.random()-0.5;});
       qgBanco=l3QbMapear(locais,qtd); qgRespostas={}; qgTempos={}; qgIdx=0;
-      st.textContent='📦 Sem resultado online agora — usando '+qgBanco.length+' questão(ões) do pacote offline deste aparelho.';
+      st.textContent='📦 Sem internet agora — usando '+qgBanco.length+' questão(ões) guardadas neste aparelho.';
       qgIniciarProva('questoes-reais');
     }
   }
@@ -11399,7 +11399,7 @@ qbBuscar=async function(){
 var _l3PdfFilePendente=null,_l3PdfDaBiblioteca=false;
 async function l3PdfGuardar(file,silencioso){
   if(!file) return false;
-  if(file.size>60*1048576){ toast('⚠️ PDF muito grande ('+l3FmtBytes(file.size)+') para guardar neste aparelho. Ele abre para ler, mas não fica na biblioteca.'); return false; }
+  if(file.size>60*1048576){ toast('⚠️ Esse PDF é muito grande para guardar neste aparelho. Ele abre para ler, mas não fica na biblioteca.'); return false; }
   try{
     await l3AvisarSeEspacoApertado(file.size);
     var id='pdf-'+l3NormTxt(file.name).replace(/[^a-z0-9]+/g,'-')+'-'+file.size;
@@ -11430,15 +11430,15 @@ async function l3RenderBibliotecaPdf(){
     window._l3PdfsBib=itens;
     var total=itens.reduce(function(s,x){return s+(x.tamanho||0);},0);
     el.innerHTML=(itens.length
-      ? '<div class="muted">'+itens.length+' PDF(s) guardado(s) neste aparelho · '+l3FmtBytes(total)+' no total (fora do limite dos dados de estudo)</div>'
+      ? '<div class="muted">'+itens.length+' PDF(s) guardado(s) neste aparelho</div>'
         +itens.map(function(x,i){
-          return '<div class="list-item"><b>📕 '+escapeHtml(x.nome)+'</b><div class="muted" style="margin-top:3px">'+l3FmtBytes(x.tamanho||0)+' · guardado em '+escapeHtml(x.quando||'')+'</div>'
+          return '<div class="list-item"><b>📕 '+escapeHtml(x.nome)+'</b><div class="muted" style="margin-top:3px">Guardado em '+escapeHtml(x.quando||'')+'</div>'
             +'<div class="actionrow"><span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="l3PdfAbrirBib('+i+')">📖 Abrir</span>'
             +'<span class="mini danger" onclick="l3PdfExcluirBib('+i+')">Excluir da biblioteca</span></div></div>';
         }).join('')
       : '<div class="muted">Nenhum PDF guardado ainda. Abra um PDF aqui em cima e ele fica guardado automaticamente neste aparelho (se couber).</div>')
       +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>'
-      +'<div class="muted" style="margin-top:6px">A biblioteca fica só neste aparelho/navegador. Se o espaço encher, o app avisa e o PDF continua abrindo normalmente — só não fica guardado.</div>';
+      +'<div class="muted" style="margin-top:6px">A biblioteca fica só neste aparelho. Se o espaço encher, o app avisa e o PDF continua abrindo normalmente — só não fica guardado.</div>';
   }catch(e){
     el.innerHTML='<div class="muted">⚠️ Aqui os PDFs não ficam guardados na biblioteca, mas você continua abrindo PDFs normalmente.</div>'
       +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>';
@@ -11586,8 +11586,8 @@ async function l3PrepararCadastroPosicao(){
     l3RenderPosicaoReal('✅ <b>Posição cadastrada!</b> '+ult.acertos+' acertos em '+escapeHtml(ctx.regiao||'sua região')+' · '+escapeHtml(ctx.cota)+'.');
     toast('🏁 Posição cadastrada');
   }catch(e){
-    l3RenderPosicaoReal('🕐 <b>Cadastro preparado e guardado neste aparelho</b> ('+ult.acertos+' acertos · '+escapeHtml(ctx.regiao||'região não informada')+' · '+escapeHtml(ctx.cota)+'). '
-      +'A comparação com outras pessoas ainda não está disponível. Seu cadastro fica guardado neste aparelho — toque aqui de novo mais tarde para enviar.');
+    l3RenderPosicaoReal('🕐 <b>Cadastro guardado neste aparelho</b> ('+ult.acertos+' acertos · '+escapeHtml(ctx.regiao||'região não informada')+' · '+escapeHtml(ctx.cota)+'). '
+      +'A comparação com outras pessoas aparece aqui quando estiver disponível.');
   }
 }
 var _l3UltimaVerificacao=0;
@@ -11663,8 +11663,8 @@ renderPremium=function(){
   var cfg=APP_CONFIG||{};
   var pronto=!!(cfg.ADMOB_BANNER_ID||cfg.ADMOB_REWARDED_ID||(cfg.PREMIUM&&(cfg.PREMIUM.playSku||cfg.PREMIUM.checkoutUrl)));
   el.innerHTML+='<div class="card"><div class="muted">ℹ️ '+(pronto
-    ? 'Anúncios/Premium configurados.'
-    : 'Os espaços de anúncio e o Premium já estão preparados no app, mas ainda <b>não geram receita</b>: falta conectar a conta AdMob (IDs em APP_CONFIG) e a assinatura de verdade (Play Billing/checkout). Enquanto isso, são só espaços reservados — sem anúncio de verdade para você.')+'</div></div>';
+    ? 'Premium disponível neste aparelho.'
+    : 'O Premium ainda não está disponível para compra. Por enquanto, você usa o app normalmente.')+'</div></div>';
 };
 
 /* init 3b */
