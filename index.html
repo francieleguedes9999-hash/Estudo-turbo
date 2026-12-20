@@ -222,6 +222,15 @@ textarea.field{min-height:88px;resize:vertical}
 .app-header .app-tag{font-size:11px;color:var(--ink-dim);font-weight:600}
 .ia-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;background:linear-gradient(120deg,var(--teal),var(--coral));color:#0B0B0C;padding:3px 8px;border-radius:20px;margin-left:6px;vertical-align:middle}
 .ia-note{font-size:12px;color:var(--ink-faint);margin:6px 22px 0}
+
+/* ---- Leitor de PDF / marcações / mapas (mesmo estilo visual) ---- */
+.pdf-canvas-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:center;max-height:62vh}
+.pdf-canvas-wrap canvas{max-width:none;display:block;margin:0 auto}
+.pdf-texto{white-space:pre-wrap;font-size:13.5px;line-height:1.65;color:var(--ink);user-select:text;-webkit-user-select:text}
+mark.mk{border-radius:3px;padding:0 1px;color:#141414}
+mark.mk-amarelo{background:#FFE45C} mark.mk-verde{background:#8CF0A4}
+mark.mk-rosa{background:#FFB3D1} mark.mk-azul{background:#9AD6FF}
+.cor-dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(255,255,255,.25)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -318,17 +327,36 @@ textarea.field{min-height:88px;resize:vertical}
       <div class="muted" id="estiloExplica">Todo dia você estuda 3 matérias diferentes, revezando entre todas.</div><div id="pesoSistemaAjuda" class="ia-note" style="margin-top:8px;display:none">⚖️ <b>Sistema de pesos:</b> o peso define a frequência relativa da matéria no cronograma. Ex.: peso 4 recebe aproximadamente o dobro de sessões de uma matéria com peso 2. O peso é aplicado também quando a distribuição é feita pela IA.</div>
     </div>
     <div class="card">
-      <h4 data-i18n="gerar_edital_h">📋 Conteúdo programático verticalizado</h4>
-      <div class="muted">Cole o conteúdo programático ou envie um PDF já verticalizado. O cronograma será organizado exatamente pela hierarquia enviada: matérias, tópicos, subtópicos e itens, preservando a numeração e a ordem. Não envie o edital completo sem verticalizar.</div>
+      <h4>⏰ Seu tempo de estudo</h4>
+      <div class="muted">A IA organiza o conteúdo e distribui nos dias e no tempo que você escolher.</div>
+      <label class="field-label" for="horasPorDia">Horas de estudo por dia</label>
+      <input class="field" id="horasPorDia" type="number" min="0.5" max="16" step="0.5" placeholder="Ex.: 3">
+      <label class="field-label" for="dataInicioCrono">Data de início</label>
+      <input class="field" id="dataInicioCrono" type="date">
+      <div class="field-label">Dias da semana de estudo</div>
+      <div class="pillrow" id="diasSemanaRow">
+        <span class="pill on" data-dia="1" onclick="toggleDiaSemana(this)">Seg</span>
+        <span class="pill on" data-dia="2" onclick="toggleDiaSemana(this)">Ter</span>
+        <span class="pill on" data-dia="3" onclick="toggleDiaSemana(this)">Qua</span>
+        <span class="pill on" data-dia="4" onclick="toggleDiaSemana(this)">Qui</span>
+        <span class="pill on" data-dia="5" onclick="toggleDiaSemana(this)">Sex</span>
+        <span class="pill on" data-dia="6" onclick="toggleDiaSemana(this)">Sáb</span>
+        <span class="pill on" data-dia="0" onclick="toggleDiaSemana(this)">Dom</span>
+      </div>
+      <div class="muted">Deixe em branco para começar hoje, estudar todos os dias e sem tempo definido.</div>
+    </div>
+    <div class="card">
+      <h4 data-i18n="gerar_edital_h">📋 Conteúdo programático</h4>
+      <div class="muted">Envie o PDF ou cole o conteúdo programático do jeito que estiver — a IA organiza matérias, tópicos e subtópicos e monta o cronograma dia a dia.</div>
       <div style="margin-top:10px">
         <label class="field-label" for="cargoPretendido">🎯 Cargo pretendido (obrigatório)</label>
         <input class="field" id="cargoPretendido" placeholder="Ex.: Técnico do Seguro Social — INSS" autocomplete="off" required>
         <div class="muted" style="margin-top:5px">Se o edital tiver vários cargos, informe o nome completo do cargo para não misturar os conteúdos.</div>
       </div>
-      <div class="btn ghost upload-btn file-wrap" style="justify-content:center;margin-top:10px"><span id="pdfBtnLabel">📄 Enviar PDF verticalizado</span><input type="file" id="editalPdfUpload" accept=".pdf,application/pdf" onclick="toast('Abrindo seletor de arquivos...')" onchange="handlePdfUpload(event)"></div>
-      <textarea class="field" id="editalInput" style="margin-top:10px;min-height:240px" placeholder="Cole aqui o conteúdo programático verticalizado, com matérias, tópicos e subtópicos..." data-i18n-ph="ph_edital"></textarea>
+      <div class="btn ghost upload-btn file-wrap" style="justify-content:center;margin-top:10px"><span id="pdfBtnLabel">📄 Enviar PDF do conteúdo</span><input type="file" id="editalPdfUpload" accept=".pdf,application/pdf" onclick="toast('Abrindo seletor de arquivos...')" onchange="handlePdfUpload(event)"></div>
+      <textarea class="field" id="editalInput" style="margin-top:10px;min-height:240px" placeholder="Cole aqui o conteúdo programático, do jeito que estiver..." data-i18n-ph="ph_edital"></textarea>
       <button type="button" class="btn ghost" id="btnCronoIA" style="justify-content:center;margin-top:8px" onclick="gerarCronogramaIA()">📚 Organizar tópicos e gerar cronograma</button>
-      <div class="ia-note">O PDF deve conter somente o conteúdo programático já organizado por matéria e itens. O sistema não tentará interpretar o edital completo nem escolher conteúdos por cargo.</div>
+      <div class="ia-note">Pode mandar o conteúdo do jeito que estiver: a IA organiza a hierarquia (matérias, tópicos e subtópicos) e distribui nos dias e horários escolhidos acima.</div>
       <div class="row" style="margin-top:8px">
         <span class="pill" onclick="carregarExemploEdital()" data-i18n="btn_ver_exemplo">👁️ Ver exemplo</span>
         <span class="pill" onclick="limparEdital()" data-i18n="btn_limpar">🗑️ Limpar</span>
@@ -757,6 +785,87 @@ Informática</textarea>
     </div>
   </div>
 
+
+  <div class="screen" id="screen-pdf">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>📕 Leitor de PDF</h2><div class="sub">Leia, marque com cores e transforme trechos em estudo</div></div></div>
+    <div class="card">
+      <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span id="leitorPdfLabel">📄 Abrir PDF do aparelho</span><input type="file" id="leitorPdfUpload" accept=".pdf,application/pdf" onchange="abrirPdfLeitor(event)"></div>
+      <div class="muted" id="leitorPdfNome" style="margin-top:8px">Nenhum PDF aberto. As marcações ficam salvas na sua conta e voltam quando você abrir o mesmo PDF.</div>
+      <div class="row" style="align-items:center;margin-top:10px;gap:8px">
+        <button class="btn sm ghost" onclick="pdfPaginaAnterior()">◀ Anterior</button>
+        <input class="field" id="pdfPaginaInput" type="number" min="1" value="1" style="width:70px;text-align:center;flex:0 0 70px">
+        <button class="btn sm ghost" onclick="pdfIrPagina()">Ir</button>
+        <button class="btn sm ghost" onclick="pdfPaginaProxima()">Próxima ▶</button>
+      </div>
+      <div class="muted" id="pdfPaginaInfo" style="margin-top:6px"></div>
+      <div class="pillrow">
+        <span class="pill" onclick="pdfZoom(-0.25)">🔍− Zoom</span>
+        <span class="pill" onclick="pdfZoom(0.25)">🔍+ Zoom</span>
+      </div>
+      <div class="pdf-canvas-wrap" id="pdfCanvasWrap"><canvas id="pdfCanvas"></canvas></div>
+    </div>
+    <div class="card">
+      <h4>🔎 Buscar no PDF</h4>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <input class="field" id="pdfBuscaInput" placeholder="Palavra ou frase para buscar" style="flex:1">
+        <button class="btn sm" style="flex:0 0 auto" onclick="buscarNoPdf()">Buscar</button>
+      </div>
+      <div id="pdfBuscaResultado"></div>
+    </div>
+    <div class="card">
+      <h4>📝 Texto da página</h4>
+      <div class="muted">Selecione um trecho do texto abaixo (toque e segure) ou cole o trecho no campo. Depois marque com uma cor ou transforme em estudo.</div>
+      <div class="pdf-texto" id="pdfTextoPagina" style="margin-top:10px">Abra um PDF para ver o texto da página aqui.</div>
+      <label class="field-label" for="pdfTrechoInput">Trecho selecionado / colado</label>
+      <textarea class="field" id="pdfTrechoInput" style="min-height:90px" placeholder="O trecho selecionado aparece aqui, ou cole um trecho..."></textarea>
+      <div class="pillrow">
+        <span class="pill" onclick="usarSelecaoPdf()">✂️ Usar seleção</span>
+      </div>
+      <div class="field-label">Marcar com marca-texto</div>
+      <div class="pillrow">
+        <span class="pill" onclick="marcarTrechoPdf('amarelo')"><span class="cor-dot" style="background:#FFE45C"></span>Amarelo</span>
+        <span class="pill" onclick="marcarTrechoPdf('verde')"><span class="cor-dot" style="background:#8CF0A4"></span>Verde</span>
+        <span class="pill" onclick="marcarTrechoPdf('rosa')"><span class="cor-dot" style="background:#FFB3D1"></span>Rosa</span>
+        <span class="pill" onclick="marcarTrechoPdf('azul')"><span class="cor-dot" style="background:#9AD6FF"></span>Azul</span>
+      </div>
+      <div class="field-label">Transformar o trecho em estudo</div>
+      <div class="pillrow">
+        <span class="pill" onclick="trechoParaMapa()">🧠 Mapa mental</span>
+        <span class="pill" onclick="trechoParaFlashcards()">🧠 Flashcards</span>
+        <span class="pill" onclick="trechoParaQuestoes()">📊 Questões</span>
+        <span class="pill" onclick="trechoParaResumo()">📄 Resumo</span>
+      </div>
+      <div id="pdfTrechoResultado"></div>
+    </div>
+    <div class="card">
+      <h4>📌 Minhas marcações</h4>
+      <div class="muted">Toque numa marcação para voltar à página dela. Elas entram na revisão inteligente em 1, 7 e 21 dias.</div>
+      <div id="listaMarcacoesPdf"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-mapas">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>🗺️ Mapas mentais</h2><div class="sub">Cole um texto ou trecho do PDF e gere o mapa</div></div></div>
+    <div class="card">
+      <label class="field-label" for="mapaTitulo">Título do mapa</label>
+      <input class="field" id="mapaTitulo" placeholder="Ex.: Direito Constitucional — Direitos fundamentais">
+      <label class="field-label" for="mapaTexto">Texto / trecho</label>
+      <textarea class="field" id="mapaTexto" style="min-height:170px" placeholder="Cole aqui o trecho do PDF ou o texto que você quer transformar em mapa mental..."></textarea>
+      <button class="btn" style="margin-top:12px" onclick="gerarMapaMental()">🧠 Gerar mapa mental</button>
+      <div class="ia-note">O mapa é organizado automaticamente a partir do texto (sem gastar IA). Confira os tópicos com o material original.</div>
+      <div class="pillrow">
+        <span class="pill" onclick="mapaParaFlashcards()">🧠 Flashcards do texto</span>
+        <span class="pill" onclick="mapaParaQuestoes()">📊 Questões do texto</span>
+        <span class="pill" onclick="mapaParaResumo()">📄 Resumo do texto</span>
+      </div>
+      <div id="mapaResultado"></div>
+    </div>
+    <div class="card">
+      <h4>💾 Mapas salvos</h4>
+      <div id="listaMapasMentais"></div>
+    </div>
+  </div>
+
   <div class="nav">
     <button class="on" id="nav-screen-home" onclick="navigate('screen-home')"><span class="navic">🏠</span><span data-i18n="nav_inicio">Início</span></button>
     <button id="nav-screen-crono" onclick="navigate('screen-crono')"><span class="navic">📅</span><span data-i18n="nav_crono">Crono</span></button>
@@ -804,6 +913,8 @@ var DB = {
   pastasResumos:[],
   pastasErros:[],
   revisoesFeitas:[],
+  marcacoesPDF:[],
+  mapasMentais:[],
   redacoes:[],
   casos:[],
   rankings:[],
@@ -823,10 +934,12 @@ var PASTA_CONFIG={
   erros:{pastas:'pastasErros', itens:'erros', selectId:'ePastaSelect', barId:'pastasBarErros', render:function(){renderErros();}}
 };
 
-function salvar(){ localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
+function garantirColecoes(){ if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; }
+function salvar(){ garantirColecoes(); localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
 function carregar(){
   var raw=localStorage.getItem('estudoturbo_db');
   if(raw){ try{ var parsed=JSON.parse(raw); Object.keys(parsed).forEach(function(k){ DB[k]=parsed[k]; }); }catch(e){} }
+  garantirColecoes();
 }
 
 if(!Array.isArray(DB.diasEstudados)) DB.diasEstudados=[];function isoLocal(d){ var m=d.getMonth()+1, dd=d.getDate(); return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd; }
@@ -846,7 +959,7 @@ var I18N = {
   tool_gerar_l:'Gerar Cronograma', tool_gerar_s:'Escolha dias, estilo e matérias',
   tool_crono_l:'Meu Cronograma', tool_quest_l:'Questões', tool_flash_l:'Flashcards', tool_resumos_l:'Resumos',
   tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Tradutor', tool_temas_l:'Temas do App',
+  tool_tradutor_l:'Tradutor', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais',
   nav_inicio:'Início', nav_crono:'Crono', nav_sequencia:'Sequência', nav_revisao:'Revisão', nav_perfil:'Perfil',
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
   gerar_dias_h:'📅 Quantos dias de estudo?', gerar_estilo_h:'🔀 Estilo do cronograma',
@@ -906,7 +1019,7 @@ var I18N = {
   tool_gerar_l:'Generate Schedule', tool_gerar_s:'Choose days, style and subjects',
   tool_crono_l:'My Schedule', tool_quest_l:'Questions', tool_flash_l:'Flashcards', tool_resumos_l:'Summaries',
   tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Translator', tool_temas_l:'App Themes',
+  tool_tradutor_l:'Translator', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps',
   nav_inicio:'Home', nav_crono:'Schedule', nav_sequencia:'Streak', nav_revisao:'Review', nav_perfil:'Profile',
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
   gerar_dias_h:'📅 How many study days?', gerar_estilo_h:'🔀 Schedule style',
@@ -966,7 +1079,7 @@ var I18N = {
   tool_gerar_l:'Generar cronograma', tool_gerar_s:'Elige días, estilo y materias',
   tool_crono_l:'Mi Cronograma', tool_quest_l:'Preguntas', tool_flash_l:'Tarjetas', tool_resumos_l:'Resúmenes',
   tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Traductor', tool_temas_l:'Temas de la App',
+  tool_tradutor_l:'Traductor', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales',
   nav_inicio:'Inicio', nav_crono:'Cronograma', nav_sequencia:'Racha', nav_revisao:'Repaso', nav_perfil:'Perfil',
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
   gerar_dias_h:'📅 ¿Cuántos días de estudio?', gerar_estilo_h:'🔀 Estilo del cronograma',
@@ -1251,7 +1364,7 @@ function sair(){
 function apagarTudo(){
   var user=DB.user;
   DB={user:user, materias:[], edital:'', config:{dias:30,estilo:'fixo3'}, cronogramas:[], cronogramaAtivo:null,
-      questoes:[], flashcards:[], resumos:[], erros:[], revisoesFeitas:[], redacoes:[], casos:[], rankings:[], pastasFlash:[], pastasResumos:[], pastasErros:[], tema:DB.tema, idiomaApp:DB.idiomaApp, premium:DB.premium, lembrete:DB.lembrete, _syncedAt:DB._syncedAt, pomoCiclosData:{data:'',ciclos:0}};
+      questoes:[], flashcards:[], resumos:[], erros:[], revisoesFeitas:[], marcacoesPDF:[], mapasMentais:[], redacoes:[], casos:[], rankings:[], pastasFlash:[], pastasResumos:[], pastasErros:[], tema:DB.tema, idiomaApp:DB.idiomaApp, premium:DB.premium, lembrete:DB.lembrete, _syncedAt:DB._syncedAt, pomoCiclosData:{data:'',ciclos:0}};
   salvar(); renderTudo(); goHome(); toast('Dados apagados');
 }
 
@@ -1265,6 +1378,8 @@ var TOOLS=[
   {id:'caso', icon:'⚖️', labelKey:'tool_caso_l', color:'linear-gradient(135deg,#7C5CFF,#FF4D9E)'},
   {id:'flash', icon:'🧠', labelKey:'tool_flash_l', color:'linear-gradient(135deg,#FFC53D,#FF9257)'},
   {id:'resumos', icon:'📄', labelKey:'tool_resumos_l', color:'linear-gradient(135deg,#7C5CFF,#42D6FF)'},
+  {id:'pdf', icon:'📕', labelKey:'tool_pdf_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
+  {id:'mapas', icon:'🗺️', labelKey:'tool_mapas_l', color:'linear-gradient(135deg,#34D1BF,#7C5CFF)'},
   {id:'revisao', icon:'🔁', labelKey:'tool_revisao_l', color:'linear-gradient(135deg,#FF9257,#FFC53D)'},
   {id:'erros', icon:'🚨', labelKey:'tool_erros_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
   {id:'seq', icon:'🔥', labelKey:'tool_seq_l', color:'linear-gradient(135deg,#FFC53D,#FF4D6D)'},
@@ -1304,6 +1419,8 @@ function navigate(id){
   if(id==='screen-home') renderHome();
   if(id==='screen-tradutor') renderTradPills();
   if(id==='screen-temas') renderTemas();
+  if(id==='screen-pdf') renderMarcacoesPdf();
+  if(id==='screen-mapas') renderMapasMentais();
   window.scrollTo(0,0);
   if(!_fromPop && id!=='screen-home' && window.history && history.pushState){
     try{
@@ -1690,7 +1807,7 @@ async function handlePdfUpload(evt){
       var textoOcr=await ocrArquivosLocais([file],function(msg){ label.textContent=msg; });
       if(textoOcr.trim().length>textoFinal.trim().length) textoFinal=textoOcr;
     }
-    if(!textoFinal.trim()){ toast('Não consegui ler o PDF. Cole o conteúdo programático verticalizado no campo.'); }
+    if(!textoFinal.trim()){ toast('Não consegui ler o PDF. Cole o conteúdo programático no campo.'); }
     else{
       window._editalTextoIntegral='';
       window._editalPreview=textoFinal;
@@ -1770,6 +1887,8 @@ function gerarCronograma(){
     id:Date.now(), nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+dias+'d',
     dias:diasArr, estilo:DB.config.estilo, materias:nomes.slice(), criadoEm:new Date().toLocaleDateString('pt-BR')
   };
+  var opLocal=lerOpcoesCronograma(); aplicarDatasETempos(diasArr,opLocal);
+  novo.horasPorDia=opLocal.horasPorDia; novo.dataInicio=opLocal.dataInicio; novo.diasSemana=opLocal.diasSemana;
   DB.cronogramas.push(novo);
   DB.cronogramaAtivo=novo.id;
   salvar();
@@ -1822,7 +1941,7 @@ function renderCrono(){
           return '<div class="taskcard'+(t.estudada?' done':'')+'">'+
             '<div class="row" style="align-items:center"><div style="flex:3">'+
             '<b style="font-size:13px">'+escapeHtml(t.materia)+'</b><br>'+
-            '<span class="muted">📂 '+escapeHtml(t.assunto||'')+' → '+escapeHtml(t.topico)+'</span></div>'+
+            '<span class="muted">📂 '+escapeHtml(t.assunto||'')+' → '+escapeHtml(t.topico)+(t.tempoMinutos?' • ⏱️ '+formatarTempo(t.tempoMinutos):'')+'</span></div>'+
             '<button class="btn sm '+(t.estudada?'':'ghost')+'" style="flex:1" onclick="toggleTarefa('+di+','+ti+')">'+(t.estudada?'✅ Feita':'☐ Marcar')+'</button></div>'+
             '<div class="actionrow"><span class="mini" onclick="corrigirTopico('+di+','+ti+')">🔧 Corrigir tópico</span>'+
             '<span class="mini" onclick="trocarTopico('+di+','+ti+')">🔄 Trocar matéria</span></div></div>';
@@ -2520,6 +2639,20 @@ function revisoesPendentes(){
       });
     });
   });
+  garantirColecoes();
+  DB.marcacoesPDF.forEach(function(m){
+    if(!m.data) return;
+    [1,7,21].forEach(function(offset){
+      var dt=new Date(String(m.data).slice(0,10)+'T00:00:00'); if(isNaN(dt.getTime())) return;
+      dt.setDate(dt.getDate()+offset);
+      var iso=isoLocal(dt);
+      var id='marcacao-pdf|'+m.id+'|'+offset;
+      if(iso<=hoje && DB.revisoesFeitas.indexOf(id)===-1){
+        var trecho=String(m.trecho||'').replace(/\s+/g,' ').trim();
+        list.push({id:id, materia:'📌 Marcação PDF', topico:(trecho.length>110?trecho.slice(0,110)+'…':trecho)+(m.pdfNome?' ('+m.pdfNome+', pág. '+m.pagina+')':''), tipo:offset, dataRevisao:iso, atrasada: iso<hoje});
+      }
+    });
+  });
   var seen={}; var out=[];
   list.forEach(function(r){ if(!seen[r.id]){ seen[r.id]=1; out.push(r); } });
   out.sort(function(a,b){ return a.tipo-b.tipo; });
@@ -2541,7 +2674,7 @@ function renderRevisao(){
     html+='<div class="rev-group-title">'+titulos[tipo]+'</div>';
     grupos[tipo].forEach(function(r){
       html+='<div class="card" style="margin-top:8px"><div class="list-item" style="margin-top:0">'+
-        '<b>'+r.materia+'</b><br><span class="muted">'+r.topico+(r.atrasada?' • atrasada':'')+'</span>'+
+        '<b>'+escapeHtml(r.materia)+'</b><br><span class="muted">'+escapeHtml(r.topico)+(r.atrasada?' • atrasada':'')+'</span>'+
         '<div class="actionrow"><span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="concluirRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">✅ Concluí a revisão</span><span class="mini" style="background:var(--danger-dim);color:var(--danger)" onclick="dispensarRevisao(\''+r.id.replace(/'/g,"\\'")+'\')">🗑️ Excluir</span></div>'+
       '</div></div>';
     });
@@ -3406,6 +3539,473 @@ function iniciarUndo(){
 }
 
 
+
+/* =================== CRONOGRAMA: tempo, data de início e dias da semana =================== */
+function toggleDiaSemana(el){ el.classList.toggle('on'); }
+function lerOpcoesCronograma(){
+  var hEl=document.getElementById('horasPorDia');
+  var horas=hEl?parseFloat(String(hEl.value||'').replace(',','.')):NaN;
+  if(!isFinite(horas)||horas<=0) horas=null; else horas=Math.min(16,Math.max(0.5,horas));
+  var dEl=document.getElementById('dataInicioCrono');
+  var dataInicio=(dEl&&/^\d{4}-\d{2}-\d{2}$/.test(dEl.value||''))?dEl.value:todayISO();
+  var diasSemana=[];
+  document.querySelectorAll('#diasSemanaRow .pill.on').forEach(function(p){ diasSemana.push(parseInt(p.getAttribute('data-dia'),10)); });
+  if(!diasSemana.length) diasSemana=[0,1,2,3,4,5,6];
+  return {horasPorDia:horas, dataInicio:dataInicio, diasSemana:diasSemana};
+}
+function aplicarDatasETempos(diasArr, op){
+  op=op||lerOpcoesCronograma();
+  var nomesDia=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  var data=new Date(op.dataInicio+'T00:00:00');
+  if(isNaN(data.getTime())) data=new Date();
+  (diasArr||[]).forEach(function(d){
+    var guard=0;
+    while(op.diasSemana.indexOf(data.getDay())===-1 && guard<14){ data.setDate(data.getDate()+1); guard++; }
+    d.diaSemana=nomesDia[data.getDay()];
+    d.dataBR=data.toLocaleDateString('pt-BR');
+    d.dataISO=isoLocal(data);
+    var tarefas=d.tarefas||[];
+    if(op.horasPorDia && tarefas.length){
+      var total=Math.round(op.horasPorDia*60);
+      var base=Math.floor(total/tarefas.length), resto=total-base*tarefas.length;
+      tarefas.forEach(function(t,i){ t.tempoMinutos=base+(i<resto?1:0); });
+    }else{
+      tarefas.forEach(function(t){ delete t.tempoMinutos; });
+    }
+    data.setDate(data.getDate()+1);
+  });
+  return diasArr;
+}
+function formatarTempo(min){
+  min=Math.round(Number(min)||0);
+  if(min<60) return min+' min';
+  var h=Math.floor(min/60), m=min%60;
+  return h+'h'+(m?(m<10?'0':'')+m:'');
+}
+
+/* =================== LEITOR DE PDF COM MARCAÇÕES =================== */
+var leitorPdf={doc:null, nome:'', pagina:1, total:0, zoom:1, textos:{}, renderizando:false};
+var CORES_MARCACAO={amarelo:'#FFE45C', verde:'#8CF0A4', rosa:'#FFB3D1', azul:'#9AD6FF'};
+async function abrirPdfLeitor(evt){
+  var file=evt.target.files && evt.target.files[0];
+  if(!file) return;
+  var label=document.getElementById('leitorPdfLabel');
+  try{
+    label.textContent='⏳ Abrindo PDF...';
+    var lib=await carregarPdfJs();
+    if(lib.GlobalWorkerOptions) lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    var buffer=await lerBuffer(file);
+    leitorPdf.doc=await lib.getDocument({data:new Uint8Array(buffer)}).promise;
+    leitorPdf.nome=file.name||'PDF';
+    leitorPdf.total=leitorPdf.doc.numPages;
+    leitorPdf.pagina=1; leitorPdf.textos={};
+    document.getElementById('leitorPdfNome').textContent='📕 '+leitorPdf.nome+' • '+leitorPdf.total+' página(s)';
+    await renderPaginaPdf();
+    renderMarcacoesPdf();
+    toast('PDF aberto');
+  }catch(err){ console.error(err); toast(msgErroArquivo(err)); }
+  label.textContent='📄 Abrir PDF do aparelho';
+  evt.target.value='';
+}
+async function textoDaPaginaPdf(num){
+  if(leitorPdf.textos[num]!=null) return leitorPdf.textos[num];
+  var page=await leitorPdf.doc.getPage(num);
+  var content=await page.getTextContent();
+  var txt=itensParaLinhas(content.items).join('\n');
+  leitorPdf.textos[num]=txt;
+  return txt;
+}
+async function renderPaginaPdf(){
+  if(!leitorPdf.doc || leitorPdf.renderizando) return;
+  leitorPdf.renderizando=true;
+  try{
+    var page=await leitorPdf.doc.getPage(leitorPdf.pagina);
+    var wrap=document.getElementById('pdfCanvasWrap');
+    var larguraBase=Math.max(280,(wrap?wrap.clientWidth:340)-4);
+    var vp1=page.getViewport({scale:1});
+    var escala=(larguraBase/vp1.width)*leitorPdf.zoom;
+    var viewport=page.getViewport({scale:escala});
+    var canvas=document.getElementById('pdfCanvas');
+    canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
+    canvas.style.width=canvas.width+'px'; canvas.style.height=canvas.height+'px';
+    await page.render({canvasContext:canvas.getContext('2d'), viewport:viewport}).promise;
+    document.getElementById('pdfPaginaInput').value=leitorPdf.pagina;
+    document.getElementById('pdfPaginaInfo').textContent='Página '+leitorPdf.pagina+' de '+leitorPdf.total+' • zoom '+Math.round(leitorPdf.zoom*100)+'%';
+    var txt=await textoDaPaginaPdf(leitorPdf.pagina);
+    renderTextoPaginaPdf(txt);
+  }catch(err){ console.error(err); toast('Não consegui mostrar essa página do PDF'); }
+  leitorPdf.renderizando=false;
+}
+function renderTextoPaginaPdf(txt){
+  var el=document.getElementById('pdfTextoPagina'); if(!el) return;
+  if(!String(txt||'').trim()){ el.textContent='Esta página não tem texto selecionável (pode ser imagem/escaneada). Você ainda pode colar um trecho no campo abaixo.'; return; }
+  garantirColecoes();
+  var marcas=DB.marcacoesPDF.filter(function(m){ return m.pdfNome===leitorPdf.nome && Number(m.pagina)===leitorPdf.pagina && m.trecho; });
+  var html=escapeHtml(txt);
+  marcas.forEach(function(m){
+    var alvo=escapeHtml(String(m.trecho).trim());
+    if(alvo && html.indexOf(alvo)!==-1){
+      html=html.replace(alvo,'<mark class="mk mk-'+(CORES_MARCACAO[m.cor]?m.cor:'amarelo')+'">'+alvo+'</mark>');
+    }
+  });
+  el.innerHTML=html;
+}
+function pdfPaginaAnterior(){ if(leitorPdf.doc && leitorPdf.pagina>1){ leitorPdf.pagina--; renderPaginaPdf(); } }
+function pdfPaginaProxima(){ if(leitorPdf.doc && leitorPdf.pagina<leitorPdf.total){ leitorPdf.pagina++; renderPaginaPdf(); } }
+function pdfIrPagina(){
+  if(!leitorPdf.doc){ toast('Abra um PDF primeiro'); return; }
+  var n=parseInt(document.getElementById('pdfPaginaInput').value,10);
+  if(!isFinite(n)) return;
+  leitorPdf.pagina=Math.max(1,Math.min(leitorPdf.total,n));
+  renderPaginaPdf();
+}
+function pdfZoom(delta){
+  leitorPdf.zoom=Math.max(0.5,Math.min(3,Math.round((leitorPdf.zoom+delta)*100)/100));
+  if(leitorPdf.doc) renderPaginaPdf();
+  else toast('Abra um PDF primeiro');
+}
+async function buscarNoPdf(){
+  var termo=String(document.getElementById('pdfBuscaInput').value||'').trim();
+  var el=document.getElementById('pdfBuscaResultado');
+  if(!leitorPdf.doc){ toast('Abra um PDF primeiro'); return; }
+  if(termo.length<2){ toast('Digite pelo menos 2 letras para buscar'); return; }
+  el.innerHTML='<div class="muted" style="margin-top:8px">⏳ Buscando em '+leitorPdf.total+' página(s)...</div>';
+  var achados=[];
+  var termoMin=termo.toLowerCase();
+  for(var p=1;p<=leitorPdf.total;p++){
+    var txt=await textoDaPaginaPdf(p);
+    var idx=txt.toLowerCase().indexOf(termoMin);
+    if(idx!==-1){
+      var ini=Math.max(0,idx-60), fim=Math.min(txt.length,idx+termo.length+80);
+      achados.push({pagina:p, trecho:txt.slice(ini,fim).replace(/\s+/g,' ')});
+    }
+  }
+  if(!achados.length){ el.innerHTML='<div class="muted" style="margin-top:8px">Nada encontrado para “'+escapeHtml(termo)+'”.</div>'; return; }
+  el.innerHTML='<div class="muted" style="margin-top:8px">'+achados.length+' página(s) com “'+escapeHtml(termo)+'”. Toque para ir à página:</div>'+
+    achados.map(function(a){
+      return '<div class="list-item" style="cursor:pointer" onclick="irParaPaginaPdf('+a.pagina+')"><b>Página '+a.pagina+'</b><br><span class="muted">…'+escapeHtml(a.trecho)+'…</span></div>';
+    }).join('');
+}
+function irParaPaginaPdf(n){
+  if(!leitorPdf.doc) return;
+  leitorPdf.pagina=Math.max(1,Math.min(leitorPdf.total,n));
+  renderPaginaPdf();
+  var wrap=document.getElementById('pdfCanvasWrap');
+  if(wrap) wrap.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function trechoAtualPdf(){
+  var campo=document.getElementById('pdfTrechoInput');
+  var v=campo?String(campo.value||'').trim():'';
+  if(v) return v;
+  var sel=window.getSelection?String(window.getSelection().toString()||'').trim():'';
+  if(sel && campo) campo.value=sel;
+  return sel;
+}
+function usarSelecaoPdf(){
+  var sel=window.getSelection?String(window.getSelection().toString()||'').trim():'';
+  if(!sel){ toast('Selecione um trecho do texto da página primeiro'); return; }
+  document.getElementById('pdfTrechoInput').value=sel;
+  toast('Trecho pronto para marcar ou transformar');
+}
+function marcarTrechoPdf(cor){
+  var trecho=trechoAtualPdf();
+  if(!trecho){ toast('Selecione ou cole um trecho primeiro'); return; }
+  garantirColecoes();
+  DB.marcacoesPDF.unshift({
+    id:Date.now()+Math.floor(Math.random()*1000),
+    pdfNome:leitorPdf.nome||'Trecho colado',
+    pagina:leitorPdf.doc?leitorPdf.pagina:1,
+    trecho:trecho, cor:CORES_MARCACAO[cor]?cor:'amarelo', nota:'', data:todayISO()
+  });
+  salvar(); renderMarcacoesPdf();
+  if(leitorPdf.doc) textoDaPaginaPdf(leitorPdf.pagina).then(renderTextoPaginaPdf);
+  toast('Marcação salva 📌 Ela entra na revisão em 1, 7 e 21 dias');
+}
+function renderMarcacoesPdf(){
+  var el=document.getElementById('listaMarcacoesPdf'); if(!el) return;
+  garantirColecoes();
+  if(!DB.marcacoesPDF.length){ el.innerHTML='<div class="empty"><span class="ic">📌</span>Nenhuma marcação ainda.<br><span class="muted">Abra um PDF, selecione um trecho e marque com uma cor.</span></div>'; return; }
+  el.innerHTML=DB.marcacoesPDF.map(function(m){
+    return '<div class="list-item"><span class="cor-dot" style="background:'+(CORES_MARCACAO[m.cor]||CORES_MARCACAO.amarelo)+'"></span>'+
+      '<b>'+escapeHtml(m.pdfNome||'PDF')+' • pág. '+escapeHtml(m.pagina)+'</b>'+
+      '<div style="font-size:13px;margin-top:5px;white-space:pre-wrap">'+escapeHtml(m.trecho)+'</div>'+
+      (m.nota?'<div class="muted" style="margin-top:5px">📝 '+escapeHtml(m.nota)+'</div>':'')+
+      '<div class="muted" style="margin-top:4px">'+escapeHtml(String(m.data||'').slice(0,10))+'</div>'+
+      '<div class="actionrow">'+
+      '<span class="mini" onclick="abrirMarcacaoPdf('+m.id+')">📕 Ir à página</span>'+
+      '<span class="mini" onclick="editarNotaMarcacao('+m.id+')">📝 Nota</span>'+
+      '<span class="mini" onclick="marcacaoParaMapa('+m.id+')">🧠 Mapa</span>'+
+      '<span class="mini danger" onclick="excluirMarcacaoPdf('+m.id+')">Excluir</span></div></div>';
+  }).join('');
+}
+function abrirMarcacaoPdf(id){
+  garantirColecoes();
+  var m=DB.marcacoesPDF.find(function(x){return x.id===id;}); if(!m) return;
+  if(leitorPdf.doc && leitorPdf.nome===m.pdfNome){ irParaPaginaPdf(Number(m.pagina)||1); }
+  else toast('Abra o PDF “'+(m.pdfNome||'')+'” para ir à página '+m.pagina);
+}
+function editarNotaMarcacao(id){
+  garantirColecoes();
+  var m=DB.marcacoesPDF.find(function(x){return x.id===id;}); if(!m) return;
+  abrirFormulario('Nota da marcação',[{id:'nota',label:'📝 Sua nota',value:m.nota||'',type:'textarea'}],function(vals){
+    m.nota=String(vals.nota||'').trim();
+    salvar(); renderMarcacoesPdf(); toast('Nota salva');
+  });
+}
+function excluirMarcacaoPdf(id){
+  confirmarAcao('Excluir marcação','Excluir esta marcação?',function(){
+    garantirColecoes();
+    DB.marcacoesPDF=DB.marcacoesPDF.filter(function(m){return m.id!==id;});
+    salvar(); renderMarcacoesPdf();
+    if(leitorPdf.doc) textoDaPaginaPdf(leitorPdf.pagina).then(renderTextoPaginaPdf);
+    toast('Marcação excluída');
+  },true);
+}
+function marcacaoParaMapa(id){
+  garantirColecoes();
+  var m=DB.marcacoesPDF.find(function(x){return x.id===id;}); if(!m) return;
+  document.getElementById('mapaTexto').value=m.trecho||'';
+  document.getElementById('mapaTitulo').value=(m.pdfNome||'Mapa mental')+' — pág. '+m.pagina;
+  navigate('screen-mapas');
+  gerarMapaMental();
+}
+
+/* =================== TRECHO -> FLASHCARDS / QUESTÕES / RESUMO (local + IA quando houver) =================== */
+function frasesImportantes(texto, max){
+  var limpo=String(texto||'').replace(/\s+/g,' ').trim();
+  var frases=limpo.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map(function(x){return x.trim();}).filter(function(x){return x.length>=40&&x.length<=320;});
+  if(frases.length<2){
+    frases=String(texto||'').split(/\n+/).map(function(x){return x.trim();}).filter(function(x){return x.length>=40&&x.length<=320;});
+  }
+  if(!frases.length && limpo.length>=40) frases=[limpo.slice(0,320)];
+  return frases.slice(0,max||6);
+}
+function palavraChaveFrase(frase){
+  var palavras=String(frase||'').replace(/[^\p{L}\p{N}\s-]/gu,' ').split(/\s+/).filter(function(w){return w.length>=7;});
+  palavras.sort(function(a,b){return b.length-a.length;});
+  return palavras[0]||'';
+}
+function gerarFlashcardsDoTexto(texto, origem){
+  var frases=frasesImportantes(texto,6);
+  if(!frases.length){ toast('Trecho muito curto para gerar flashcards'); return 0; }
+  var criados=0;
+  frases.forEach(function(frase,i){
+    var chave=palavraChaveFrase(frase);
+    var pergunta, resposta;
+    if(chave){
+      pergunta='Complete: '+frase.replace(new RegExp(chave.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'_____');
+      resposta=chave+' — '+frase;
+    }else{
+      pergunta='O que o trecho diz sobre: '+frase.slice(0,80)+'…?';
+      resposta=frase;
+    }
+    DB.flashcards.unshift({id:Date.now()+i, pergunta:pergunta, resposta:resposta, pastaId:null});
+    criados++;
+  });
+  salvar();
+  toast(criados+' flashcard(s) criado(s)'+(origem?' de '+origem:'')+' 🧠 Veja em Flashcards');
+  return criados;
+}
+function gerarResumoDoTexto(texto, titulo, origem){
+  if(String(texto||'').trim().length<40){ toast('Trecho muito curto para resumir'); return null; }
+  var organizado=gerarResumoMapaLocal(texto,titulo||'Resumo do trecho');
+  var item={id:Date.now(), titulo:titulo||'Resumo do trecho', texto:organizado.resumo,
+            data:new Date().toLocaleDateString('pt-BR'), origem:origem||'trecho', pastaId:null,
+            mapaMental:organizado.mapaMental};
+  DB.resumos.unshift(item);
+  salvar();
+  toast('Resumo salvo 📄 Veja em Resumos (já com mapa mental)');
+  return item;
+}
+function questoesLocaisDoTexto(texto){
+  return frasesImportantes(texto,5).map(function(frase,i){
+    var chave=palavraChaveFrase(frase);
+    var enunciado=chave?('Complete corretamente: '+frase.replace(new RegExp(chave.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'_____')):('Segundo o trecho, é correto afirmar: '+frase);
+    return {pergunta:enunciado, resposta:chave||frase, explicacao:frase};
+  });
+}
+function renderQuestoesTrecho(qs, viaIA){
+  if(!qs.length) return '<div class="muted" style="margin-top:8px">Não consegui gerar questões desse trecho. Tente um trecho maior.</div>';
+  return '<div class="card" style="margin-top:10px"><h4>📊 Questões do trecho'+(viaIA?' (IA)':' (geradas no aparelho)')+'</h4>'+
+    qs.map(function(q,i){
+      var ops='';
+      if(q.ops) ops=Object.keys(q.ops).map(function(k){ return '<div style="font-size:13px;margin-top:4px"><b>'+escapeHtml(k)+')</b> '+escapeHtml(q.ops[k])+'</div>'; }).join('');
+      return '<div class="list-item"><b>'+(i+1)+'. '+escapeHtml(q.pergunta)+'</b>'+ops+
+        '<div class="muted" style="margin-top:6px">✅ Resposta: '+escapeHtml(q.correta||q.resposta||'')+(q.explicacao?'<br>'+escapeHtml(q.explicacao):'')+'</div></div>';
+    }).join('')+'</div>';
+}
+async function gerarQuestoesDoTexto(texto, alvoId, titulo){
+  var alvo=document.getElementById(alvoId);
+  if(String(texto||'').trim().length<60){ toast('Selecione um trecho maior para gerar questões'); return; }
+  if(alvo) alvo.innerHTML='<div class="muted" style="margin-top:8px">⏳ Gerando questões do trecho...</div>';
+  try{
+    await garantirIA();
+    var r=await IA.chamar('ia-gerar-questoes',{
+      materia:titulo||'Material de estudo', assunto:'Trecho selecionado', banca:'', tipoProva:'',
+      contexto:String(texto).slice(0,6000), tipoQuestao:'multipla', quantidade:5, nivel:'medio', idioma:'pt'
+    });
+    if(!r || !Array.isArray(r.questoes) || !r.questoes.length) throw new Error('vazio');
+    var qs=r.questoes.map(function(q,i){ return (typeof qgNormalizarQuestaoIA==='function')?qgNormalizarQuestaoIA(q,'multipla',i):q; });
+    if(alvo) alvo.innerHTML=renderQuestoesTrecho(qs,true);
+    toast('Questões geradas com IA 📊');
+  }catch(e){
+    console.error(e);
+    var locais=questoesLocaisDoTexto(texto);
+    if(alvo) alvo.innerHTML=renderQuestoesTrecho(locais,false)+
+      '<div class="ia-note">Sem login/IA agora, gerei questões simples no próprio aparelho a partir das frases do trecho.</div>';
+    toast('Questões geradas no aparelho');
+  }
+}
+function tituloTrechoPdf(){
+  return (leitorPdf.nome?leitorPdf.nome.replace(/\.pdf$/i,''):'Trecho')+(leitorPdf.doc?' — pág. '+leitorPdf.pagina:'');
+}
+function trechoParaMapa(){
+  var trecho=trechoAtualPdf();
+  if(!trecho){ toast('Selecione ou cole um trecho primeiro'); return; }
+  document.getElementById('mapaTexto').value=trecho;
+  document.getElementById('mapaTitulo').value=tituloTrechoPdf();
+  navigate('screen-mapas');
+  gerarMapaMental();
+}
+function trechoParaFlashcards(){
+  var trecho=trechoAtualPdf();
+  if(!trecho){ toast('Selecione ou cole um trecho primeiro'); return; }
+  gerarFlashcardsDoTexto(trecho,'trecho do PDF');
+}
+function trechoParaResumo(){
+  var trecho=trechoAtualPdf();
+  if(!trecho){ toast('Selecione ou cole um trecho primeiro'); return; }
+  var item=gerarResumoDoTexto(trecho,'Resumo — '+tituloTrechoPdf(),'pdf');
+  if(item) document.getElementById('pdfTrechoResultado').innerHTML=renderMapaMentalHTML(item.mapaMental);
+}
+function trechoParaQuestoes(){
+  var trecho=trechoAtualPdf();
+  if(!trecho){ toast('Selecione ou cole um trecho primeiro'); return; }
+  gerarQuestoesDoTexto(trecho,'pdfTrechoResultado',tituloTrechoPdf());
+}
+
+/* =================== MAPAS MENTAIS =================== */
+var mapaAtualId=null;
+function gerarMapaMental(){
+  var texto=String(document.getElementById('mapaTexto').value||'').trim();
+  var titulo=String(document.getElementById('mapaTitulo').value||'').trim()||'Mapa mental';
+  if(texto.length<40){ toast('Cole um texto ou trecho maior para gerar o mapa'); return; }
+  var organizado=gerarResumoMapaLocal(texto,titulo);
+  garantirColecoes();
+  var item={id:Date.now(), titulo:titulo, mapa:organizado.mapaMental,
+            data:new Date().toLocaleDateString('pt-BR'), origem:leitorPdf.nome?'pdf':'texto'};
+  DB.mapasMentais.unshift(item);
+  mapaAtualId=item.id;
+  salvar();
+  document.getElementById('mapaResultado').innerHTML=renderMapaMentalHTML(item.mapa)+
+    '<button class="btn ghost" style="margin-top:10px" onclick="baixarMapaPNG('+item.id+')">⬇️ Baixar mapa como imagem (PNG)</button>';
+  renderMapasMentais();
+  toast('Mapa mental gerado e salvo 🗺️');
+}
+function renderMapasMentais(){
+  var el=document.getElementById('listaMapasMentais'); if(!el) return;
+  garantirColecoes();
+  if(!DB.mapasMentais.length){ el.innerHTML='<div class="empty"><span class="ic">🗺️</span>Nenhum mapa salvo ainda.<br><span class="muted">Cole um trecho acima ou envie um trecho do leitor de PDF.</span></div>'; return; }
+  el.innerHTML=DB.mapasMentais.map(function(m){
+    return '<div class="list-item"><b>🧠 '+escapeHtml(m.titulo)+'</b>'+
+      '<div class="muted" style="margin-top:4px">'+escapeHtml(m.data||'')+(m.origem==='pdf'?' • do PDF':'')+'</div>'+
+      '<div class="actionrow">'+
+      '<span class="mini" onclick="abrirMapaMental('+m.id+')">Abrir</span>'+
+      '<span class="mini" onclick="baixarMapaPNG('+m.id+')">⬇️ PNG</span>'+
+      '<span class="mini danger" onclick="excluirMapaMental('+m.id+')">Excluir</span></div></div>';
+  }).join('');
+}
+function abrirMapaMental(id){
+  garantirColecoes();
+  var m=DB.mapasMentais.find(function(x){return x.id===id;}); if(!m) return;
+  mapaAtualId=id;
+  document.getElementById('mapaTitulo').value=m.titulo||'';
+  document.getElementById('mapaResultado').innerHTML=renderMapaMentalHTML(m.mapa)+
+    '<button class="btn ghost" style="margin-top:10px" onclick="baixarMapaPNG('+m.id+')">⬇️ Baixar mapa como imagem (PNG)</button>';
+  document.getElementById('mapaResultado').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function excluirMapaMental(id){
+  confirmarAcao('Excluir mapa','Excluir este mapa mental?',function(){
+    garantirColecoes();
+    DB.mapasMentais=DB.mapasMentais.filter(function(m){return m.id!==id;});
+    salvar(); renderMapasMentais(); toast('Mapa excluído');
+  },true);
+}
+function quebrarTextoCanvas(ctx, texto, larguraMax){
+  var palavras=String(texto||'').split(/\s+/), linhas=[], atual='';
+  palavras.forEach(function(p){
+    var teste=atual?atual+' '+p:p;
+    if(ctx.measureText(teste).width>larguraMax && atual){ linhas.push(atual); atual=p; }
+    else atual=teste;
+  });
+  if(atual) linhas.push(atual);
+  return linhas.slice(0,4);
+}
+function baixarMapaPNG(id){
+  garantirColecoes();
+  var m=DB.mapasMentais.find(function(x){return x.id===id;});
+  if(!m || !m.mapa){ toast('Mapa não encontrado'); return; }
+  var ramos=Array.isArray(m.mapa.ramos)?m.mapa.ramos.slice(0,8):[];
+  var W=1200, linhaH=150, H=Math.max(520, 220+ramos.length*linhaH);
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  ctx.fillStyle='#0E0F13'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  /* tema central */
+  ctx.fillStyle='#1C3A37'; ctx.strokeStyle='#34D1BF'; ctx.lineWidth=3;
+  var cx=W/2, cy=105;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(cx-330,cy-58,660,116,26); else ctx.rect(cx-330,cy-58,660,116);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#F4F3F1'; ctx.font='800 34px Inter, Arial, sans-serif';
+  quebrarTextoCanvas(ctx,'🧠 '+(m.mapa.tema||m.titulo||'Mapa mental'),600).slice(0,2).forEach(function(l,i,arr){
+    ctx.fillText(l,cx,cy+(i-(arr.length-1)/2)*40+12);
+  });
+  ctx.textAlign='left';
+  ramos.forEach(function(r,i){
+    var y=235+i*linhaH;
+    var esquerda=i%2===0;
+    var x=esquerda?60:W/2+40, w=W/2-100;
+    ctx.strokeStyle='#34D1BF'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(cx,cy+58); ctx.lineTo(x+w/2,y+8); ctx.stroke();
+    ctx.fillStyle='#1E2029'; ctx.strokeStyle='#2A2C38';
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x,y,w,linhaH-22,18); else ctx.rect(x,y,w,linhaH-22);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#34D1BF'; ctx.font='800 25px Inter, Arial, sans-serif';
+    ctx.fillText((i+1)+'. '+String(r.titulo||'Tópico').slice(0,42),x+20,y+38);
+    ctx.fillStyle='#F4F3F1'; ctx.font='400 21px Inter, Arial, sans-serif';
+    var subs=(Array.isArray(r.subtopicos)?r.subtopicos:[]).slice(0,3);
+    var yy=y+70;
+    subs.forEach(function(sub){
+      quebrarTextoCanvas(ctx,'• '+sub,w-44).slice(0,2).forEach(function(l){
+        if(yy<y+linhaH-30){ ctx.fillText(l,x+20,yy); yy+=27; }
+      });
+    });
+  });
+  var a=document.createElement('a');
+  a.download='mapa-mental-'+String(m.titulo||'estudo-turbo').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')+'.png';
+  a.href=cv.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Imagem do mapa baixada ⬇️');
+}
+function mapaTextoAtual(){
+  var t=String(document.getElementById('mapaTexto').value||'').trim();
+  if(!t) toast('Cole um texto ou trecho primeiro');
+  return t;
+}
+function mapaParaFlashcards(){ var t=mapaTextoAtual(); if(t) gerarFlashcardsDoTexto(t,'texto do mapa'); }
+function mapaParaResumo(){
+  var t=mapaTextoAtual(); if(!t) return;
+  var titulo=String(document.getElementById('mapaTitulo').value||'').trim()||'Resumo do texto';
+  gerarResumoDoTexto(t,'Resumo — '+titulo,'mapa');
+}
+function mapaParaQuestoes(){
+  var t=mapaTextoAtual(); if(!t) return;
+  var titulo=String(document.getElementById('mapaTitulo').value||'').trim()||'Material de estudo';
+  gerarQuestoesDoTexto(t,'mapaResultado',titulo);
+}
+
 /* =================== CLIENTE DE IA (via Supabase Edge Functions) ===================
    Sem SUPABASE_URL/ANON_KEY (ver APP_CONFIG), o app usa só a lógica local, como antes.
    Com o Supabase configurado (e as chaves de API de IA nos "Secrets" das Edge Functions,
@@ -3486,7 +4086,7 @@ async function gerarCronogramaIA(){
   var cargo=String(document.getElementById('cargoPretendido').value||'').trim();
   var texto=String(document.getElementById('editalInput').value||'').trim();
   if(!cargo){ toast('Informe o cargo pretendido antes de gerar o cronograma.'); document.getElementById('cargoPretendido').focus(); return; }
-  if(!texto){ toast('Envie o PDF verticalizado ou cole o conteúdo programático primeiro.'); return; }
+  if(!texto){ toast('Envie o PDF ou cole o conteúdo programático primeiro.'); return; }
   try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar o cronograma.':'Não foi possível conectar ao serviço de cronograma do Supabase.'); return; }
   var btn=document.getElementById('btnCronoIA'), orig=btn.textContent; btn.textContent='⏳ Organizando matérias, assuntos e tópicos...'; btn.disabled=true;
   try{
@@ -3495,14 +4095,16 @@ async function gerarCronogramaIA(){
     var textoParaGerar=texto;
     var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(1,Number(m.peso)||1); });
     var pesosInformados=Object.keys(pesosAtuais).map(function(nome){ return {materia:nome,peso:pesosAtuais[nome]}; });
-    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados});
+    var opCrono=lerOpcoesCronograma();
+    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana});
     if(r&&r.erro) throw new Error(r.erro);
     if(!r||!Array.isArray(r.dias)||!r.dias.length) throw new Error('O organizador não retornou dias de estudo.');
     /* A distribuição por estilo e peso já é calculada no Supabase. Não a refazemos no navegador para não perder tópicos. */
     var diasFonte=r.dias;
     var diasArr=diasFonte.slice(0,DB.config.dias).map(function(d,i){var data=new Date(Date.now()+i*86400000);return {dia:i+1,diaSemana:['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][data.getDay()],dataBR:data.toLocaleDateString('pt-BR'),dataISO:isoLocal(data),tarefas:(d.tarefas||[]).map(function(t){return {materia:t.materia,assunto:t.assunto,topico:t.topico,full:t.materia+' — '+t.assunto+' — '+t.topico,frase:t.frase||('Hoje você vai estudar '+t.topico+'.'),estudada:false,dataEstudo:null};})};});
     var materiasGeradas=Array.isArray(r.materias)?r.materias:[];
-    var novo={id:Date.now(),nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+diasArr.length+'d',dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true};
+    aplicarDatasETempos(diasArr,opCrono);
+    var novo={id:Date.now(),nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+diasArr.length+'d',dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana};
     DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;
     if(materiasGeradas.length){document.getElementById('matsInput').value=materiasGeradas.join('\n');onMatsInput();}
     salvar();
