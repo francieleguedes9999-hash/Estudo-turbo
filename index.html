@@ -835,6 +835,20 @@ Informática</textarea>
       <div id="rkFolha"></div>
       <div class="rk-aviso">🔑 <b>Passo 3 — gabarito:</b> preencha as bolinhas do gabarito <b>extraoficial/provável</b> antes de sair o oficial e troque depois; ao conferir de novo, a nota e a posição são recalculadas.</div>
       <div id="rkFolhaGabarito"></div>
+      <div class="rk-materias">
+        <b>🔄 Gabarito compartilhado</b>
+        <div class="rk-sub" style="margin-top:4px">Quando alguém atualizar o gabarito deste concurso, cargo e cor/tipo de prova, toque em buscar: as bolinhas são preenchidas e sua nota, posição, dentro/fora e desempenho por matéria são recalculados.</div>
+        <div class="rk-grid2" style="margin-top:10px">
+          <label class="rk-label">Concurso<input class="field" id="rkGabConcurso" maxlength="120" placeholder="Ex.: INSS 2026" onchange="rkGabCompartilhadoMudou()"></label>
+          <label class="rk-label">Este gabarito é<select class="field" id="rkGabTipoCompartilhado" onchange="rkGabCompartilhadoMudou()"><option value="extraoficial">Extraoficial / provável</option><option value="preliminar">Preliminar da banca</option><option value="oficial">Oficial da banca</option></select></label>
+        </div>
+        <div class="rk-aviso">⚠️ <b>Gabarito extraoficial é só estimativa</b> e pode mudar. O que vale de verdade é o <b>gabarito oficial da banca</b>. Confira concurso, cargo e cor/tipo da prova antes de compartilhar ou aplicar.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn ghost" id="rkBtnBuscarGab" style="flex:1;min-width:190px" onclick="rkBuscarGabaritoCompartilhado()">🔄 Buscar gabarito atualizado</button>
+          <button type="button" class="btn" id="rkBtnCompartilharGab" style="flex:1;min-width:190px" onclick="rkCompartilharGabarito()">📤 Compartilhar este gabarito</button>
+        </div>
+        <div id="rkGabCompartilhadoStatus" style="margin-top:10px"></div>
+      </div>
       <details class="rk-colar">
         <summary>📋 Prefere colar o gabarito corrido? (opcional)</summary>
         <label class="rk-label">Suas respostas coladas<textarea class="field" id="rkMinhasRespostas" rows="2" placeholder="Ex.: ABCDA... use - ou X para em branco"></textarea></label>
@@ -6395,7 +6409,7 @@ function rkSalvarVaga(){
   var cota=(document.getElementById('rkVagaCota')||{}).value||'';
   if(!cargo){toast('Digite o cargo que você quer');return;}
   if(!vagas||vagas<1){toast('Digite o número de vagas nesta localidade');return;}
-  DB.rankingVaga={cargo:cargo,vagas:vagas,corte:corteRaw===''?null:parseInt(corteRaw,10),uf:uf,local:local,cota:cota,corProva:rkCorProva()};
+  DB.rankingVaga={cargo:cargo,vagas:vagas,corte:corteRaw===''?null:parseInt(corteRaw,10),uf:uf,local:local,cota:cota,corProva:rkCorProva(),concurso:(typeof rkGabConcursoValor==='function'?rkGabConcursoValor():'')};
   salvar(); rkRenderVagaStatus(); toast('👀 De olho na minha posição ativado'+(rkLocalTxt(DB.rankingVaga)?' em '+rkLocalTxt(DB.rankingVaga):'')+'!');
 }
 function rkFolhaQtd(normalizar){
@@ -6484,7 +6498,7 @@ function rkRenderHistoricoGabarito(){
   if(!h.length){el.innerHTML='';return;}
   el.innerHTML='<div class="rk-card-head"><div class="rk-ico gold">🗂️</div><div><h4 class="rk-title">Histórico de provas</h4><div class="rk-sub">Suas últimas conferências de gabarito.</div></div></div>'+h.map(function(x){
     var mats=(x.materias&&x.materias.length)?'<br><span class="muted">📚 '+x.materias.map(function(m){return escapeHtml(m.materia)+' '+m.acertos+'/'+m.total;}).join(' · ')+'</span>':'';
-    return '<div class="rk-rank-item"><b>'+escapeHtml(x.cargo||'Prova')+'</b>'+(x.corProva?' <span class="rk-cor-badge">🎨 Prova '+escapeHtml(x.corProva)+'</span>':'')+' · '+escapeHtml(x.data||'')+'<br><span class="muted">✅ '+x.acertos+'/'+x.total+' acertos · ❌ '+x.erros+' erros · ⚪ '+x.brancos+' em branco · ⭐ nota '+String(x.nota).replace('.',',')+'</span>'+mats+'</div>';
+    return '<div class="rk-rank-item"><b>'+escapeHtml(x.cargo||'Prova')+'</b>'+(x.corProva?' <span class="rk-cor-badge">🎨 Prova '+escapeHtml(x.corProva)+'</span>':'')+(x.tipoGabarito?' <span class="rk-cor-badge">🔑 '+escapeHtml(rkGabTipoLabel(x.tipoGabarito))+'</span>':'')+' · '+escapeHtml(x.data||'')+'<br><span class="muted">✅ '+x.acertos+'/'+x.total+' acertos · ❌ '+x.erros+' erros · ⚪ '+x.brancos+' em branco · ⭐ nota '+String(x.nota).replace('.',',')+'</span>'+mats+'</div>';
   }).join('');
 }
 
@@ -6570,7 +6584,177 @@ function rkDesempenhoHTML(lista){
         '<div class="rk-desemp-nums">✅ <b>'+m.acertos+' acerto(s)</b> · ❌ <b>'+m.erros+' erro(s)</b> · ⚪ '+m.brancos+' em branco · de '+m.total+' questão(ões)</div></div>';
     }).join('')+'</div>';
 }
-function rkConferirGabarito(){
+
+/* ===== Gabarito compartilhado (extraoficial/preliminar/oficial) =====
+   Online: tabela gabaritos_concurso no Supabase (ver supabase-gabaritos.sql).
+   Se a tabela ainda não existir, funciona local e avisa, sem travar. */
+function rkGabNorm(x){
+  return String(x||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+}
+function rkGabTipoLabel(tipo){
+  return tipo==='oficial'?'Gabarito oficial':(tipo==='preliminar'?'Gabarito preliminar':'Gabarito extraoficial');
+}
+function rkGabConcursoValor(){
+  var el=document.getElementById('rkGabConcurso');
+  if(el) return (el.value||'').trim();
+  return ((DB.rankingGabaritoCompartilhado||{}).concurso||(DB.rankingVaga||{}).concurso||'').trim();
+}
+function rkGabCargoValor(){
+  var el=document.getElementById('rkVagaCargo');
+  return ((el&&el.value)||(DB.rankingVaga||{}).cargo||'').trim();
+}
+function rkGabTipoCompartilhadoValor(){
+  var el=document.getElementById('rkGabTipoCompartilhado');
+  var tipo=el?el.value:((DB.rankingGabaritoCompartilhado||{}).tipo||'extraoficial');
+  return ['extraoficial','preliminar','oficial'].indexOf(tipo)>=0?tipo:'extraoficial';
+}
+function rkGabCompartilhadoMudou(){
+  if(!DB.rankingGabaritoCompartilhado||typeof DB.rankingGabaritoCompartilhado!=='object') DB.rankingGabaritoCompartilhado={};
+  DB.rankingGabaritoCompartilhado.concurso=rkGabConcursoValor();
+  DB.rankingGabaritoCompartilhado.tipo=rkGabTipoCompartilhadoValor();
+  salvar();
+}
+function rkGabStatus(html,classe){
+  var el=document.getElementById('rkGabCompartilhadoStatus');
+  if(el) el.innerHTML=html?('<div class="rk-resultado'+(classe?' '+classe:'')+'">'+html+'</div>'):'';
+}
+function rkGabQuando(data){
+  if(!data) return '';
+  var d=new Date(data);
+  if(isNaN(d.getTime())) return String(data);
+  return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function rkGabFonteHTML(fonte){
+  if(!fonte) return '';
+  var aviso=fonte.tipo_gabarito==='extraoficial'
+    ? '<br>⚠️ <b>Extraoficial é estimativa</b> e pode mudar; o oficial da banca é o que vale.'
+    : (fonte.tipo_gabarito==='preliminar'?'<br>⚠️ Gabarito preliminar ainda pode mudar após os recursos.':'<br>✅ Este é o gabarito oficial da banca.');
+  return '🔑 <b>'+escapeHtml(rkGabTipoLabel(fonte.tipo_gabarito))+'</b>'
+    +(fonte.concurso?' · '+escapeHtml(fonte.concurso):'')
+    +(fonte.cargo?' · '+escapeHtml(fonte.cargo):'')
+    +(fonte.cor_prova?' · 🎨 Prova '+escapeHtml(fonte.cor_prova):'')
+    +'<br><span class="muted">Enviado por <b>'+escapeHtml(fonte.autor||'Aluno')+'</b>'+(fonte.created_at?' em '+escapeHtml(rkGabQuando(fonte.created_at)):'')+'.</span>'+aviso;
+}
+function rkGabValidarIdentificacao(){
+  var concurso=rkGabConcursoValor(), cargo=rkGabCargoValor();
+  if(!concurso){ toast('Digite o nome do concurso para compartilhar/buscar o gabarito'); var e=document.getElementById('rkGabConcurso'); if(e)e.focus(); return null; }
+  if(!cargo){ toast('Digite o cargo no Passo 1 para compartilhar/buscar o gabarito'); var c=document.getElementById('rkVagaCargo'); if(c)c.focus(); return null; }
+  rkGabCompartilhadoMudou();
+  return {concurso:concurso,cargo:cargo,cor:rkCorProva()};
+}
+function rkGabGuardarLocal(payload){
+  if(!Array.isArray(DB.gabaritosCompartilhadosLocais)) DB.gabaritosCompartilhadosLocais=[];
+  DB.gabaritosCompartilhadosLocais.push(Object.assign({},payload,{created_at:new Date().toISOString()}));
+  salvar();
+}
+async function rkCompartilharGabarito(){
+  var id=rkGabValidarIdentificacao(); if(!id) return;
+  var f=rkGarantirFolha(true); if(!f) return;
+  rkFolhaDoTextoSeMudou('gabarito','rkGabarito');
+  rkSincronizarTextosFolha(); rkRenderFolha();
+  var faltam=f.gabarito.filter(function(x){return !x;}).length;
+  if(faltam){ toast('Preencha todas as bolinhas do gabarito para compartilhar — faltam '+faltam); rkGabStatus('⚠️ Para compartilhar sem confundir ninguém, preencha <b>todas</b> as bolinhas do gabarito. Faltam <b>'+faltam+'</b>.'); return; }
+  var tipo=rkGabTipoCompartilhadoValor();
+  var payload={
+    concurso:id.concurso,concurso_norm:rkGabNorm(id.concurso),
+    cargo:id.cargo,cargo_norm:rkGabNorm(id.cargo),
+    cor_prova:id.cor,cor_norm:rkGabNorm(id.cor),
+    tipo_gabarito:tipo,respostas:rkFolhaCorrido(f.gabarito),
+    qtd_questoes:f.qtd,formato:f.tipo,autor:(typeof qcAutor==='function'?qcAutor():'Aluno')
+  };
+  var btn=document.getElementById('rkBtnCompartilharGab');
+  if(btn){btn.disabled=true;btn.textContent='📤 Compartilhando…';}
+  rkGabStatus('📤 Compartilhando o '+escapeHtml(rkGabTipoLabel(tipo).toLowerCase())+'…');
+  try{
+    var headers=(typeof qcHeaders==='function')?qcHeaders():{'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+APP_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+    var r=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/gabaritos_concurso',{
+      method:'POST',headers:Object.assign({'Prefer':'return=representation'},headers),body:JSON.stringify(payload)
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var rows=await r.json();
+    var fonte=(rows&&rows[0])||Object.assign({},payload,{created_at:new Date().toISOString()});
+    if(!DB.rankingGabaritoCompartilhado||typeof DB.rankingGabaritoCompartilhado!=='object') DB.rankingGabaritoCompartilhado={};
+    DB.rankingGabaritoCompartilhado.concurso=id.concurso;
+    DB.rankingGabaritoCompartilhado.tipo=tipo;
+    DB.rankingGabaritoCompartilhado.ultimo=fonte;
+    salvar();
+    rkGabStatus('✅ <b>Gabarito compartilhado!</b><br>'+rkGabFonteHTML(fonte)+'<br><span class="muted">Quem buscar este concurso, cargo e cor/tipo já recebe esta versão.</span>','dentro');
+    toast('📤 Gabarito compartilhado');
+  }catch(e){
+    rkGabGuardarLocal(payload);
+    rkGabStatus('⚠️ <b>Gabaritos compartilhados online ainda não ativados.</b> Seu gabarito ficou salvo neste aparelho por enquanto e a conferência local continua funcionando normalmente.','fora');
+    toast('Gabarito salvo neste aparelho 📤');
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='📤 Compartilhar este gabarito';}
+  }
+}
+async function rkBuscarGabaritoCompartilhado(){
+  var id=rkGabValidarIdentificacao(); if(!id) return;
+  var btn=document.getElementById('rkBtnBuscarGab');
+  if(btn){btn.disabled=true;btn.textContent='🔄 Buscando…';}
+  rkGabStatus('🔄 Buscando o gabarito mais atualizado de <b>'+escapeHtml(id.concurso)+'</b> · '+escapeHtml(id.cargo)+(id.cor?' · 🎨 Prova '+escapeHtml(id.cor):'')+'…');
+  try{
+    var params='select=id,concurso,cargo,cor_prova,tipo_gabarito,respostas,qtd_questoes,formato,autor,created_at'
+      +'&concurso_norm=eq.'+encodeURIComponent(rkGabNorm(id.concurso))
+      +'&cargo_norm=eq.'+encodeURIComponent(rkGabNorm(id.cargo))
+      +'&cor_norm=eq.'+encodeURIComponent(rkGabNorm(id.cor))
+      +'&order=created_at.desc&limit=50';
+    var headers=(typeof qcHeaders==='function')?qcHeaders():{'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+APP_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+    var r=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/gabaritos_concurso?'+params,{headers:headers});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var rows=await r.json();
+    var prioridade={oficial:3,preliminar:2,extraoficial:1};
+    rows=(rows||[]).filter(function(x){
+      var resp=String(x.respostas||'').toUpperCase();
+      var formato=x.formato==='CE'?'CE':'AE';
+      return resp.length>=1 && resp.length<=300 && resp.indexOf('-')<0
+        && (formato==='CE'?/^[CE]+$/.test(resp):/^[A-E]+$/.test(resp));
+    }).sort(function(a,b){
+      var pa=prioridade[a.tipo_gabarito]||0, pb=prioridade[b.tipo_gabarito]||0;
+      if(pb!==pa) return pb-pa;
+      return new Date(b.created_at||0)-new Date(a.created_at||0);
+    });
+    if(!rows.length){
+      rkGabStatus('🔎 Ainda não há gabarito compartilhado para <b>'+escapeHtml(id.concurso)+'</b> · '+escapeHtml(id.cargo)+(id.cor?' · 🎨 Prova '+escapeHtml(id.cor):'')+'. Confira se concurso, cargo e cor estão escritos igual ao cadastro. Se você já tem o gabarito, preencha as bolinhas e toque em <b>Compartilhar</b>.');
+      toast('Nenhum gabarito encontrado 🔎');
+      return;
+    }
+    var fonte=rows[0];
+    var formato=fonte.formato==='CE'?'CE':'AE';
+    var respostas=String(fonte.respostas||'').toUpperCase();
+    var fAtual=rkGarantirFolha(true);
+    var minhas=fAtual?fAtual.respostas.slice():[];
+    var tipoEl=document.getElementById('rkGabTipo'), qtdEl=document.getElementById('rkGabQtd');
+    if(tipoEl) tipoEl.value=formato;
+    if(qtdEl) qtdEl.value=respostas.length;
+    var f=rkGarantirFolha(true); if(!f) return;
+    f.respostas=minhas.slice(0,f.qtd);
+    while(f.respostas.length<f.qtd) f.respostas.push('');
+    f.gabarito=rkParseRespostas(respostas,formato,f.qtd);
+    var tipoSel=document.getElementById('rkGabTipoCompartilhado');
+    if(tipoSel) tipoSel.value=fonte.tipo_gabarito||'extraoficial';
+    if(!DB.rankingGabaritoCompartilhado||typeof DB.rankingGabaritoCompartilhado!=='object') DB.rankingGabaritoCompartilhado={};
+    DB.rankingGabaritoCompartilhado.concurso=id.concurso;
+    DB.rankingGabaritoCompartilhado.tipo=fonte.tipo_gabarito||'extraoficial';
+    DB.rankingGabaritoCompartilhado.ultimo=fonte;
+    salvar();
+    rkSincronizarTextosFolha(); rkRenderFolha();
+    if(f.respostas.some(function(x){return x;})){
+      rkConferirGabarito(fonte);
+      rkGabStatus('✅ <b>Gabarito atualizado aplicado e tudo recalculado!</b><br>'+rkGabFonteHTML(fonte),'dentro');
+    }else{
+      rkGabStatus('✅ <b>Gabarito atualizado aplicado nas bolinhas!</b><br>'+rkGabFonteHTML(fonte)+'<br><span class="muted">Agora preencha suas respostas no Passo 2 para ver nota, posição e desempenho por matéria.</span>','dentro');
+    }
+    toast('🔄 Gabarito atualizado aplicado');
+  }catch(e){
+    rkGabStatus('⚠️ <b>Gabaritos compartilhados online ainda não ativados.</b> Não foi possível buscar agora, mas seu gabarito local continua funcionando normalmente.','fora');
+    toast('Busca online ainda não ativada 🔄');
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='🔄 Buscar gabarito atualizado';}
+  }
+}
+
+function rkConferirGabarito(fonteGabarito){
   var f=rkGarantirFolha(true); if(!f)return;
   rkFolhaDoTextoSeMudou('respostas','rkMinhasRespostas');
   rkFolhaDoTextoSeMudou('gabarito','rkGabarito');
@@ -6581,7 +6765,7 @@ function rkConferirGabarito(){
   var desempenho=rkMateriasDef().length?rkDesempenhoDeDetalhe(res.detalhe.map(function(d,i){return {materia:rkMateriaDaQuestao(i,res.total),status:d.status};})):[];
   var vaga=DB.rankingVaga||{}, est=rkEstimarVaga(res.acertos);
   var registro={id:Date.now(),data:new Date().toLocaleDateString('pt-BR'),cargo:vaga.cargo||'Prova',uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'',
-    total:res.total,acertos:res.acertos,erros:res.erros,brancos:res.brancos,nota:res.nota,percentual:res.percentual,materias:desempenho,corProva:rkCorProva()};
+    total:res.total,acertos:res.acertos,erros:res.erros,brancos:res.brancos,nota:res.nota,percentual:res.percentual,materias:desempenho,corProva:rkCorProva(),concurso:rkGabConcursoValor(),tipoGabarito:fonteGabarito?(fonteGabarito.tipo_gabarito||''):rkGabTipoCompartilhadoValor(),gabaritoAutor:fonteGabarito?(fonteGabarito.autor||''):'' ,gabaritoData:fonteGabarito?(fonteGabarito.created_at||''):''};
   if(!Array.isArray(DB.rankings))DB.rankings=[];
   DB.rankings.push(registro); salvar();
   var vagaTxt='';
@@ -6593,7 +6777,7 @@ function rkConferirGabarito(){
   }).join('<br>');
   document.getElementById('rkGabResultado').innerHTML=
     '<div class="rk-nota"><div class="rk-nota-num"><b>'+String(res.nota).replace('.',',')+'</b><small>NOTA</small></div><div><b style="font-size:16px">'+String(res.percentual).replace('.',',')+'% de acertos</b><div class="rk-sub">'+res.acertos+' de '+res.total+' questões'+(rkLocalTxt(vaga)?'<br>📍 '+escapeHtml(rkLocalTxt(vaga))+(vaga.cota?' · cota '+escapeHtml(vaga.cota):'')+' · '+Number(vaga.vagas||0)+' vaga(s) nesta localidade':'')+'</div></div></div>'+
-    rkCorAvisoHTML(registro.corProva)+
+    rkCorAvisoHTML(registro.corProva)+(fonteGabarito?'<div class="rk-resultado">'+rkGabFonteHTML(fonteGabarito)+'</div>':'')+
     '<div class="qg-statgrid" style="margin-top:10px"><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+res.acertos+'</b><small>✅ ACERTOS</small></div>'+
     '<div class="statbox" style="background:var(--danger-dim)"><b style="color:var(--danger)">'+res.erros+'</b><small>❌ ERROS</small></div>'+
     '<div class="statbox"><b>'+res.brancos+'</b><small>⚪ EM BRANCO</small></div></div>'+
@@ -6620,6 +6804,11 @@ function rkInitVaga(){
   if(corOutra&&corSalva.outra)corOutra.value=corSalva.outra;
   if(corWrap&&corSel)corWrap.style.display=corSel.value==='Outra'?'block':'none';
   var corAv=document.getElementById('rkCorAviso'); if(corAv)corAv.innerHTML=rkCorAvisoHTML();
+  var gabSalvo=DB.rankingGabaritoCompartilhado||{};
+  var concEl=document.getElementById('rkGabConcurso'), tipoGabEl=document.getElementById('rkGabTipoCompartilhado');
+  if(concEl&&(gabSalvo.concurso||vaga.concurso))concEl.value=gabSalvo.concurso||vaga.concurso;
+  if(tipoGabEl&&gabSalvo.tipo)tipoGabEl.value=gabSalvo.tipo;
+  if(gabSalvo.ultimo)rkGabStatus('🔑 Último gabarito compartilhado usado aqui:<br>'+rkGabFonteHTML(gabSalvo.ultimo)+'<br><span class="muted">Toque em <b>Buscar gabarito atualizado</b> para pegar uma versão mais nova.</span>');
   rkRenderMaterias(); rkRenderVagaStatus(); rkRenderHistoricoGabarito(); rkGarantirFolha();
 }
 function renderRanking(){rkInitVaga();rkCarregarCompeticao();}
