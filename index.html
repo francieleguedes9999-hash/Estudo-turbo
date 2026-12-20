@@ -146,6 +146,10 @@ textarea.field{min-height:88px;resize:vertical}
 .dayblock{margin:12px 20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;overflow:hidden}
 .dayblock.done{border-color:#2F4A3A;background:linear-gradient(150deg,#152420,#17181F)}
 .dayblock .dhead{display:flex;justify-content:space-between;align-items:center}
+.plano-hoje-card{border-color:#3A2A1C;background:linear-gradient(120deg,#241A14,#1B1C24);color:var(--ink)}
+.idioma-card{border-color:#2A3A46;background:linear-gradient(120deg,#132430,#1B1C24);color:var(--ink)}
+.day-badge{background:#2A2C38;color:#9A9AA6}
+.day-badge.done{background:#1FA98F;color:#052A26}
 .taskcard{background:var(--surface2);border-left:3px solid var(--coral);border-radius:12px;padding:10px 12px;margin-top:8px}
 .taskcard.done{border-left-color:var(--teal);background:var(--teal-dim)}
 
@@ -292,6 +296,10 @@ html.modo-claro .tool-card.featured{background:linear-gradient(120deg,#FFF3E8,#F
 html.modo-claro .flashfront{background:linear-gradient(135deg,#FFF3E8,#FFFFFF);border-color:#E4DECF}
 html.modo-claro .flashback{background:linear-gradient(135deg,#DFF7F2,#FFFFFF);border-color:#BFE8DF}
 html.modo-claro .dayblock.done{background:linear-gradient(150deg,#E4F5EC,#FFFFFF);border-color:#BFE3CF}
+html.modo-claro .plano-hoje-card{background:linear-gradient(120deg,#FFF3E8,#FFFFFF);border-color:#E8CDB8;color:#1C1B17}
+html.modo-claro .idioma-card{background:linear-gradient(120deg,#EAF7FF,#FFFFFF);border-color:#C7DCE8;color:#1C1B17}
+html.modo-claro .day-badge{background:#EFEBE2;color:#5C594F}
+html.modo-claro .day-badge.done{background:#1FA98F;color:#052A26}
 html.modo-claro .hstat{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.06)}
 
 /* ===== Ranking: layout bonito (escopo só desta tela) ===== */
@@ -1250,7 +1258,7 @@ Informática</textarea>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
     </div>
-    <div class="card" style="border-color:#2A3A46;background:linear-gradient(120deg,#132430,#1B1C24)">
+    <div class="card idioma-card">
       <h4 data-i18n="app_idioma_h">🌍 Idioma do aplicativo</h4>
       <div class="muted" data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</div>
       <div class="pillrow" id="appLangRow" style="margin-top:10px">
@@ -2858,7 +2866,7 @@ function renderCrono(){
   var diaHoje=ativo.dias.find(function(d){return d.dataISO===todayISO();});
   var banner='';
   if(diaHoje && diaHoje.tarefas.length){
-    banner='<div class="card" style="border-color:#3A2A1C;background:linear-gradient(120deg,#241A14,#1B1C24)">'+
+    banner='<div class="card plano-hoje-card">'+
       '<div class="muted" style="font-weight:700;color:var(--coral)">📖 PLANO DE HOJE</div>'+
       diaHoje.tarefas.map(function(t){ return '<div style="margin-top:8px;font-size:14px">'+capitalizar(t.frase||t.full)+'</div>'; }).join('')+
       '</div>';
@@ -2891,7 +2899,7 @@ function renderCrono(){
       var completo=feitas===d.tarefas.length && d.tarefas.length>0;
       return '<div class="dayblock'+(completo?' done':'')+'">'+
         '<div class="dhead"><b>📅 Dia '+d.dia+' — '+d.diaSemana+' • '+d.dataBR+'</b>'+
-        '<span class="badge" style="background:'+(completo?'#1FA98F':'#2A2C38')+';color:'+(completo?'#052A26':'#9A9AA6')+'">'+feitas+'/'+d.tarefas.length+'</span></div>'+
+        '<span class="badge day-badge'+(completo?' done':'')+'">'+feitas+'/'+d.tarefas.length+'</span></div>'+
         d.tarefas.map(function(t,ti){
           return '<div class="taskcard'+(t.estudada?' done':'')+'">'+
             '<div class="row" style="align-items:center"><div style="flex:3">'+
