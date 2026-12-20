@@ -700,7 +700,19 @@ Informática</textarea>
           <select class="field" id="qbQtd"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="20">20 questões</option></select>
         </div>
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
-        <button class="btn" style="margin-top:10px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
+        <div class="row">
+          <div><div class="field-label">Banca</div><select class="field" id="qbBanca"><option value="">Todas</option></select></div>
+          <div><div class="field-label">Concurso / órgão</div><select class="field" id="qbConcurso"><option value="">Todos</option></select></div>
+        </div>
+        <div class="field-label">Nível (estimado pelo cargo)</div>
+        <select class="field" id="qbNivel"><option value="">Todos os níveis</option><option value="superior">Superior</option><option value="medio">Médio</option><option value="fundamental">Fundamental</option></select>
+        <div class="muted" style="margin-top:6px">O banco não guarda nível nem nome do concurso: concurso aqui é o órgão da prova e o nível é estimado pelo nome do cargo (ex.: Analista = superior, Técnico = médio).</div>
+        <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar pacote offline</button>
+          <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📴 Treinar sem internet</button>
+        </div>
+        <div class="muted" id="l3QbOfflineInfo" style="margin-top:8px"></div>
         <div class="muted" id="qbStatus" style="margin-top:8px"></div>
         <div class="muted" style="margin-top:6px;font-size:11.5px">O nível é identificado pelo cargo quando dá para saber. Questão sem nível identificado aparece só em “Todos os níveis”.</div>
         </div>
@@ -861,6 +873,11 @@ Informática</textarea>
       <h4>✍️ Sua redação</h4>
       <div class="pillrow"><span class="pill" onclick="textoTimerStart('rd')">▶️ Cronômetro</span><span class="pill" onclick="textoTimerReset('rd')">↺ Zerar</span><span class="pill" id="rdTimer">00:00:00</span></div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span>📁 Enviar arquivo (.txt, .md, .pdf)</span><input type="file" onclick="toast('Abrindo seletor de arquivos...')" onchange="handleTextoUpload(event,'rdTexto',rdContar)"></div>
+      <input type="file" id="l3RdFotoInput" accept="image/*" capture="environment" multiple style="display:none" onchange="l3RdEscolherFoto(event)">
+      <button type="button" class="btn ghost" style="margin-top:10px" onclick="document.getElementById('l3RdFotoInput').click()">📸 Foto da redação manuscrita</button>
+      <div id="l3RdFotoPreview"></div>
+      <div class="muted" id="l3RdFotoStatus" style="margin-top:6px">Escreveu no papel? Tire foto de cada página: a IA lê sua letra, transcreve, corrige e dá ideias do que você poderia ter colocado.</div>
+      <button type="button" class="btn" style="margin-top:8px" onclick="l3RdCorrigirFoto()">✅ Ler foto e corrigir <span class="ia-badge">IA</span></button>
       <textarea class="field" id="rdTexto" style="min-height:300px;margin-top:10px" placeholder="Digite, cole ou envie sua redação aqui... (separe os parágrafos com uma linha em branco)" oninput="rdContar()"></textarea>
       <div class="muted" id="rdContador" style="margin-top:6px">0 palavras · 0 parágrafos</div>
       <button class="btn" onclick="rdCorrigirIA()">✅ Corrigir redação <span class="ia-badge">IA</span></button>
@@ -959,6 +976,7 @@ Informática</textarea>
       <div id="rkVagaStatus"><div class="rk-resultado"><div class="rk-resultado-titulo">👀 Sua situação</div>Salve o cargo e as vagas aqui em cima para ver se você está dentro ou fora.</div></div>
     </div>
 
+    <div id="l3PosicaoReal"></div>
     <div class="card">
       <span class="rk-badge teal">PASSOS 2 · 3 · 4</span>
       <div class="rk-card-head"><div class="rk-ico teal">📝</div><div><h4 class="rk-title">Minha prova</h4><div class="rk-sub"><b>Passo 2</b> suas respostas · <b>Passo 3</b> gabarito · <b>Passo 4</b> resultado, com acertos, erros e brancos.</div></div></div>
@@ -1276,6 +1294,7 @@ Informática</textarea>
       <button class="btn" style="margin-top:12px" onclick="abrirOpcoesTrechoPdf()">✂️ Marcar trecho desta página</button>
       <div class="muted" style="margin-top:6px">Toque no botão e escolha: marcar com cor, mapa mental, flashcards, questões ou resumo.</div>
     </div>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfBiblioteca"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this);l3RenderBibliotecaPdf()"><span class="q-acc-ico">📚</span><span class="q-acc-txt"><b>Biblioteca de PDFs</b><span>Guardados neste aparelho + exportar marcações</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>📚 Biblioteca de PDFs</h4><div id="l3PdfBibliotecaLista" style="margin-top:8px"><div class="muted">Carregando…</div></div></div></div></div>
 <div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfIndice"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📑</span><span class="q-acc-txt"><b>Sumário do PDF</b><span>Capítulos para ir direto à página</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="pdfIndiceCard"><h4>📑 Sumário do PDF</h4>
       <div class="muted">Toque num capítulo para ir direto à página.</div>
       <div id="pdfIndiceLista" style="margin-top:8px"></div>
@@ -8840,6 +8859,486 @@ rkCompartilharGabarito=function(){
 try{ l3AplicarFonte(l3FonteAtual(),false); }catch(e){}
 document.addEventListener('DOMContentLoaded',function(){
   setTimeout(function(){ try{ l3AplicarFonte(l3FonteAtual(),false); l3PomoFlutuante(); }catch(e){} },120);
+});
+
+
+/* ================= LOTE 3b =================
+   3 filtros banca/concurso/nível + pacote offline · 5 biblioteca de PDFs
+   (IndexedDB) + exportar marcações · 6 redação por foto (OCR/IA) ·
+   7 posição real preparada + aviso de gabarito oficial · 10 arquivos
+   grandes separados no IndexedDB. Aditivo, sem apagar nada. */
+
+/* ---------- IndexedDB (arquivos grandes fora do localStorage) ---------- */
+function l3Idb(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB) return rej(new Error('IndexedDB não disponível neste navegador'));
+    var req=indexedDB.open('estudo-turbo-lote3',1);
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      ['pdfs','questoesOffline','fotos'].forEach(function(s){ if(!db.objectStoreNames.contains(s)) db.createObjectStore(s,{keyPath:'id'}); });
+    };
+    req.onsuccess=function(){ res(req.result); };
+    req.onerror=function(){ rej(req.error||new Error('IndexedDB')); };
+  });
+}
+async function l3IdbPut(store,item){
+  var db=await l3Idb();
+  return new Promise(function(res,rej){
+    var tx=db.transaction(store,'readwrite');
+    tx.objectStore(store).put(item);
+    tx.oncomplete=function(){ res(true); };
+    tx.onerror=function(){ rej(tx.error||new Error('Não consegui guardar no aparelho (espaço?)')); };
+    tx.onabort=function(){ rej(tx.error||new Error('Gravação interrompida — aparelho sem espaço?')); };
+  });
+}
+async function l3IdbGet(store,id){
+  var db=await l3Idb();
+  return new Promise(function(res,rej){
+    var rq=db.transaction(store,'readonly').objectStore(store).get(id);
+    rq.onsuccess=function(){ res(rq.result||null); };
+    rq.onerror=function(){ rej(rq.error); };
+  });
+}
+async function l3IdbAll(store){
+  var db=await l3Idb();
+  return new Promise(function(res,rej){
+    var rq=db.transaction(store,'readonly').objectStore(store).getAll();
+    rq.onsuccess=function(){ res(rq.result||[]); };
+    rq.onerror=function(){ rej(rq.error); };
+  });
+}
+async function l3IdbDel(store,id){
+  var db=await l3Idb();
+  return new Promise(function(res,rej){
+    var tx=db.transaction(store,'readwrite');
+    tx.objectStore(store).delete(id);
+    tx.oncomplete=function(){ res(true); };
+    tx.onerror=function(){ rej(tx.error); };
+  });
+}
+async function l3AvisarSeEspacoApertado(bytesNovos){
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      var est=await navigator.storage.estimate();
+      if(est&&est.quota&&((est.usage||0)+(bytesNovos||0))/est.quota>0.9){
+        toast('⚠️ Espaço do app quase cheio neste aparelho ('+l3FmtBytes(est.usage||0)+' de '+l3FmtBytes(est.quota)+'). Apague PDFs antigos da biblioteca se der erro.');
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ---------- 3) Filtros banca/concurso/nível + pacote offline ---------- */
+/* questoes_banco não tem coluna de nível nem de concurso:
+   concurso = órgão (orgao); nível é ESTIMADO pelo nome do cargo. */
+function l3NivelCargo(cargo){
+  var c=l3NormTxt(cargo);
+  if(/(analista|procurador|juiz|promotor|delegado|auditor|consultor|enfermeiro|medico|tenente|capitao|major|oficial|perito|defensor|advogado|engenheiro|arquiteto|contador|fiscal|pesquisador|professor.*superior|magisterio superior)/.test(c)) return 'superior';
+  if(/(tecnico|agente|assistente|bancario|escriturario|soldado|guarda|investigador|escrivao|papiloscopista|monitor|secretario)/.test(c)) return 'medio';
+  if(/(auxiliar|servical|merendeira|zelador|vigia|operario|ajudante|copeiro|porteiro)/.test(c)) return 'fundamental';
+  return '';
+}
+function l3QbFiltros(){
+  function v(id){ var e=document.getElementById(id); return e?e.value:''; }
+  return {cargo:v('qbCargo'),materia:v('qbMateria'),assunto:v('qbAssunto'),banca:v('qbBanca'),concurso:v('qbConcurso'),nivel:v('qbNivel')};
+}
+function l3QbMapear(rows,qtd){
+  return rows.slice(0,qtd).map(function(q,i){
+    var ops=q.alternativas||q.ops||{};
+    if(q.tipo==='certo_errado'&&!ops.Certo) ops={Certo:'Certo',Errado:'Errado'};
+    var correta=q.gabarito||q.correta;
+    if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
+    return {id:i,materia:q.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',
+      fonte:q.fonte&&String(q.fonte).indexOf('http')!==0?q.fonte:[q.banca,q.orgao,q.cargo,q.ano].filter(Boolean).join(' · ')};
+  });
+}
+function l3QbFiltrarLocal(rows,f){
+  return (rows||[]).filter(function(q){
+    if(f.cargo&&q.cargo!==f.cargo) return false;
+    if(f.materia&&q.materia!==f.materia) return false;
+    if(f.assunto&&q.assunto!==f.assunto) return false;
+    if(f.banca&&q.banca!==f.banca) return false;
+    if(f.concurso&&q.orgao!==f.concurso) return false;
+    if(f.nivel&&l3NivelCargo(q.cargo)!==f.nivel) return false;
+    return true;
+  });
+}
+async function l3QbOfflineInfo(){
+  var el=document.getElementById('l3QbOfflineInfo'); if(!el) return;
+  try{
+    var pac=await l3IdbGet('questoesOffline','pacote');
+    el.textContent=pac&&pac.rows&&pac.rows.length
+      ? '📦 Pacote offline neste aparelho: '+pac.rows.length+' questão(ões), baixado em '+pac.quando+'. Sem internet, a busca usa esse pacote automaticamente.'
+      : '📦 Nenhum pacote offline ainda. Baixe para treinar sem internet.';
+  }catch(e){ el.textContent='📦 Pacote offline indisponível neste navegador.'; }
+}
+async function l3BaixarPacoteOffline(){
+  var f=l3QbFiltros(), st=document.getElementById('qbStatus');
+  if(st) st.textContent='📦 Baixando pacote offline…';
+  try{
+    var params='select=*&limit=500';
+    if(f.cargo) params+='&cargo=eq.'+encodeURIComponent(f.cargo);
+    if(f.materia) params+='&materia=eq.'+encodeURIComponent(f.materia);
+    if(f.assunto) params+='&assunto=eq.'+encodeURIComponent(f.assunto);
+    if(f.banca) params+='&banca=eq.'+encodeURIComponent(f.banca);
+    if(f.concurso) params+='&orgao=eq.'+encodeURIComponent(f.concurso);
+    var rows=l3QbFiltrarLocal(await qbFetch(params),f);
+    if(!rows.length){ if(st) st.textContent='Nenhuma questão com esses filtros para baixar. Afrouxe os filtros e tente de novo.'; return; }
+    await l3AvisarSeEspacoApertado(JSON.stringify(rows).length);
+    await l3IdbPut('questoesOffline',{id:'pacote',quando:new Date().toLocaleString('pt-BR'),filtros:f,rows:rows});
+    if(st) st.textContent='✅ Pacote offline salvo: '+rows.length+' questão(ões) neste aparelho, fora do limite dos dados de estudo.';
+    toast('📦 Pacote offline salvo ('+rows.length+' questões)');
+    l3QbOfflineInfo();
+  }catch(e){
+    if(st) st.textContent='⚠️ Não consegui baixar agora (internet ou espaço do aparelho). Confira a conexão/espaço e tente de novo.';
+  }
+}
+async function l3UsarPacoteOffline(){
+  var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qgQtd')||{}).value,10)||10;
+  var st=document.getElementById('qbStatus');
+  try{
+    var pac=await l3IdbGet('questoesOffline','pacote');
+    if(!pac||!pac.rows||!pac.rows.length){ if(st) st.textContent='Nenhum pacote offline baixado ainda — toque em “Baixar pacote offline” com internet.'; return; }
+    var rows=l3QbFiltrarLocal(pac.rows,f);
+    if(!rows.length) rows=pac.rows;
+    rows=rows.slice().sort(function(){return Math.random()-0.5;});
+    qgBanco=l3QbMapear(rows,qtd); qgRespostas={}; qgTempos={}; qgIdx=0;
+    if(st) st.textContent='📦 '+qgBanco.length+' questão(ões) do pacote offline (baixado em '+pac.quando+').';
+    qgIniciarProva('questoes-reais');
+  }catch(e){ if(st) st.textContent='⚠️ Não consegui abrir o pacote offline neste aparelho.'; }
+}
+var _qbCarregarOpcoesOriginal=qbCarregarOpcoes;
+qbCarregarOpcoes=async function(){
+  if(window._l3QbOpcoes) { l3QbOfflineInfo(); return; }
+  window._l3QbOpcoes=true;
+  try{
+    var rows=await qbFetch('select=cargo,materia,assunto,banca,orgao,ano&limit=2000');
+    [['qbCargo','cargo'],['qbMateria','materia'],['qbAssunto','assunto'],['qbBanca','banca'],['qbConcurso','orgao']].forEach(function(par){
+      var sel=document.getElementById(par[0]); if(!sel) return;
+      var atual=sel.value;
+      while(sel.options.length>1) sel.remove(1);
+      [...new Set(rows.map(function(x){return x[par[1]];}).filter(Boolean))].sort().forEach(function(v){
+        var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o);
+      });
+      if(atual) sel.value=atual;
+    });
+    var st=document.getElementById('qbStatus');
+    if(st&&rows.length) st.textContent=rows.length+' questões reais no banco online. Filtre por banca, concurso/órgão, cargo, matéria, assunto e nível.';
+  }catch(e){ /* offline: pacote local continua valendo */ }
+  l3QbOfflineInfo();
+};
+var _qbBuscarOriginal=qbBuscar;
+qbBuscar=async function(){
+  var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qgQtd')||{}).value,10)||10;
+  var st=document.getElementById('qbStatus'); if(st) st.textContent='Buscando no banco online…';
+  try{
+    var params='select=*&limit=500';
+    if(f.cargo) params+='&cargo=eq.'+encodeURIComponent(f.cargo);
+    if(f.materia) params+='&materia=eq.'+encodeURIComponent(f.materia);
+    if(f.assunto) params+='&assunto=eq.'+encodeURIComponent(f.assunto);
+    if(f.banca) params+='&banca=eq.'+encodeURIComponent(f.banca);
+    if(f.concurso) params+='&orgao=eq.'+encodeURIComponent(f.concurso);
+    var rows=l3QbFiltrarLocal(await qbFetch(params),f);
+    if(!rows.length) throw new Error('vazio');
+    rows.sort(function(){return Math.random()-0.5;});
+    qgBanco=l3QbMapear(rows,qtd);
+    if(st) st.textContent=qgBanco.length+' questões reais encontradas ✅'+(f.nivel?' (nível '+f.nivel+' estimado pelo cargo)':'');
+  }catch(e){
+    var pac=null; try{ pac=await l3IdbGet('questoesOffline','pacote'); }catch(e2){}
+    var locais=pac&&pac.rows?l3QbFiltrarLocal(pac.rows,f):[];
+    if(locais.length){
+      locais.sort(function(){return Math.random()-0.5;});
+      qgBanco=l3QbMapear(locais,qtd);
+      if(st) st.textContent='📦 Sem resultado online agora — usando '+qgBanco.length+' questão(ões) do pacote offline deste aparelho.';
+    }else{
+      var base=(typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]).filter(function(q){
+        return q.fonte&&(!f.materia||l3NormTxt(q.materia)===l3NormTxt(f.materia))&&(!f.banca||String(q.fonte).indexOf(f.banca)>=0);
+      });
+      if(!base.length) base=(typeof BANCO_QUESTOES!=='undefined'?BANCO_QUESTOES:[]);
+      base=base.slice().sort(function(){return Math.random()-0.5;});
+      qgBanco=l3QbMapear(base,qtd);
+      if(st) st.textContent='Banco online indisponível/sem resultado com esses filtros — usando questões reais salvas no app. Baixe o pacote offline para ter mais sem internet.';
+    }
+  }
+  qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva('questoes-reais');
+};
+
+/* ---------- 5) Biblioteca de PDFs no aparelho + exportar marcações ---------- */
+var _l3PdfFilePendente=null,_l3PdfDaBiblioteca=false;
+async function l3PdfGuardar(file,silencioso){
+  if(!file) return false;
+  if(file.size>60*1048576){ toast('⚠️ PDF muito grande ('+l3FmtBytes(file.size)+') para guardar neste aparelho. Ele abre para ler, mas não fica na biblioteca.'); return false; }
+  try{
+    await l3AvisarSeEspacoApertado(file.size);
+    var id='pdf-'+l3NormTxt(file.name).replace(/[^a-z0-9]+/g,'-')+'-'+file.size;
+    await l3IdbPut('pdfs',{id:id,nome:file.name,tamanho:file.size,quando:new Date().toLocaleString('pt-BR'),blob:file});
+    if(!silencioso) toast('📚 PDF guardado na biblioteca deste aparelho');
+    l3RenderBibliotecaPdf();
+    return true;
+  }catch(e){
+    toast('⚠️ Não consegui guardar o PDF neste aparelho (espaço cheio?). Ele continua aberto para ler; libere espaço e tente guardar de novo.');
+    return false;
+  }
+}
+var _abrirPdfLeitorOriginal=abrirPdfLeitor;
+abrirPdfLeitor=async function(evt){
+  var file=evt&&evt.target&&evt.target.files&&evt.target.files[0];
+  if(file) _l3PdfFilePendente=file;
+  var daBib=_l3PdfDaBiblioteca; _l3PdfDaBiblioteca=false;
+  await _abrirPdfLeitorOriginal(evt);
+  if(file&&!daBib&&typeof leitorPdf!=='undefined'&&leitorPdf.doc) l3PdfGuardar(file,true).then(function(ok){
+    if(ok) setTimeout(function(){ toast('📚 PDF guardado na biblioteca — abra depois sem procurar o arquivo'); },600);
+  });
+  l3RenderBibliotecaPdf();
+};
+async function l3RenderBibliotecaPdf(){
+  var el=document.getElementById('l3PdfBibliotecaLista'); if(!el) return;
+  try{
+    var itens=(await l3IdbAll('pdfs')).sort(function(a,b){ return String(b.quando)<String(a.quando)?-1:1; });
+    window._l3PdfsBib=itens;
+    var total=itens.reduce(function(s,x){return s+(x.tamanho||0);},0);
+    el.innerHTML=(itens.length
+      ? '<div class="muted">'+itens.length+' PDF(s) guardado(s) neste aparelho · '+l3FmtBytes(total)+' no total (fora do limite dos dados de estudo)</div>'
+        +itens.map(function(x,i){
+          return '<div class="list-item"><b>📕 '+escapeHtml(x.nome)+'</b><div class="muted" style="margin-top:3px">'+l3FmtBytes(x.tamanho||0)+' · guardado em '+escapeHtml(x.quando||'')+'</div>'
+            +'<div class="actionrow"><span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="l3PdfAbrirBib('+i+')">📖 Abrir</span>'
+            +'<span class="mini danger" onclick="l3PdfExcluirBib('+i+')">Excluir da biblioteca</span></div></div>';
+        }).join('')
+      : '<div class="muted">Nenhum PDF guardado ainda. Abra um PDF aqui em cima e ele fica guardado automaticamente neste aparelho (se couber).</div>')
+      +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>'
+      +'<div class="muted" style="margin-top:6px">A biblioteca fica só neste aparelho/navegador. Se o espaço encher, o app avisa e o PDF continua abrindo normalmente — só não fica guardado.</div>';
+  }catch(e){
+    el.innerHTML='<div class="muted">⚠️ Biblioteca de PDFs indisponível neste navegador (IndexedDB). Você continua abrindo PDFs normalmente, mas eles não ficam guardados.</div>'
+      +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>';
+  }
+}
+async function l3PdfAbrirBib(i){
+  var x=(window._l3PdfsBib||[])[i]; if(!x) return;
+  try{
+    var reg=await l3IdbGet('pdfs',x.id);
+    if(!reg||!reg.blob){ toast('PDF não encontrado na biblioteca'); return; }
+    var file=new File([reg.blob],reg.nome,{type:'application/pdf'});
+    _l3PdfDaBiblioteca=true;
+    navigate('screen-pdf');
+    await abrirPdfLeitor({target:{files:[file],value:''}});
+  }catch(e){ toast('⚠️ Não consegui abrir esse PDF da biblioteca'); }
+}
+function l3PdfExcluirBib(i){
+  var x=(window._l3PdfsBib||[])[i]; if(!x) return;
+  confirmarAcao('Excluir da biblioteca','Tirar "'+x.nome+'" da biblioteca deste aparelho? Suas marcações e página salva NÃO são apagadas.',async function(){
+    try{ await l3IdbDel('pdfs',x.id); toast('PDF tirado da biblioteca'); }catch(e){ toast('Não consegui excluir agora'); }
+    l3RenderBibliotecaPdf();
+  },true);
+}
+function l3ExportarMarcacoes(){
+  var linhas=['Marcações do Estudo Turbo — exportado em '+new Date().toLocaleString('pt-BR'),''];
+  linhas.push('== Marcações de PDF ==');
+  (DB.marcacoesPDF||[]).forEach(function(m){
+    linhas.push('- '+(m.pdfNome||'PDF')+' · pág. '+(m.pagina||'?')+' · cor '+(m.cor||'')+' · '+String(m.data||'').slice(0,10));
+    linhas.push('  "'+String(m.trecho||'').replace(/\s+/g,' ').trim()+'"');
+    if(m.nota) linhas.push('  Nota: '+m.nota);
+  });
+  if(!(DB.marcacoesPDF||[]).length) linhas.push('(nenhuma)');
+  linhas.push('','== Grifos do Vade Mecum ==');
+  (DB.vadeGrifos||[]).forEach(function(g){ linhas.push('- '+(g.lei||'')+' Art. '+(g.artigo||'')+': "'+String(g.trecho||'').trim()+'"'); });
+  if(!(DB.vadeGrifos||[]).length) linhas.push('(nenhum)');
+  linhas.push('','== Anotações do Vade Mecum ==');
+  (DB.vadeNotas||[]).forEach(function(n){ linhas.push('- '+(n.lei||'')+' Art. '+(n.artigo||'')+': '+String(n.nota||'').trim()); });
+  if(!(DB.vadeNotas||[]).length) linhas.push('(nenhuma)');
+  var blob=new Blob([linhas.join('\n')],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='estudo-turbo-marcacoes.txt';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },800);
+  toast('⬇️ Marcações exportadas');
+}
+
+/* ---------- 6) Redação por foto ---------- */
+var _l3RdFotos=[];
+async function l3RdEscolherFoto(evt){
+  var files=Array.prototype.slice.call((evt.target&&evt.target.files)||[]);
+  if(!files.length) return;
+  var st=document.getElementById('l3RdFotoStatus'), prev=document.getElementById('l3RdFotoPreview');
+  if(st) st.textContent='⏳ Preparando '+files.length+' foto(s) da redação…';
+  _l3RdFotos=[];
+  try{
+    for(var i=0;i<files.length;i++){
+      var dataUrl=await comprimirImagem(files[i],1600);
+      _l3RdFotos.push(dataUrl);
+      /* foto guardada separada (IndexedDB), não estoura os dados de estudo */
+      try{ await l3IdbPut('fotos',{id:'redacao-foto-'+Date.now()+'-'+i,quando:new Date().toLocaleString('pt-BR'),dataUrl:dataUrl}); }catch(e){}
+    }
+    if(prev) prev.innerHTML=_l3RdFotos.map(function(u){ return '<img src="'+u+'" alt="Foto da redação" style="width:100%;border-radius:14px;margin-top:8px">'; }).join('');
+    if(st) st.innerHTML='📸 '+_l3RdFotos.length+' foto(s) pronta(s). Toque em <b>“Ler foto e corrigir”</b> — confira a transcrição depois, letra manuscrita pode ser lida com erro.';
+  }catch(e){ if(st) st.textContent='⚠️ Não consegui preparar a foto. Tente outra imagem.'; }
+  evt.target.value='';
+}
+async function l3RdCorrigirFoto(){
+  var st=document.getElementById('l3RdFotoStatus');
+  if(!_l3RdFotos.length){ toast('Tire ou escolha a foto da redação primeiro 📸'); return; }
+  var cfg={tipo:rdTipoAtual(),tema:document.getElementById('rdTema').value.trim(),cargo:document.getElementById('rdCargo').value.trim(),escol:document.getElementById('rdEscol').value};
+  if(st) st.textContent='⏳ Lendo sua letra (OCR no aparelho)…';
+  var textoOCR='';
+  try{
+    var blobs=[];
+    for(var i=0;i<_l3RdFotos.length;i++) blobs.push(await (await fetch(_l3RdFotos[i])).blob());
+    textoOCR=await ocrArquivosLocais(blobs,function(m){ if(st) st.textContent=m; });
+  }catch(e){}
+  textoOCR=String(textoOCR||'').replace(/\[IMAGEM:[^\]]*\]/g,'').trim();
+  if(st) st.textContent='⏳ IA lendo a foto e corrigindo (com ideias do que poderia ter colocado)…';
+  try{
+    await garantirIA();
+    var r=await IA.chamar('ia-corrigir-redacao',{
+      acao:'corrigir_redacao_foto',imagem:_l3RdFotos[0],foto:_l3RdFotos[0],fotos:_l3RdFotos,imagens:_l3RdFotos,
+      texto:textoOCR,textoOCR:textoOCR,tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nivel:cfg.escol,
+      banca:(document.getElementById('rdBanca')||{}).value||'',concurso:(document.getElementById('rdConcurso')||{}).value||'',
+      pedirIdeias:true,
+      instrucao:'Esta é a foto de uma redação manuscrita. Primeiro transcreva fielmente o texto da foto no campo textoTranscrito. Depois corrija a redação transcrita e retorne também ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'
+    });
+    var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
+    var transcrito=String(d.textoTranscrito||d.transcricao||r.textoTranscrito||'').trim();
+    var textoFinal=transcrito||textoOCR;
+    if(textoFinal){ document.getElementById('rdTexto').value=textoFinal; rdContar(); }
+    if(st) st.textContent='✅ Foto lida e redação corrigida abaixo. Confira a transcrição no campo da redação — se alguma palavra saiu errada, corrija e corrija de novo.';
+    var ideias=await obterIdeiasRedacao(r,cfg,textoFinal);
+    rdRenderIA(r,cfg,textoFinal,ideias);
+    var res=document.getElementById('rdResultado'); if(res) res.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    if(textoOCR&&textoOCR.split(/\s+/).length>=30){
+      document.getElementById('rdTexto').value=textoOCR; rdContar();
+      if(st) st.textContent='⚠️ A IA da foto não respondeu, mas li o texto no aparelho e coloquei no campo. Confira a transcrição e corrigindo pelo fluxo normal…';
+      rdCorrigirIA();
+    }else{
+      if(st) st.innerHTML='⚠️ Não consegui ler a foto agora (IA indisponível e a letra não foi reconhecida no aparelho). Tente foto mais nítida, de cima, com boa luz — ou digite/cole o texto e corrija normalmente.';
+      toast('Não consegui ler a foto da redação 📸');
+    }
+  }
+}
+
+/* ---------- 7) Posição real (preparada, sem inventar) + aviso de gabarito ---------- */
+function l3RkContexto(){
+  var vaga=DB.rankingVaga||{};
+  var concurso=((document.getElementById('rkGabConcurso')||{}).value||(DB.rankingGabaritoCompartilhado||{}).concurso||vaga.concurso||'').trim();
+  var cargo=((document.getElementById('rkVagaCargo')||{}).value||vaga.cargo||'').trim();
+  var cor=(typeof rkCorProva==='function')?rkCorProva():'';
+  var regiao=[vaga.local,vaga.uf].filter(Boolean).join(' · ');
+  return {concurso:concurso,cargo:cargo,cor:cor,regiao:regiao,uf:vaga.uf||'',local:vaga.local||'',cota:vaga.cota||'Ampla concorrência',vagas:vaga.vagas||0};
+}
+function l3RenderPosicaoReal(html){
+  var el=document.getElementById('l3PosicaoReal'); if(!el) return;
+  var ctx=l3RkContexto(), ult=(typeof rkUltimoResultado==='function')?rkUltimoResultado():null;
+  el.innerHTML='<div class="card"><h4>🏁 Posição real entre quem cadastrou</h4>'
+    +'<div class="muted" style="margin-top:4px">Compara seus acertos só com quem cadastrou na <b>mesma região e cota</b>'
+    +(ctx.regiao?' ('+escapeHtml(ctx.regiao)+' · '+escapeHtml(ctx.cota)+')':' — cadastre região/cota no Passo 1')
+    +(ult?' · seu último resultado: <b>'+ult.acertos+'/'+ult.total+' acertos</b>':' · confira um gabarito para ter seus acertos')+'.</div>'
+    +'<div id="l3PosicaoRealStatus" style="margin-top:8px">'+(html||'<span class="muted">Toque para verificar sua posição e se saiu gabarito oficial novo.</span>')+'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+    +'<button type="button" class="btn ghost" style="flex:1;min-width:180px" onclick="l3VerificarPosicaoEGabarito(true)">🔄 Verificar posição + gabarito oficial</button>'
+    +'<button type="button" class="btn" style="flex:1;min-width:180px" onclick="l3PrepararCadastroPosicao()">📤 Cadastrar minha posição (região/cota)</button></div></div>';
+}
+async function l3PrepararCadastroPosicao(){
+  var ctx=l3RkContexto(), ult=(typeof rkUltimoResultado==='function')?rkUltimoResultado():null;
+  if(!ctx.concurso||!ctx.cargo){ toast('Preencha concurso e cargo primeiro (Passos 1 e 3)'); l3RenderPosicaoReal('⚠️ Preencha <b>concurso</b> e <b>cargo</b> para cadastrar sua posição.'); return; }
+  if(!ult){ toast('Confira um gabarito primeiro para ter seus acertos'); l3RenderPosicaoReal('⚠️ Confira um gabarito (Passo 4) primeiro — sua posição usa seus acertos reais.'); return; }
+  var payload={concurso:ctx.concurso,concurso_norm:rkGabNorm(ctx.concurso),cargo:ctx.cargo,cargo_norm:rkGabNorm(ctx.cargo),
+    cor_prova:ctx.cor,regiao:ctx.regiao,uf:ctx.uf,local:ctx.local,cota:ctx.cota,acertos:ult.acertos,total:ult.total,
+    autor:(typeof qcAutor==='function'?qcAutor():'Aluno'),quando:new Date().toISOString()};
+  var motivo=l3AntiSpam(payload.concurso+' '+payload.cargo+' '+payload.autor);
+  if(motivo){ toast('🚫 '+motivo); return; }
+  DB.posicaoPendenteEnvio=payload; salvar();
+  try{
+    var headers=(typeof qcHeaders==='function')?qcHeaders():{'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+APP_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+    var r=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/posicoes_concurso',{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},headers),body:JSON.stringify(payload)});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    delete DB.posicaoPendenteEnvio; salvar();
+    l3RenderPosicaoReal('✅ <b>Posição cadastrada!</b> '+ult.acertos+' acertos em '+escapeHtml(ctx.regiao||'sua região')+' · '+escapeHtml(ctx.cota)+'.');
+    toast('🏁 Posição cadastrada');
+  }catch(e){
+    l3RenderPosicaoReal('🕐 <b>Cadastro preparado e guardado neste aparelho</b> ('+ult.acertos+' acertos · '+escapeHtml(ctx.regiao||'região não informada')+' · '+escapeHtml(ctx.cota)+'). '
+      +'A tabela de posições (<b>posicoes_concurso</b>) ainda não foi criada no Supabase, então ainda não dá para comparar com outras pessoas de verdade — nada foi inventado. Assim que a tabela existir, toque aqui de novo para enviar.');
+  }
+}
+var _l3UltimaVerificacao=0;
+async function l3VerificarPosicaoEGabarito(manual){
+  var agora=Date.now();
+  if(!manual&&agora-_l3UltimaVerificacao<5*60*1000) return;
+  _l3UltimaVerificacao=agora;
+  var ctx=l3RkContexto();
+  if(!ctx.concurso||!ctx.cargo){ if(manual) l3RenderPosicaoReal('⚠️ Preencha <b>concurso</b> e <b>cargo</b> para verificar posição e gabarito.'); return; }
+  if(manual) l3RenderPosicaoReal('<span class="muted">⏳ Verificando gabarito oficial e posição real…</span>');
+  var headers=(typeof qcHeaders==='function')?qcHeaders():{'apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+APP_CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+  var partes=[];
+  /* aviso de gabarito oficial/atualizado */
+  try{
+    var params='select=id,concurso,cargo,cor_prova,tipo_gabarito,respostas,qtd_questoes,formato,autor,created_at'
+      +'&concurso_norm=eq.'+encodeURIComponent(rkGabNorm(ctx.concurso))
+      +'&cargo_norm=eq.'+encodeURIComponent(rkGabNorm(ctx.cargo))
+      +'&cor_norm=eq.'+encodeURIComponent(rkGabNorm(ctx.cor))
+      +'&order=created_at.desc&limit=50';
+    var r=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/gabaritos_concurso?'+params,{headers:headers});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var rows=await r.json();
+    var prioridade={oficial:3,preliminar:2,extraoficial:1};
+    rows=(rows||[]).sort(function(a,b){
+      var pa=prioridade[a.tipo_gabarito]||0,pb=prioridade[b.tipo_gabarito]||0;
+      if(pb!==pa) return pb-pa;
+      return new Date(b.created_at||0)-new Date(a.created_at||0);
+    });
+    if(rows.length){
+      var novo=rows[0], salvo=(DB.rankingGabaritoCompartilhado||{}).ultimo;
+      var mudou=!salvo||String(salvo.id)!==String(novo.id)||salvo.respostas!==novo.respostas||salvo.tipo_gabarito!==novo.tipo_gabarito;
+      if(mudou){
+        partes.push('🔔 <b>'+(novo.tipo_gabarito==='oficial'?'Saiu o gabarito OFICIAL!':'Gabarito atualizado disponível')+'</b> ('+escapeHtml(novo.tipo_gabarito)+', por '+escapeHtml(novo.autor||'aluno')+'). Toque em <b>Buscar gabarito atualizado</b> abaixo para aplicar e recalcular tudo.');
+        toast(novo.tipo_gabarito==='oficial'?'🔔 Saiu o gabarito oficial!':'🔔 Gabarito atualizado disponível');
+        try{ if(typeof mostrarNotificacao==='function') mostrarNotificacao('Estudo Turbo',novo.tipo_gabarito==='oficial'?'Saiu o gabarito oficial do seu concurso!':'Gabarito atualizado do seu concurso disponível.'); }catch(e){}
+      }else partes.push('✅ Gabarito em dia: você já está usando a versão mais recente compartilhada ('+escapeHtml(novo.tipo_gabarito)+').');
+    }else partes.push('🔎 Ainda nenhum gabarito compartilhado para este concurso/cargo/cor.');
+  }catch(e){ partes.push('⚠️ Não consegui verificar o gabarito agora (internet/tabela).'); }
+  /* posição real: só com dado real de outras pessoas */
+  try{
+    var ult=(typeof rkUltimoResultado==='function')?rkUltimoResultado():null;
+    var p2='select=acertos,total,regiao,uf,local,cota,autor,created_at'
+      +'&concurso_norm=eq.'+encodeURIComponent(rkGabNorm(ctx.concurso))
+      +'&cargo_norm=eq.'+encodeURIComponent(rkGabNorm(ctx.cargo))+'&limit=1000';
+    var r2=await fetch(APP_CONFIG.SUPABASE_URL+'/rest/v1/posicoes_concurso?'+p2,{headers:headers});
+    if(!r2.ok) throw new Error('HTTP '+r2.status);
+    var pos=await r2.json();
+    var meus=ult?ult.acertos:null;
+    var pares=(pos||[]).filter(function(x){
+      var regOk=!ctx.regiao||l3NormTxt(x.regiao||((x.local||'')+' '+(x.uf||'')))===l3NormTxt(ctx.regiao)||l3NormTxt(x.uf)===l3NormTxt(ctx.uf);
+      var cotaOk=l3NormTxt(x.cota||'Ampla concorrência')===l3NormTxt(ctx.cota);
+      return regOk&&cotaOk&&x.acertos!=null;
+    });
+    if(meus==null) partes.push('🏁 Confira um gabarito para calcular sua posição entre os cadastrados.');
+    else if(!pares.length) partes.push('🏁 Ainda ninguém cadastrou posição nesta região/cota — seja a primeira pessoa tocando em “Cadastrar minha posição”.');
+    else{
+      var naFrente=pares.filter(function(x){ return Number(x.acertos)>meus; }).length;
+      partes.push('🏁 <b>Sua posição real: #'+(naFrente+1)+' de '+(pares.length+1)+'</b> entre quem cadastrou em '+escapeHtml(ctx.regiao||'sua região')+' · '+escapeHtml(ctx.cota)+' ('+meus+' acertos).');
+    }
+  }catch(e){
+    partes.push('🏁 <b>Posição real ainda não calculável:</b> a tabela de posições (posicoes_concurso, com região/cota/acertos) ainda não existe no Supabase — a de gabaritos guarda só o gabarito. Seu cadastro fica preparado neste aparelho e a comparação liga sozinha quando a tabela for criada. Nada é inventado.');
+  }
+  l3RenderPosicaoReal(partes.join('<br><br>'));
+}
+var _renderRankingOriginal=renderRanking;
+renderRanking=function(){ _renderRankingOriginal(); l3RenderPosicaoReal(); setTimeout(function(){ l3VerificarPosicaoEGabarito(false); },400); };
+
+/* anúncios/Premium: preparado, sem fingir receita */
+var _renderPremiumOriginal=renderPremium;
+renderPremium=function(){
+  _renderPremiumOriginal();
+  var el=document.getElementById('premiumConteudo'); if(!el) return;
+  var cfg=APP_CONFIG||{};
+  var pronto=!!(cfg.ADMOB_BANNER_ID||cfg.ADMOB_REWARDED_ID||(cfg.PREMIUM&&(cfg.PREMIUM.playSku||cfg.PREMIUM.checkoutUrl)));
+  el.innerHTML+='<div class="card"><div class="muted">ℹ️ '+(pronto
+    ? 'Anúncios/Premium configurados.'
+    : 'Os espaços de anúncio e o Premium já estão preparados no app, mas ainda <b>não geram receita</b>: falta conectar a conta AdMob (IDs em APP_CONFIG) e a assinatura de verdade (Play Billing/checkout). Enquanto isso, são só espaços reservados — sem anúncio de verdade para você.')+'</div></div>';
+};
+
+/* init 3b */
+document.addEventListener('DOMContentLoaded',function(){
+  setTimeout(function(){ try{ l3RenderBibliotecaPdf(); l3QbOfflineInfo(); }catch(e){} },200);
 });
 
 </script>
