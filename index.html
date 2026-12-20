@@ -1822,9 +1822,9 @@ function setEstilo(e){
   document.querySelectorAll('#screen-gerar [id^="estilo-"]').forEach(function(p){ p.classList.remove('on'); });
   document.getElementById('estilo-'+e).classList.add('on');
   var textos={
-    fixo3:'Todo dia você estuda 3 matérias diferentes, revezando entre todas.',
-    ciclo:'Ciclo de estudos: blocos de matérias girando no mesmo dia, conforme suas horas. Matéria fraca gira mais.',
-    peso:'Cada matéria recebe um peso — as de peso maior aparecem com mais frequência.'
+    fixo3:'Todo dia você estuda até 3 matérias diferentes, cada tarefa com 2 a 3 subtópicos. Matéria fraca recebe mais tempo.',
+    ciclo:'Ciclo de estudos: um dia por matéria, girando (hoje Português, amanhã História...). Como o dia é só daquela matéria, cabem mais subtópicos conforme suas horas. Matéria fraca volta mais vezes.',
+    peso:'Até 3 matérias por dia, divididas por peso: peso maior aparece mais e recebe mais tempo. Cada tarefa tem 2 a 3 subtópicos.'
   };
   document.getElementById('estiloExplica').textContent=textos[e];
   var ajuda=document.getElementById('pesoSistemaAjuda'); if(ajuda) ajuda.style.display=e==='peso'?'block':'none';
@@ -1972,22 +1972,36 @@ function parseEdital(txt){
   });
   return {materias:materias,ordem:ordem,grupos:grupos};
 }
-function flattenUnidades(assuntosArr){
+function agruparSubtopicos(lista,maxPorTarefa){
+  /* No máximo 3 subtópicos por tarefa (2 a 3) no modo dividido; no ciclo
+     (um dia por matéria) cabem até 4 por bloco. Sem sobrar tarefa de 1
+     quando dá para equilibrar: 4 vira 2+2, 5 vira 3+2, 7 vira 3+2+2. */
+  var max=Math.max(2,maxPorTarefa||3);
+  var n=lista.length; if(!n) return [];
+  var grupos=Math.ceil(n/max), tamanhos=[], resto=n;
+  for(var i=0;i<grupos;i++){ var t=Math.ceil(resto/(grupos-i)); tamanhos.push(t); resto-=t; }
+  var out=[], pos=0;
+  tamanhos.forEach(function(t){ out.push(lista.slice(pos,pos+t)); pos+=t; });
+  return out;
+}
+function flattenUnidades(assuntosArr,maxPorTarefa){
   var out=[];
   assuntosArr.forEach(function(a){
     if(a.topicos && a.topicos.length){
-      a.topicos.forEach(function(t){ out.push({assunto:a.assunto, topico:t}); });
+      agruparSubtopicos(a.topicos,maxPorTarefa).forEach(function(grupo){
+        out.push({assunto:a.assunto, topico:grupo.join(' • '), subtopicos:grupo.slice()});
+      });
     } else {
-      out.push({assunto:a.assunto, topico:'Visão geral'});
+      out.push({assunto:a.assunto, topico:'Visão geral', subtopicos:['Visão geral']});
     }
   });
   return out;
 }
-function topicosPara(nome, parsedEdital){
+function topicosPara(nome, parsedEdital, maxPorTarefa){
   var keys=Object.keys(parsedEdital.materias);
   var key=keys.find(function(k){ return k.toLowerCase()===nome.toLowerCase() || k.toLowerCase().indexOf(nome.toLowerCase())>=0 || nome.toLowerCase().indexOf(k.toLowerCase())>=0; });
   if(key){
-    var flat=flattenUnidades(parsedEdital.materias[key]);
+    var flat=flattenUnidades(parsedEdital.materias[key],maxPorTarefa);
     if(flat.length) return flat;
   }
   return [{assunto:'Conteúdo programático',topico:'Estudo do conteúdo informado no edital'}];
@@ -2230,7 +2244,8 @@ function gerarCronograma(){
   var nomes=DB.materias.map(function(m){return m.nome;}).filter(Boolean);
   if(!nomes.length){ toast('Adicione ao menos 1 matéria'); return; }
   var parsedEdital=window._estruturaEdital||parseEdital(document.getElementById('editalInput').value||'');
-  var topicMap={}; nomes.forEach(function(n){ topicMap[n]=topicosPara(n, parsedEdital); });
+  var maxSubTarefa=DB.config.estilo==='ciclo'?4:3;
+  var topicMap={}; nomes.forEach(function(n){ topicMap[n]=topicosPara(n, parsedEdital, maxSubTarefa); });
   var cursor={};
   function nextTopico(nome){
     cursor[nome]=cursor[nome]||0;
@@ -2241,6 +2256,8 @@ function gerarCronograma(){
     var u=lista[idx];
     return {
       materia:nome, assunto:u.assunto, topico:u.topico,
+      subtopicos:(u.subtopicos||[u.topico]).slice(0,4),
+      pesoTempo:(itensNivel.find(function(x){return x.key===nome;})||{}).weight||1,
       full:nome+' — '+u.assunto+' — '+u.topico+(revisao?' (revisão)':''),
       frase:'Hoje você vai estudar '+nome.toLowerCase()+', '+u.assunto.toLowerCase()+', '+u.topico.toLowerCase()+'.',
       estudada:false, dataEstudo:null
@@ -2253,18 +2270,37 @@ function gerarCronograma(){
     return {key:n, weight:Math.max(0.3,(DB.config.estilo==='peso'?Math.max(1,m.peso||1):1)*multiplicadorNivel(n))};
   });
   var dayPlan=[];
-  if(DB.config.estilo==='fixo3'){
-    var seqF=weightedRoundRobin(itensNivel,dias*Math.min(3,nomes.length));
-    for(var d=0; d<dias; d++) dayPlan.push(seqF.slice(d*Math.min(3,nomes.length),(d+1)*Math.min(3,nomes.length)));
-  } else if(DB.config.estilo==='ciclo'){
-    /* Ciclo de estudos: blocos de matérias girando no mesmo dia,
-       conforme as horas disponíveis (1 bloco ≈ 1h, de 2 a 4 blocos). */
-    var blocos=opPre.horasPorDia?Math.max(2,Math.min(4,Math.round(opPre.horasPorDia))):2;
-    blocos=Math.min(blocos,nomes.length);
-    var seqC=weightedRoundRobin(itensNivel,dias*blocos);
-    for(var d2=0; d2<dias; d2++) dayPlan.push(seqC.slice(d2*blocos,(d2+1)*blocos));
+  if(DB.config.estilo==='ciclo'){
+    /* Ciclo de estudos: um dia por matéria, girando (hoje Português,
+       amanhã História...). Matéria fraca/pesada volta mais vezes no giro.
+       Como o dia é só daquela matéria, cabem mais subtópicos: blocos
+       conforme as horas (1 bloco ≈ 1h), cada bloco com até 4 subtópicos. */
+    var blocos=opPre.horasPorDia?Math.max(1,Math.min(6,Math.round(opPre.horasPorDia))):3;
+    var seqC=weightedRoundRobin(itensNivel,dias);
+    for(var d2=0; d2<dias; d2++){
+      var diaCiclo=[]; for(var b=0;b<blocos;b++) diaCiclo.push(seqC[d2]);
+      dayPlan.push(diaCiclo);
+    }
   } else {
-    dayPlan=weightedRoundRobin(itensNivel,dias).map(function(p){ return [p]; });
+    /* Por matéria (fixo3 ou peso): no máximo 3 matérias por dia, sem repetir
+       matéria no mesmo dia; a frequência e o tempo seguem o peso/nível. */
+    var porDia=Math.min(3,nomes.length);
+    var seqF=weightedRoundRobin(itensNivel,dias*porDia*2);
+    var posF=0;
+    for(var d=0; d<dias; d++){
+      var doDia=[];
+      while(doDia.length<porDia && posF<seqF.length){
+        var cand=seqF[posF++];
+        if(doDia.indexOf(cand)===-1) doDia.push(cand);
+      }
+      /* completa com as que faltam, na ordem do peso, se a sequência acabar */
+      if(doDia.length<porDia){
+        itensNivel.slice().sort(function(a,b){return b.weight-a.weight;}).forEach(function(it){
+          if(doDia.length<porDia && doDia.indexOf(it.key)===-1) doDia.push(it.key);
+        });
+      }
+      dayPlan.push(doDia);
+    }
   }
   var hoje=new Date();
   var diasArr=dayPlan.map(function(matsDoDia,i){
@@ -2354,7 +2390,8 @@ function renderCrono(){
           return '<div class="taskcard'+(t.estudada?' done':'')+'">'+
             '<div class="row" style="align-items:center"><div style="flex:3">'+
             '<b style="font-size:13px">'+escapeHtml(t.materia)+'</b><br>'+
-            '<span class="muted">📂 '+escapeHtml(t.assunto||'')+' → '+escapeHtml(t.topico)+(t.tempoMinutos?' • ⏱️ '+formatarTempo(t.tempoMinutos):'')+'</span></div>'+
+            '<span class="muted">📂 '+escapeHtml(t.assunto||'')+(t.tempoMinutos?' • ⏱️ '+formatarTempo(t.tempoMinutos):'')+'</span>'+
+            ((t.subtopicos&&t.subtopicos.length)?'<div class="muted" style="margin-top:4px">'+t.subtopicos.slice(0,4).map(function(x){return '• '+escapeHtml(x);}).join('<br>')+'</div>':'<div class="muted" style="margin-top:4px">• '+escapeHtml(t.topico)+'</div>')+'</div>'+
             '<button class="btn sm '+(t.estudada?'':'ghost')+'" style="flex:1" onclick="toggleTarefa('+di+','+ti+')">'+(t.estudada?'✅ Feita':'☐ Marcar')+'</button></div>'+
             '<div class="actionrow"><span class="mini" onclick="corrigirTopico('+di+','+ti+')">🔧 Corrigir tópico</span>'+
             '<span class="mini" onclick="trocarTopico('+di+','+ti+')">🔄 Trocar matéria</span></div></div>';
@@ -4191,7 +4228,7 @@ function aplicarDatasETempos(diasArr, op){
     var tarefas=d.tarefas||[];
     if(op.horasPorDia && tarefas.length){
       var total=Math.round(op.horasPorDia*60);
-      var pesosT=tarefas.map(function(t){ return (typeof multiplicadorNivel==='function')?multiplicadorNivel(t.materia):1; });
+      var pesosT=tarefas.map(function(t){ return Number(t.pesoTempo)>0?Number(t.pesoTempo):((typeof multiplicadorNivel==='function')?multiplicadorNivel(t.materia):1); });
       var somaP=pesosT.reduce(function(a,b){return a+b;},0)||tarefas.length;
       var usados=0;
       tarefas.forEach(function(t,i){
@@ -4961,6 +4998,51 @@ function comprimirImagem(file, maxLado){
 }
 
 /* =================== CRONOGRAMA: extração estruturada + distribuição determinística =================== */
+function normalizarDistribuicaoIA(diasArr, estilo, horasPorDia){
+  /* Garante as regras também no cronograma vindo do servidor:
+     cada tarefa com no máximo 3 subtópicos; fora do ciclo, no máximo
+     3 matérias por dia (excedente vai para o dia seguinte, sem perder nada);
+     no ciclo, um dia por matéria girando, blocos conforme as horas. */
+  var expandidos=(diasArr||[]).map(function(d){
+    var tarefas=[];
+    (d.tarefas||[]).forEach(function(t){
+      var subs=String(t.topico||'').split(/;|•|\n/).map(function(x){return x.trim();}).filter(Boolean);
+      if(!subs.length) subs=[t.topico||'Estudo'];
+      agruparSubtopicos(subs,estilo==='ciclo'?4:3).forEach(function(grupo){
+        tarefas.push(Object.assign({},t,{topico:grupo.join(' • '),subtopicos:grupo.slice(),
+          full:t.materia+' — '+t.assunto+' — '+grupo.join(' • '),
+          frase:'Hoje você vai estudar '+String(t.materia||'').toLowerCase()+', '+String(t.assunto||'').toLowerCase()+': '+grupo.join(', ').toLowerCase()+'.'}));
+      });
+    });
+    return Object.assign({},d,{tarefas:tarefas});
+  });
+  var maxBlocos=estilo==='ciclo'?(horasPorDia?Math.max(1,Math.min(6,Math.round(horasPorDia))):3):null;
+  for(var i=0;i<expandidos.length;i++){
+    var dia=expandidos[i], fica=[], move=[];
+    if(estilo==='ciclo'){
+      /* um dia por matéria: fica só a primeira matéria do dia, até o
+         número de blocos das horas; o resto gira para os próximos dias */
+      var matDia=dia.tarefas.length?dia.tarefas[0].materia:null;
+      dia.tarefas.forEach(function(t){
+        if(t.materia===matDia && fica.length<maxBlocos) fica.push(t); else move.push(t);
+      });
+    } else {
+      var mats=[];
+      dia.tarefas.forEach(function(t){
+        if(mats.indexOf(t.materia)===-1 && mats.length>=3){ move.push(t); return; }
+        if(mats.indexOf(t.materia)===-1) mats.push(t.materia);
+        fica.push(t);
+      });
+    }
+    dia.tarefas=fica;
+    if(move.length){
+      if(!expandidos[i+1]) expandidos.push({dia:expandidos.length+1,tarefas:[]});
+      expandidos[i+1].tarefas=move.concat(expandidos[i+1].tarefas||[]);
+    }
+  }
+  expandidos.forEach(function(d,i){ d.dia=i+1; });
+  return expandidos.filter(function(d){return d.tarefas.length;});
+}
 async function gerarCronogramaIA(){
   var cargo=String(document.getElementById('cargoPretendido').value||'').trim();
   var texto=String(document.getElementById('editalInput').value||'').trim();
@@ -4976,13 +5058,15 @@ async function gerarCronogramaIA(){
     var pesosAtuais={}; DB.materias.forEach(function(m){ if(m.nome) pesosAtuais[m.nome]=Math.max(1,Math.round((Number(m.peso)||1)*multiplicadorNivel(m.nome)*2)/2); });
     var pesosInformados=Object.keys(pesosAtuais).map(function(nome){ return {materia:nome,peso:pesosAtuais[nome]}; });
     var opCrono=lerOpcoesCronograma();
-    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:DB.niveisMaterias||{}});
+    var r=await IA.chamar('ia-gerar-cronograma',{cargo:cargo,edital:textoParaGerar,dias:DB.config.dias,estilo:DB.config.estilo,pesos:pesosInformados,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:DB.niveisMaterias||{},maxSubtopicosPorTarefa:3,maxMateriasPorDia:3});
     if(r&&r.erro) throw new Error(r.erro);
     if(!r||!Array.isArray(r.dias)||!r.dias.length) throw new Error('O organizador não retornou dias de estudo.');
     /* A distribuição por estilo e peso já é calculada no Supabase. Não a refazemos no navegador para não perder tópicos. */
     var diasFonte=r.dias;
     var diasArr=diasFonte.slice(0,DB.config.dias).map(function(d,i){var data=new Date(Date.now()+i*86400000);return {dia:i+1,diaSemana:['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][data.getDay()],dataBR:data.toLocaleDateString('pt-BR'),dataISO:isoLocal(data),tarefas:(d.tarefas||[]).map(function(t){return {materia:t.materia,assunto:t.assunto,topico:t.topico,full:t.materia+' — '+t.assunto+' — '+t.topico,frase:t.frase||('Hoje você vai estudar '+t.topico+'.'),estudada:false,dataEstudo:null};})};});
     var materiasGeradas=Array.isArray(r.materias)?r.materias:[];
+    diasArr=normalizarDistribuicaoIA(diasArr,DB.config.estilo,opCrono.horasPorDia);
+    diasArr.forEach(function(d){ d.tarefas.forEach(function(t){ t.pesoTempo=pesosAtuais[t.materia]||multiplicadorNivel(t.materia); }); });
     aplicarDatasETempos(diasArr,opCrono);
     var novo={id:Date.now(),nome:'Cronograma '+(DB.cronogramas.length+1)+' • '+diasArr.length+'d',dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:Object.assign({},DB.niveisMaterias||{})};
     DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;
