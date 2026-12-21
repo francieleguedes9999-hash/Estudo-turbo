@@ -829,9 +829,13 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <span class="q-acc-seta" aria-hidden="true">⌄</span>
       </button>
       <div class="q-acc-body" id="qAccBody-foto">
-      <div class="muted" style="margin-top:10px">Tire foto da questão da prova, diga a alternativa que você marcou e a IA diz se acertou, qual era a certa e por quê.</div>
+      <div class="muted" style="margin-top:10px">Tire foto da questão da prova ou escolha um print da galeria, diga a alternativa que você marcou e a IA diz se acertou, qual era a certa e por quê.</div>
       <input type="file" id="qfFoto" accept="image/*" capture="environment" style="display:none" onchange="qfEscolherFoto(event)">
-      <button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('qfFoto').click()">📷 Tirar / escolher foto da questão</button>
+      <input type="file" id="qfGaleria" accept="image/*" style="display:none" onchange="qfEscolherFoto(event)">
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" style="margin-top:0" onclick="document.getElementById('qfFoto').click()">📷 Tirar foto</button>
+        <button class="btn ghost" style="margin-top:0" onclick="document.getElementById('qfGaleria').click()">🖼️ Escolher da galeria/print</button>
+      </div>
       <div id="qfPreview" style="margin-top:10px"></div>
       <div class="field-label">Alternativa que você marcou</div>
       <div class="pillrow" id="qfMarcadaRow">
@@ -918,8 +922,11 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
             <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todos os tipos</option><option value="multipla">Múltipla escolha</option><option value="certo_errado">Certo ou errado</option></select></div>
           </div>
         </div>
+        <div class="field-label">Quais questões</div>
+        <select class="field" id="qbOrigem"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
         <div class="field-label">Quantidade na rodada</div>
-        <select class="field" id="qbQtd"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="0">Todas que baterem no filtro (até 200 por rodada)</option></select>
+        <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas que baterem no filtro</option></select>
+        <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75" style="display:none;margin-top:8px">
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
         <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -927,7 +934,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📴 Treinar sem internet</button>
         </div>
         <div class="muted" id="l3QbOfflineInfo" style="margin-top:8px"></div>
-        <div class="muted" id="qbStatus" style="margin-top:8px"></div>
+        <div class="muted" id="qbStatus" style="margin-top:8px"></div><div id="qbAnuncio" style="margin-top:8px"></div>
         <div class="muted" style="margin-top:6px;font-size:11.5px">O nível é identificado pelo cargo quando dá para saber. Questão sem nível identificado aparece só em “Todos os níveis”.</div>
         </div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('banco')">Fechar</button>
@@ -5789,18 +5796,45 @@ function qbQuestaoLocal(m){
   return {materia:m.materia||q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao||'',
     fonte:[m.banca,m.orgao,m.cargo,m.ano].filter(Boolean).join(' · ')};
 }
+function qbQtdMudou(){ var sel=document.getElementById('qbQtd'),inp=document.getElementById('qbQtdCustom'); if(inp) inp.style.display=(sel&&sel.value==='custom')?'block':'none'; }
+function qbChavePergunta(txt){ return qbNormTxt(txt||''); }
+function qbHistoricoSets(){
+  var feitas={},erros={};
+  (DB.qgVistas||[]).forEach(function(p){ var k=qbChavePergunta(p); if(k) feitas[k]=1; });
+  (DB.erros||[]).forEach(function(e){ var k=qbChavePergunta(e&&e.pergunta); if(k){ erros[k]=1; feitas[k]=1; } });
+  return {feitas:feitas,erros:erros};
+}
 async function qbBuscar(){
   await qbCarregarOpcoes();
   var f=qbFiltrosAtuais();
-  var qtdSel=parseInt((document.getElementById('qbQtd')||{}).value,10); var qtd=(qtdSel===0)?200:(qtdSel||10);
+  var qtdRaw=(document.getElementById('qbQtd')||{}).value;
+  var qtd;
+  if(qtdRaw==='0') qtd=Infinity;
+  else if(qtdRaw==='custom'){ qtd=parseInt((document.getElementById('qbQtdCustom')||{}).value,10); if(!qtd||qtd<1){ toast('Digite quantas questões você quer 🔢'); var _inp=document.getElementById('qbQtdCustom'); if(_inp) _inp.focus(); return; } }
+  else qtd=parseInt(qtdRaw,10)||10;
+  var origem=(document.getElementById('qbOrigem')||{}).value||'novas';
   var st=document.getElementById('qbStatus');
   var candidatas=qbMeta.filter(function(m){return qbBate(m,f);});
+  if(origem!=='todas'){
+    var _h=qbHistoricoSets();
+    candidatas=candidatas.filter(function(m){ var k=qbChavePergunta(m.pergunta);
+      if(origem==='novas') return !_h.feitas[k];
+      if(origem==='feitas') return !!_h.feitas[k];
+      if(origem==='erros') return !!_h.erros[k];
+      return true; });
+  }
   if(!candidatas.length){
-    if(st) st.textContent='Nenhuma questão bate com esses filtros. Tire um filtro ou toque em “Limpar filtros”.';
-    toast('Nenhuma questão com esses filtros 🔎');
+    var _msg = origem==='erros' ? 'Nenhuma questão do seu caderno de erros bate com esses filtros. Responda questões primeiro — as erradas entram no caderno — ou tire um filtro.'
+      : origem==='feitas' ? 'Você ainda não fez questões com esses filtros. Escolha “Questões novas” para começar.'
+      : origem==='novas' ? 'Você já fez todas as questões com esses filtros 🎉 Escolha “Todas” ou “Já feitas” para revisar, ou tire um filtro.'
+      : 'Nenhuma questão bate com esses filtros. Tire um filtro ou toque em “Limpar filtros”.';
+    if(st) st.textContent=_msg;
+    toast('Nenhuma questão assim 🔎');
     return;
   }
-  candidatas=candidatas.slice().sort(function(){return Math.random()-0.5;}).slice(0,qtd);
+  var totalCandidatas=candidatas.length;
+  candidatas=candidatas.slice().sort(function(){return Math.random()-0.5;});
+  if(isFinite(qtd)) candidatas=candidatas.slice(0,qtd);
   if(st) st.textContent='Buscando '+candidatas.length+' questão(ões) que batem com os filtros…';
   var onlineIds=candidatas.filter(function(m){return m.origem==='online'&&m.id!=null;}).map(function(m){return m.id;});
   var onlinePorId={};
@@ -5827,7 +5861,7 @@ async function qbBuscar(){
   });
   if(!escolhidas.length){
     var locais=qbMeta.filter(function(m){return m.origem==='local'&&qbBate(m,f);})
-      .sort(function(){return Math.random()-0.5;}).slice(0,qtd);
+      .sort(function(){return Math.random()-0.5;}); if(isFinite(qtd)) locais=locais.slice(0,qtd);
     escolhidas=locais.map(qbQuestaoLocal);
     if(!escolhidas.length){
       if(st) st.textContent='Não consegui buscar agora e não há questão salva no app com esses filtros. Tente de novo em instantes.';
@@ -5835,10 +5869,10 @@ async function qbBuscar(){
     }
     if(st) st.textContent='Mostrando questões salvas no app com esses filtros.';
   }else if(st){
-    st.textContent=escolhidas.length+' questões reais encontradas ✅'+(escolhidas.length<qtd?' — são todas que batem com esses filtros, sem completar com questão de fora.':'');
+    st.textContent=escolhidas.length.toLocaleString('pt-BR')+' questões reais encontradas ✅'+(escolhidas.length<totalCandidatas?'':' — são todas que batem com esses filtros.')+(escolhidas.length>500?' É uma rodada bem grande: pode levar um pouquinho para abrir, e você pode pausar e voltar quando quiser.':'');
   }
   qgBanco=escolhidas.map(function(q,i){ return Object.assign({id:i},q); });
-  qgRespostas={}; qgTempos={}; qgIdx=0; qgIniciarProva('questoes-reais');
+  qgRespostas={}; qgTempos={}; qgIdx=0; registrarRodadaRealAnuncio(); qgIniciarProva('questoes-reais');
 }
 
 /* ===== Prova completa como simulado (questões reais por banca/concurso/cargo/ano) ===== */
@@ -6086,7 +6120,7 @@ function pcEntregar(tempoEsgotado){
     DB.erros.unshift({id:Date.now()+i,materia:q.materia||rotulo,texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(pcRespostas[i]?'\nVocê marcou: '+pcRespostas[i]:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''),pergunta:q.pergunta,respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''),explicacao:q.explicacao||'',origem:'questoes',ops:q.ops,correta:q.correta,foto:null,data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO(),pastaId:null});
     errosNovos++;
   });
-  DB.qgVistas=(DB.qgVistas||[]).concat(qs.map(function(q){return q.pergunta;})).slice(-500);
+  DB.qgVistas=(DB.qgVistas||[]).concat(qs.map(function(q){return q.pergunta;})).slice(-5000);
   salvar();renderQuestoes();renderHome();
   document.getElementById('pcTelaProva').style.display='none';
   var box=document.getElementById('pcTelaResult');box.style.display='block';
@@ -6260,7 +6294,7 @@ function qgMostrarResultado(){
     DB.erros.unshift({id:Date.now()+i, materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
     errosNovos++;
   });
-  DB.qgVistas=(DB.qgVistas||[]).concat(qgBanco.map(function(q){return q.pergunta;})).slice(-500);
+  DB.qgVistas=(DB.qgVistas||[]).concat(qgBanco.map(function(q){return q.pergunta;})).slice(-5000);
   salvar(); renderQuestoes(); renderHome();
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
 }
@@ -7371,20 +7405,22 @@ function mostrarAnuncioQuestao(origem){
 /* ===== Anúncios sem abusar: regras =====
    - Questões com IA: até 10 livres; 20 só com anúncio premiado (ou Premium).
    - Flashcards/resumos: 1 espaço discreto a cada 10 gerações, sem interromper no meio.
+   - Questões reais: quantidade livre; 1 anúncio discreto a cada 5 rodadas geradas.
    - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
    - Nada de anúncio na saída da conta. */
 var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
 var qgPremioLiberado=false, qgRodadaPremiada=false;
-var anuncioGeracaoMostrado={flashcards:false,resumos:false};
+var anuncioGeracaoMostrado={flashcards:false,resumos:false,questoesReais:false};
+var ANUNCIO_REAIS_A_CADA_RODADAS=5;
 function anunciosAtivos(){ return !!(APP_CONFIG.ANUNCIOS && !isPremium()); }
 function anuncioContadores(){
-  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0};
-  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false};
+  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,questoesReais:0};
+  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false,questoesReais:false};
   return DB.anunciosGeracoes;
 }
 function atualizarAnunciosGeracao(){
   anuncioContadores();
-  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-10'],resumos:['resumoAnuncio','screen-resumos','resumos-10']};
+  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-10'],resumos:['resumoAnuncio','screen-resumos','resumos-10'],questoesReais:['qbAnuncio','screen-quest','questoes-reais-5']};
   Object.keys(mapa).forEach(function(tipo){
     var el=document.getElementById(mapa[tipo][0]); if(!el) return;
     var tela=document.getElementById(mapa[tipo][1]);
@@ -7404,11 +7440,14 @@ function registrarGeracaoAnuncio(tipo,quantidade){
   var c=anuncioContadores();
   var antes=Number(c[tipo])||0, depois=antes+q;
   c[tipo]=depois;
-  if(anunciosAtivos() && Math.floor(depois/ANUNCIO_A_CADA_GERACOES)>Math.floor(antes/ANUNCIO_A_CADA_GERACOES)){
+  var _cada=(tipo==='questoesReais')?ANUNCIO_REAIS_A_CADA_RODADAS:ANUNCIO_A_CADA_GERACOES;
+  if(anunciosAtivos() && Math.floor(depois/_cada)>Math.floor(antes/_cada)){
     DB.anunciosPendentes[tipo]=true; anuncioGeracaoMostrado[tipo]=false;
   }
   atualizarAnunciosGeracao();
 }
+/* Questões reais: 1 anúncio discreto a cada 5 RODADAS geradas (não por questão). Premium nunca vê. */
+function registrarRodadaRealAnuncio(){ registrarGeracaoAnuncio('questoesReais',1); salvar(); }
 /* Anúncio premiado: PONTO ÚNICO (placeholder).
    Ainda NÃO há rede real conectada: mostra contagem clara de 5s só para
    demonstrar o fluxo, sem fingir receita. Quando conectar o AdMob rewarded
@@ -7816,7 +7855,7 @@ function rdAnalisar(texto, cfg){
   (texto.match(/\b(?:constitui[çc][ãa]o|lei\s+n?º?\s*\d+|art(?:igo|\.)\s*\d+|ONU|OMS|IBGE|UNESCO|OCDE|filósofo|sociólogo|historiador|Bauman|Kant|Durkheim|Hobbes|Rousseau|Locke|Arist[óo]teles|Plat[ãa]o|Foucault|Marx|Weber|Sartre|Maquiavel|Montesquieu|Paulo Freire|Darcy Ribeiro|Machado de Assis|Carolina de Jesus|Orwell|Huxley|pesquisa d[eo]|dados d[eo]|estat[íi]sticas?)/gi)||[]).forEach(function(x){ repMatches.push(x.toLowerCase().trim()); });
   var repertorio=rdUnicos(repMatches);
 
-  var ultimo=paras.length>1? paras[paras.length-1] : texto.slice(-500);
+  var ultimo=paras.length>1? paras[paras.length-1] : texto.slice(-5000);
   var lu=ultimo.toLowerCase();
   var prop={
     agente:/\b(?:governo|minist[ée]rio|estado|poder p[úu]blico|m[ií]dia|escola|fam[ií]lia|ong|sociedade|congresso|prefeitura|secretaria|institui[çc][õo]es|empresas|universidades|poder legislativo|poder executivo)\b/i.test(lu),
