@@ -5324,6 +5324,8 @@ function qAbrirSecao(id,rolar){
   qSecaoAberta=id;
   qAtualizarSecoes();
   if(id==='ia'&&typeof qgPopularEdital==='function') qgPopularEdital();
+  /* Rodada do banco real esconde o formulário da IA; ao abrir a IA de novo, ele volta. */
+  if(id==='ia'&&typeof qgSecaoRodada!=='undefined'&&qgSecaoRodada!=='ia'){ var qgForm=document.getElementById('qgTelaForm'); if(qgForm) qgForm.style.display='block'; }
   if(rolar){
     var card=document.getElementById('qAcc-'+id);
     if(card) setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},30);
@@ -5451,7 +5453,7 @@ function qgIniciarProva(origem){
   qAbrirSecao(qgSecaoRodada,true);
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
-  document.getElementById('qgTelaForm').style.display='none';
+  document.getElementById('qgTelaForm').style.display=(qgSecaoRodada==='ia')?'none':'block';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaProva').style.display='block';
   qgStartTimer(); qgRenderQuestao();
@@ -9676,7 +9678,7 @@ async function rkCarregarCompeticao(){
     if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>🏆 POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>⭐ PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>👥 PARTICIPANTES</small></div></div><div class="rk-atividades"><span>📝 '+Number(me.questoes||0)+' questões</span><span>🔁 '+Number(me.revisoes||0)+' revisões</span><span>🧠 '+Number(me.flashcards||0)+' flashcards</span><span>⏱️ '+Number(me.pomodoros||0)+' Pomodoros</span></div>';
     var rows=r.ranking||[];window._rkMeuResumo=me;window._rkRankingRows=rows;if(typeof rkRenderVagaStatus==='function')rkRenderVagaStatus();
     if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=x.posicao||i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=me.posicao===pos && me.nome_exibicao===x.nome_exibicao;return '<div class="rk-rank-item'+(pos===1?' top1':'')+(mine?' mine':'')+'"><div style="display:flex;gap:10px;align-items:center"><span class="rk-rank-pos">'+medal+'</span><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+(mine?' <span style="color:var(--teal)">(você)</span>':'')+'</b><div class="muted">'+Number(x.questoes||0)+' questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><span class="rk-rank-pts">'+Number(x.pontos||0)+' pts</span></div></div>';}).join(''):'<div class="rk-vazio"><span class="ic">🏆</span>A competição ainda está começando.<br>Faça atividades de estudo para conquistar os primeiros pontos!</div>';
-  }catch(e){if(lista)lista.innerHTML='<div class="muted">'+(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para participar da competição.':'Não consegui carregar o ranking agora. Tente novamente.')+'</div>';}
+  }catch(e){if(lista)lista.innerHTML='<div class="muted">'+(e.message==='LOGIN_NECESSARIO'?'Sua sessão expirou ou você ainda não entrou. Entre na sua conta em Perfil para participar da competição.':'Não consegui carregar o ranking agora. Tente novamente.')+'</div>';}
 }
 function rkNivel(pontos){
   var niveis=[[0,'🌱 Iniciante'],[100,'📚 Estudante'],[300,'🔥 Focado'],[700,'⚡ Turbo'],[1500,'🏆 Aprovado em formação'],[3000,'👑 Lenda do Estudo Turbo']];
