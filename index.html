@@ -5710,6 +5710,20 @@ function qbRotuloValor(campo,v){
   return v;
 }
 function qbAtualizarFiltros(){
+  /* Antes de o banco real chegar, NÃO montar filtros com a amostra local
+     (era o "5 questões" por matéria no print): só "Carregando questões...". */
+  if(!qbMetaCarregada){
+    QB_CAMPOS.forEach(function(par){
+      var sel=document.getElementById(par[1]);
+      if(!sel) return;
+      sel.disabled=true;
+      sel.innerHTML='<option value="">Carregando questões...</option>';
+      sel.value='';
+    });
+    var elC=document.getElementById('qbContagem');
+    if(elC) elC.innerHTML='🔎 Carregando questões...';
+    return 0;
+  }
   if(!qbMeta.length) qbMesclarMeta([]);
   var f=qbFiltrosAtuais();
   /* Assunto só depois da matéria: sem matéria, nenhum assunto fica escolhido. */
