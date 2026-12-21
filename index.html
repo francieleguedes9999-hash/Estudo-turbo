@@ -5937,7 +5937,11 @@ async function pcCarregarOpcoes(forcar){
     if(!grupos[chave].regiao&&q.regiao) grupos[chave].regiao=q.regiao;
     grupos[chave].questoes.push(q);
   });
-  pcProvas=Object.keys(grupos).map(function(k){return grupos[k];});
+  /* Só prova inteira na lista de simulados: sem metadado do total oficial,
+     só entram grupos com tamanho compatível com uma prova real completa
+     (40+ questões aproveitáveis, já fora anuladas/imagem/texto-base longo).
+     Grupo parcial continua no banco de questões soltas, só não vira prova. */
+  pcProvas=Object.keys(grupos).map(function(k){return grupos[k];}).filter(function(p){return p.questoes.length>=40;});
   pcProvas.forEach(function(p){
     p.questoes.sort(function(a,b){
       if(a.numero&&b.numero) return a.numero-b.numero;
@@ -5991,10 +5995,10 @@ function pcRenderOpcoesProvas(){
     return '<optgroup label="'+escapeHtml(g)+'">'+grupos[g].map(function(x){
       return '<option value="'+x.i+'">'+escapeHtml(pcRotuloProva(x.p))+'</option>';
     }).join('')+'</optgroup>';
-  }).join(''):'<option value="">Nenhuma prova já coletada bate com esses filtros</option>';
+  }).join(''):'<option value="">Nenhuma prova completa bate com esses filtros</option>';
   if(anterior!==''&&sel.querySelector('option[value="'+anterior+'"]')) sel.value=anterior;
   var cont=document.getElementById('pcContagem');
-  if(cont) cont.textContent=pcProvas.length?('📚 '+visiveis+' de '+pcProvas.length+' prova(s) real(is)'+((cargo||nivel||busca)?' com esses filtros':'')+'.'):'';
+  if(cont) cont.textContent=pcProvas.length?('📚 '+visiveis+' de '+pcProvas.length+' prova(s) completa(s)'+((cargo||nivel||busca)?' com esses filtros':'')+'.'):'';
 }
 function pcFiltrarProvas(){ pcRenderOpcoesProvas(); pcAtualizarInfo(); }
 function pcSelecionada(){
