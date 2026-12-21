@@ -5678,13 +5678,20 @@ function qbAtualizarFiltros(){
       else valores.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
     }
     if(f[campo]&&valores.indexOf(f[campo])<0) valores.push(f[campo]);
-    sel.innerHTML='<option value="">'+escapeHtml(par[2])+' ('+base.length+')</option>'+
-      valores.map(function(v){return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+' ('+(cont[v]||0)+')</option>';}).join('');
+    /* Só a matéria mostra contagem em cada opção (ex. "Português — 222 questões"),
+       respeitando os outros filtros. Nos demais filtros, sem número nenhum. */
+    if(campo==='materia'){
+      sel.innerHTML='<option value="">'+escapeHtml(par[2])+'</option>'+
+        valores.map(function(v){var n=cont[v]||0;return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+' — '+n.toLocaleString('pt-BR')+(n===1?' questão':' questões')+'</option>';}).join('');
+    }else{
+      sel.innerHTML='<option value="">'+escapeHtml(par[2])+'</option>'+
+        valores.map(function(v){return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+'</option>';}).join('');
+    }
     sel.value=f[campo]||'';
   });
   var total=qbMeta.filter(function(m){return qbBate(m,f);}).length;
   var el=document.getElementById('qbContagem');
-  if(el) el.innerHTML='🔎 <b>'+total+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
+  if(el) el.innerHTML='🔎 <b>'+total.toLocaleString('pt-BR')+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
   var ativos=(f.ano?1:0)+(f.tipo?1:0);
   var btn=document.getElementById('qbMaisBtn'),caixa=document.getElementById('qbMaisFiltros');
   if(btn){
