@@ -900,7 +900,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
           <div><div class="field-label">Matéria</div><select class="field" id="qbMateria" onchange="qbFiltroMudou()"><option value="">Todas as matérias</option></select></div>
         </div>
         <div class="field-label">Assunto</div>
-        <select class="field" id="qbAssunto" onchange="qbFiltroMudou()"><option value="">Todos os assuntos</option></select>
+        <select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled><option value="">Escolha uma matéria primeiro</option></select>
         <div class="row" style="margin-top:10px">
           <button type="button" class="btn ghost" id="qbMaisBtn" aria-expanded="false" aria-controls="qbMaisFiltros" onclick="qbAlternarMaisFiltros()">⚙️ Mais filtros ⌄</button>
           <button type="button" class="btn ghost" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
@@ -5612,14 +5612,58 @@ function qbNivelDe(q){
   if(/\b(servicos gerais|merendeira|vigia|porteiro|zelador|gari)\b/.test(cargo)) return 'fundamental';
   return '';
 }
+/* Matéria de verdade x assunto: nas coletas, alguns assuntos e sinônimos
+   entraram gravados como matéria (ex. "Redação Oficial", "Probabilidade",
+   "Língua Portuguesa", "Legislação do Órgão"). Aqui eles são agrupados na
+   matéria-mãe só na exibição/filtro, sem apagar nem alterar questão nenhuma.
+   Quando o nome antigo ajuda a localizar, ele vira o começo do assunto. */
+var QB_MATERIA_MAE={
+  'Administração':'Administração Geral','Administração Geral/Pública':'Administração Geral',
+  'Administração de Recursos Materiais':'Administração de Materiais','Logística':'Administração de Materiais',
+  'Administração de Pessoas':'Gestão de Pessoas',
+  'Língua Portuguesa':'Português','Redação Oficial':'Português',
+  'Raciocínio Lógico-Matemático':'Raciocínio Lógico','Matemática e Raciocínio Lógico':'Matemática','Probabilidade':'Matemática',
+  'Noções de Informática':'Informática','Conhecimentos e Comportamentos Digitais':'Informática',
+  'Legislação':'Legislação Especial','Legislação do Órgão':'Legislação Especial','Legislação Municipal':'Legislação Especial',
+  'Legislação Federal':'Legislação Especial','Legislação Estadual':'Legislação Especial','Legislação Institucional':'Legislação Especial',
+  'Legislação da EBSERH':'Legislação Especial','Lei Orgânica da PCMG':'Legislação Especial','Legislação do SUS':'Legislação Especial',
+  'Organização do Ministério Público':'Legislação Especial','Direito Digital':'Legislação Especial',
+  'Legislação Ambiental':'Direito Ambiental','Sustentabilidade':'Direito Ambiental',
+  'Legislação Previdenciária':'Direito Previdenciário','Seguridade Social':'Direito Previdenciário',
+  'Ética no Serviço Público':'Ética','Ética e Compliance':'Ética','Ética na Administração Pública':'Ética',
+  'Comportamentos Éticos, Diversidade e ESG':'Ética',
+  'Atualidades/Conhecimentos Gerais':'Atualidades','Conhecimentos Gerais':'Atualidades','Realidade Brasileira':'Atualidades',
+  'História, Geografia e Atualidades de Rondônia':'Atualidades','Conhecimentos sobre o Estado de Sergipe':'Atualidades',
+  'Atualidades do Mercado Financeiro':'Conhecimentos Bancários',
+  'Vendas e Negociação':'Atendimento e Vendas','Atendimento Bancário':'Atendimento e Vendas',
+  'Atendimento ao Público':'Atendimento e Vendas','Atendimento, Vendas e Negociação':'Atendimento e Vendas',
+  'Direito da Pessoa com Deficiência':'Direito das Pessoas com Deficiência',
+  'Contabilidade Pública':'Contabilidade','Direito Financeiro':'Administração Financeira e Orçamentária',
+  'Direito Urbanístico':'Direito Administrativo'
+};
+var QB_ASSUNTO_PREFIXO={'Redação Oficial':1,'Probabilidade':1,'Logística':1,'Legislação do Órgão':1,'Legislação Municipal':1,
+  'Legislação Federal':1,'Legislação Estadual':1,'Legislação Institucional':1,'Legislação da EBSERH':1,'Lei Orgânica da PCMG':1,
+  'Legislação do SUS':1,'Organização do Ministério Público':1,'Sustentabilidade':1,'Contabilidade Pública':1,'Direito Financeiro':1};
+function qbNormalizarMateriaAssunto(materia,assunto){
+  var mat=String(materia||'').trim().replace(/\s+/g,' ');
+  var ass=String(assunto||'').trim().replace(/\s+/g,' ');
+  var mae=QB_MATERIA_MAE[mat];
+  if(mae){
+    if(QB_ASSUNTO_PREFIXO[mat]&&ass&&ass.toLowerCase().indexOf(mat.toLowerCase())!==0) ass=mat+' — '+ass;
+    else if(QB_ASSUNTO_PREFIXO[mat]&&!ass) ass=mat;
+    mat=mae;
+  }
+  return {materia:mat,assunto:ass};
+}
 function qbMetaNormalizar(q,origem){
   var oc=qbSepararOrgaoCargo(q.orgao,q.cargo);
   var tipo=qbNormTxt(q.tipo||'');
   if(tipo.indexOf('certo')>=0) tipo='certo_errado';
   else if(tipo) tipo='multipla';
   else tipo=(q.ops&&q.ops.Certo&&q.ops.Errado)?'certo_errado':'multipla';
+  var ma=qbNormalizarMateriaAssunto(q.materia,q.assunto);
   var m={id:(q.id!=null?q.id:null),origem:origem,banca:qbCanonBanca(q.banca),orgao:oc.orgao,cargo:oc.cargo,
-    materia:String(q.materia||'').trim(),assunto:String(q.assunto||'').trim(),ano:(q.ano?String(q.ano):''),tipo:tipo,
+    materia:ma.materia,assunto:ma.assunto,ano:(q.ano?String(q.ano):''),tipo:tipo,
     pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null)};
   m.nivel=qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:m.cargo,orgao:m.orgao,ano:m.ano});
   return m;
@@ -5663,6 +5707,8 @@ function qbRotuloValor(campo,v){
 function qbAtualizarFiltros(){
   if(!qbMeta.length) qbMesclarMeta([]);
   var f=qbFiltrosAtuais();
+  /* Assunto só depois da matéria: sem matéria, nenhum assunto fica escolhido. */
+  if(!f.materia) f.assunto='';
   QB_CAMPOS.forEach(function(par){
     var campo=par[0],sel=document.getElementById(par[1]);
     if(!sel) return;
@@ -5677,16 +5723,21 @@ function qbAtualizarFiltros(){
       if(campo==='ano') valores.sort(function(a,b){return Number(b)-Number(a);});
       else valores.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
     }
-    if(f[campo]&&valores.indexOf(f[campo])<0) valores.push(f[campo]);
+    if(campo==='assunto'&&f.assunto&&valores.indexOf(f.assunto)<0) f.assunto='';
+    else if(f[campo]&&valores.indexOf(f[campo])<0) valores.push(f[campo]);
     /* Só a matéria mostra contagem em cada opção (ex. "Português — 222 questões"),
        respeitando os outros filtros. Nos demais filtros, sem número nenhum. */
-    if(campo==='materia'){
+    if(campo==='assunto'&&!f.materia){
+      sel.disabled=true;
+      sel.innerHTML='<option value="">Escolha uma matéria primeiro</option>';
+    }else if(campo==='materia'){
       sel.innerHTML='<option value="">'+escapeHtml(par[2])+'</option>'+
         valores.map(function(v){var n=cont[v]||0;return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+' — '+n.toLocaleString('pt-BR')+(n===1?' questão':' questões')+'</option>';}).join('');
     }else{
       sel.innerHTML='<option value="">'+escapeHtml(par[2])+'</option>'+
         valores.map(function(v){return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+'</option>';}).join('');
     }
+    if(campo!=='assunto'||f.materia) sel.disabled=false;
     sel.value=f[campo]||'';
   });
   var total=qbMeta.filter(function(m){return qbBate(m,f);}).length;
@@ -5740,7 +5791,7 @@ async function qbCarregarOpcoes(forcar){
 }
 function qbQuestaoLocal(m){
   var q=m.local;
-  return {materia:q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao||'',
+  return {materia:m.materia||q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao||'',
     fonte:[m.banca,m.orgao,m.cargo,m.ano].filter(Boolean).join(' · ')};
 }
 async function qbBuscar(){
@@ -5774,7 +5825,7 @@ async function qbBuscar(){
     if(q.tipo==='certo_errado'&&!ops.Certo) ops={Certo:'Certo',Errado:'Errado'};
     var correta=q.gabarito;
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
-    escolhidas.push({materia:q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:q.explicacao||'',
+    escolhidas.push({materia:m.materia||q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:q.explicacao||'',
       fonte:[q.banca,oc.orgao,oc.cargo,q.ano].filter(Boolean).join(' · ')});
   });
   if(!escolhidas.length){
@@ -5805,7 +5856,8 @@ function pcNormalizar(q,origem){
   }
   var oc=qbSepararOrgaoCargo(q.orgao||'',q.cargo||'');
   var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
-  return {materia:q.materia||'',assunto:q.assunto||'',cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+  var ma2=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia||'',assunto:q.assunto||''};
+  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
 }
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
 function pcExtrairArea(cargo){
@@ -11620,15 +11672,17 @@ function l3QbMapear(rows,qtd){
     if(q.tipo==='certo_errado'&&!ops.Certo) ops={Certo:'Certo',Errado:'Errado'};
     var correta=q.gabarito||q.correta;
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
-    return {id:i,materia:q.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',
+    var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia};
+    return {id:i,materia:ma.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',
       fonte:q.fonte&&String(q.fonte).indexOf('http')!==0?q.fonte:[q.banca,q.orgao,q.cargo,q.ano].filter(Boolean).join(' · ')};
   });
 }
 function l3QbFiltrarLocal(rows,f){
   return (rows||[]).filter(function(q){
+    var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia,assunto:q.assunto};
     if(f.cargo&&q.cargo!==f.cargo) return false;
-    if(f.materia&&q.materia!==f.materia) return false;
-    if(f.assunto&&q.assunto!==f.assunto) return false;
+    if(f.materia&&ma.materia!==f.materia) return false;
+    if(f.assunto&&ma.assunto!==f.assunto) return false;
     if(f.banca&&q.banca!==f.banca) return false;
     if(f.concurso&&q.orgao!==f.concurso) return false;
     if(f.nivel&&l3NivelCargo(q.cargo)!==f.nivel) return false;
@@ -11650,13 +11704,9 @@ async function l3BaixarPacoteOffline(){
   var f=l3QbFiltros(), st=document.getElementById('qbStatus');
   if(st) st.textContent='📦 Baixando questões…';
   try{
-    var params='select=*&limit=500';
-    if(f.cargo) params+='&cargo=eq.'+encodeURIComponent(f.cargo);
-    if(f.materia) params+='&materia=eq.'+encodeURIComponent(f.materia);
-    if(f.assunto) params+='&assunto=eq.'+encodeURIComponent(f.assunto);
-    if(f.banca) params+='&banca=eq.'+encodeURIComponent(f.banca);
-    if(f.concurso) params+='&orgao=eq.'+encodeURIComponent(f.concurso);
-    var rows=l3QbFiltrarLocal(await qbFetch(params),f);
+    /* Matéria/assunto são agrupados no app, então o filtro deles é local:
+       busca tudo paginado e guarda no máximo 500 que batem com os filtros. */
+    var rows=l3QbFiltrarLocal(await qbFetchTudo('select=*&order=id.asc'),f).slice(0,500);
     if(!rows.length){ if(st) st.textContent='Nenhuma questão com esses filtros para baixar. Afrouxe os filtros e tente de novo.'; return; }
     await l3AvisarSeEspacoApertado(JSON.stringify(rows).length);
     await l3IdbPut('questoesOffline',{id:'pacote',quando:new Date().toLocaleString('pt-BR'),filtros:f,rows:rows});
