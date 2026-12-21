@@ -6577,7 +6577,7 @@ function criarMapaMentalResumo(id){
   var organizado=gerarResumoMapaLocal(r.texto,r.titulo||'Resumo');
   r.mapaMental=organizado.mapaMental;
   r.mapaMentalGeradoLocal=true;
-  salvar(); renderResumos(); toast('Mapa mental criado sem usar IA.');
+  salvar(); renderResumos(); toast('Mapa mental criado sem usar IA.'); registrarMapaMentalAnuncio();
 }
 function removerMapaMentalResumo(id){
   var r=DB.resumos.find(function(x){return x.id===id;});
@@ -7123,21 +7123,23 @@ function mostrarAvisoPomodoro(titulo, detalhe){
 function fecharAvisoPomodoro(){ var el=document.getElementById('pomoAlarmeAviso'); if(el) el.remove(); }
 /* Intersticial do Pomodoro: aparece sozinho DEPOIS do alarme/frase ao cumprir a meta.
    Placeholder discreto; Premium nunca vê. Trocar o miolo quando conectar a rede real. */
-function mostrarIntersticialPomodoro(){
+function mostrarIntersticialPomodoro(){ mostrarIntersticialAnuncio('pomodoro',2500); }
+function mostrarIntersticialAnuncio(local,atrasoMs){
   if(typeof anunciosAtivos!=='function' || !anunciosAtivos()) return;
   setTimeout(function(){
     if(!anunciosAtivos()) return;
-    var antigo=document.getElementById('pomoIntersticial'); if(antigo) antigo.remove();
-    var ov=document.createElement('div'); ov.id='pomoIntersticial';
+    var antigo=document.getElementById('anuncioIntersticial'); if(antigo) antigo.remove();
+    var ov=document.createElement('div'); ov.id='anuncioIntersticial'; ov.setAttribute('data-anuncio',local||'intersticial');
     ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px';
     ov.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center" role="dialog" aria-modal="true" aria-label="Anúncio">'
       +'<div style="font-size:44px">📢</div><h3 style="margin:8px 0">Espaço de anúncio</h3>'
       +'<div class="muted">Assine o Premium e tire os anúncios 👑</div>'
-      +'<button type="button" class="btn" style="margin-top:14px" onclick="fecharIntersticialPomodoro()">Fechar</button></div>';
+      +'<button type="button" class="btn" style="margin-top:14px" onclick="fecharIntersticialAnuncio()">Fechar</button></div>';
     document.body.appendChild(ov);
-  },2500);
+  },atrasoMs||0);
 }
-function fecharIntersticialPomodoro(){ var el=document.getElementById('pomoIntersticial'); if(el) el.remove(); }
+function fecharIntersticialAnuncio(){ var el=document.getElementById('anuncioIntersticial'); if(el) el.remove(); }
+function fecharIntersticialPomodoro(){ fecharIntersticialAnuncio(); }
 function zerarCiclosHoje(){
   garantirCiclosDoDia();
   if(!DB.pomoCiclosData.ciclos){ toast('Nenhum ciclo para zerar'); return; }
@@ -7431,6 +7433,7 @@ function mostrarAnuncioQuestao(origem){
    - Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas.
    - Cronograma: 1 anúncio discreto a cada cronograma criado/gerado, sem bloquear o resultado.
    - Pomodoro: intersticial depois do alarme ao cumprir a meta de foco.
+   - Mapas mentais: intersticial a cada 10 mapas gerados (contador separado de flashcards/resumos).
    - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
    - Nada de anúncio na saída da conta. */
 var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
@@ -7475,6 +7478,14 @@ function registrarGeracaoAnuncio(tipo,quantidade){
 function registrarRodadaRealAnuncio(){ registrarGeracaoAnuncio('questoesReais',1); salvar(); }
 /* Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas, sem bloquear a correção. Premium nunca vê. */
 function registrarCorrecaoFotoAnuncio(){ registrarGeracaoAnuncio('correcaoFoto',1); salvar(); }
+/* Mapas mentais: intersticial a cada 10 mapas gerados, contador separado. Premium nunca vê. */
+function registrarMapaMentalAnuncio(){
+  anuncioContadores();
+  var antes=Number(DB.anunciosGeracoes.mapasMentais)||0, depois=antes+1;
+  DB.anunciosGeracoes.mapasMentais=depois; salvar();
+  if(anunciosAtivos() && Math.floor(depois/10)>Math.floor(antes/10) && typeof mostrarIntersticialAnuncio==='function')
+    mostrarIntersticialAnuncio('mapas-mentais-10',600);
+}
 /* Cronograma criado/gerado: anúncio discreto pendente, mostrado na tela do cronograma. Premium nunca vê. */
 var _anuncioCronoMostrado=false;
 function registrarCronogramaAnuncio(){ if(anunciosAtivos()){ DB.anuncioCronogramaPendente=true; _anuncioCronoMostrado=false; } salvar(); }
@@ -9211,6 +9222,7 @@ function gerarMapaMental(){
     '<button class="btn ghost" style="margin-top:10px" onclick="baixarMapaPNG('+item.id+')">⬇️ Baixar mapa como imagem (PNG)</button>';
   renderMapasMentais();
   toast('Mapa mental gerado e salvo 🗺️');
+  registrarMapaMentalAnuncio();
 }
 function renderMapasMentais(){
   var el=document.getElementById('listaMapasMentais'); if(!el) return;
@@ -10945,7 +10957,7 @@ function vadeMapaArtigo(idx){
   var org=gerarResumoMapaLocal(trecho,titulo);
   garantirColecoes();
   DB.mapasMentais.unshift({id:Date.now(),titulo:titulo,mapa:org.mapaMental,data:new Date().toLocaleDateString('pt-BR'),origem:'vademecum'});
-  salvar(); toast('Mapa mental salvo 🗺️');
+  salvar(); toast('Mapa mental salvo 🗺️'); registrarMapaMentalAnuncio();
 }
 function vadeOuvirArtigo(idx){
   if(!('speechSynthesis' in window)){ toast('Este aparelho não tem leitura em voz'); return; }
