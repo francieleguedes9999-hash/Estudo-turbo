@@ -844,6 +844,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <input class="field" id="qfMateria" placeholder="Matéria (opcional) ex: Direito Constitucional">
       <button class="btn" style="margin-top:10px" onclick="qfCorrigir()">✅ Corrigir com a IA</button>
       <div id="qfResultado" style="margin-top:10px"></div>
+      <div id="qfAnuncio"></div>
       <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('foto')">Fechar</button>
       </div>
     </div>
@@ -7406,21 +7407,22 @@ function mostrarAnuncioQuestao(origem){
    - Questões com IA: até 10 livres; 20 só com anúncio premiado (ou Premium).
    - Flashcards/resumos: 1 espaço discreto a cada 10 gerações, sem interromper no meio.
    - Questões reais: quantidade livre; 1 anúncio discreto a cada 5 rodadas geradas.
+   - Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas.
    - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
    - Nada de anúncio na saída da conta. */
 var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
 var qgPremioLiberado=false, qgRodadaPremiada=false;
-var anuncioGeracaoMostrado={flashcards:false,resumos:false,questoesReais:false};
-var ANUNCIO_REAIS_A_CADA_RODADAS=5;
+var anuncioGeracaoMostrado={flashcards:false,resumos:false,questoesReais:false,correcaoFoto:false};
+var ANUNCIO_REAIS_A_CADA_RODADAS=5, ANUNCIO_FOTO_A_CADA_CORRECOES=2;
 function anunciosAtivos(){ return !!(APP_CONFIG.ANUNCIOS && !isPremium()); }
 function anuncioContadores(){
-  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,questoesReais:0};
-  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false,questoesReais:false};
+  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,questoesReais:0,correcaoFoto:0};
+  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false,questoesReais:false,correcaoFoto:false};
   return DB.anunciosGeracoes;
 }
 function atualizarAnunciosGeracao(){
   anuncioContadores();
-  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-10'],resumos:['resumoAnuncio','screen-resumos','resumos-10'],questoesReais:['qbAnuncio','screen-quest','questoes-reais-5']};
+  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-10'],resumos:['resumoAnuncio','screen-resumos','resumos-10'],questoesReais:['qbAnuncio','screen-quest','questoes-reais-5'],correcaoFoto:['qfAnuncio','screen-quest','correcao-foto-2']};
   Object.keys(mapa).forEach(function(tipo){
     var el=document.getElementById(mapa[tipo][0]); if(!el) return;
     var tela=document.getElementById(mapa[tipo][1]);
@@ -7440,7 +7442,7 @@ function registrarGeracaoAnuncio(tipo,quantidade){
   var c=anuncioContadores();
   var antes=Number(c[tipo])||0, depois=antes+q;
   c[tipo]=depois;
-  var _cada=(tipo==='questoesReais')?ANUNCIO_REAIS_A_CADA_RODADAS:ANUNCIO_A_CADA_GERACOES;
+  var _cada=(tipo==='questoesReais')?ANUNCIO_REAIS_A_CADA_RODADAS:(tipo==='correcaoFoto')?ANUNCIO_FOTO_A_CADA_CORRECOES:ANUNCIO_A_CADA_GERACOES;
   if(anunciosAtivos() && Math.floor(depois/_cada)>Math.floor(antes/_cada)){
     DB.anunciosPendentes[tipo]=true; anuncioGeracaoMostrado[tipo]=false;
   }
@@ -7448,6 +7450,8 @@ function registrarGeracaoAnuncio(tipo,quantidade){
 }
 /* Questões reais: 1 anúncio discreto a cada 5 RODADAS geradas (não por questão). Premium nunca vê. */
 function registrarRodadaRealAnuncio(){ registrarGeracaoAnuncio('questoesReais',1); salvar(); }
+/* Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas, sem bloquear a correção. Premium nunca vê. */
+function registrarCorrecaoFotoAnuncio(){ registrarGeracaoAnuncio('correcaoFoto',1); salvar(); }
 /* Anúncio premiado: PONTO ÚNICO (placeholder).
    Ainda NÃO há rede real conectada: mostra contagem clara de 5s só para
    demonstrar o fluxo, sem fingir receita. Quando conectar o AdMob rewarded
@@ -9891,6 +9895,7 @@ async function qfCorrigir(){
     +(explicacao?'<div class="muted" style="margin-top:8px">'+escapeHtml(explicacao)+'</div>':'')
     +(acertou===false?'<button class="btn ghost" style="margin-top:10px" onclick="qfSalvarErro()">🚨 Salvar no Caderno de Erros / revisão</button>':'')
     +'</div>';
+  registrarCorrecaoFotoAnuncio();
 }
 function qfLetra(v){
   var t=String(v==null?'':v).trim();
