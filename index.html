@@ -637,6 +637,58 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 
   <div class="screen" id="screen-gerar">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="gerar_titulo">Gerar cronograma</h2><div class="sub" data-i18n="gerar_sub">O sistema organiza o conteúdo do edital e distribui os estudos automaticamente</div></div></div>
+    <div class="card" id="modoUsoCard">
+      <h4>🚀 Como você quer começar?</h4>
+      <div class="pillrow" style="margin-top:8px">
+        <span class="pill on" id="modoUso-simples" onclick="setModoUso('simples')">✨ Modo simples</span>
+        <span class="pill" id="modoUso-avancado" onclick="setModoUso('avancado')">🛠️ Modo avançado</span>
+      </div>
+      <div class="muted" id="modoUsoExplica" style="margin-top:6px">Escolha o concurso e o cargo e comece a estudar — o app cuida do resto.</div>
+    </div>
+    <div id="modoSimplesBox">
+    <div class="card">
+      <h4>🎯 Qual concurso você quer?</h4>
+      <label class="field-label" for="simplesConcurso">🔎 Buscar concurso / órgão</label>
+      <input class="field" id="simplesConcurso" placeholder="Ex.: PM de Alagoas, INSS, Banco do Brasil" autocomplete="off" list="simplesConcursoSugestoes">
+      <datalist id="simplesConcursoSugestoes">
+        <option value="INSS"></option><option value="Banco do Brasil"></option><option value="Caixa Econômica Federal"></option>
+        <option value="Polícia Federal"></option><option value="Polícia Rodoviária Federal"></option><option value="Correios"></option>
+        <option value="Receita Federal"></option><option value="Tribunal Regional do Trabalho (TRT)"></option>
+        <option value="Tribunal de Justiça (TJ)"></option><option value="Polícia Militar"></option>
+        <option value="Polícia Civil"></option><option value="Prefeitura"></option><option value="Câmara Municipal"></option>
+        <option value="Universidade Federal"></option><option value="Instituto Federal"></option><option value="EBSERH"></option>
+      </datalist>
+      <div class="pillrow" style="margin-top:8px">
+        <span class="pill" onclick="simplesEscolherConcurso('INSS')">INSS</span>
+        <span class="pill" onclick="simplesEscolherConcurso('Banco do Brasil')">Banco do Brasil</span>
+        <span class="pill" onclick="simplesEscolherConcurso('Caixa Econômica Federal')">Caixa</span>
+        <span class="pill" onclick="simplesEscolherConcurso('Polícia Federal')">Polícia Federal</span>
+        <span class="pill" onclick="simplesEscolherConcurso('Polícia Militar')">Polícia Militar</span>
+        <span class="pill" onclick="simplesEscolherConcurso('Correios')">Correios</span>
+      </div>
+      <label class="field-label" for="simplesEstado">Estado (se for concurso estadual/municipal)</label>
+      <select class="field" id="simplesEstado">
+        <option value="">Todo o Brasil / federal</option>
+        <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option>
+        <option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option>
+        <option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option>
+        <option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option>
+        <option>SP</option><option>SE</option><option>TO</option>
+      </select>
+      <label class="field-label" for="simplesCargo">Cargo</label>
+      <input class="field" id="simplesCargo" placeholder="Ex.: Soldado, Técnico do Seguro Social" autocomplete="off">
+      <div class="field-label">Nível do cargo</div>
+      <div class="pillrow" id="simplesNivelRow">
+        <span class="pill on" data-nivel="" onclick="simplesEscolherNivel(this)">Não sei</span>
+        <span class="pill" data-nivel="nível médio" onclick="simplesEscolherNivel(this)">Médio</span>
+        <span class="pill" data-nivel="nível superior" onclick="simplesEscolherNivel(this)">Superior</span>
+      </div>
+      <div class="muted" style="margin-top:8px;line-height:1.55">O app busca o conteúdo programático desse cargo (se o edital novo ainda não saiu, usa o anterior e avisa), monta um cronograma de 60 dias com 3 matérias por dia e te leva direto para a missão de hoje. Depois você ajusta o que quiser no modo avançado.</div>
+      <button type="button" class="btn" id="btnModoSimples" style="margin-top:12px" onclick="comecarModoSimples()">🚀 Começar agora</button>
+      <div id="modoSimplesStatus" style="margin-top:8px"></div>
+    </div>
+    </div>
+    <div id="modoAvancadoBox" style="display:none">
     <div class="lx-passos"><span class="lx-passo on" id="gerarPassoBtn1" onclick="irPassoGerar(1)">1 · Tempo</span><span class="lx-passo" id="gerarPassoBtn2" onclick="irPassoGerar(2)">2 · Edital</span><span class="lx-passo" id="gerarPassoBtn3" onclick="irPassoGerar(3)">3 · Conferir</span></div>
     <div id="gerarPasso1">
     <div class="card">
@@ -738,6 +790,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <button type="button" class="btn" id="btnCronoIA" onclick="gerarCronogramaIA()">⚡ Gerar cronograma completo</button>
     </div>
     <div class="lx-nav" style="margin-top:10px"><button type="button" class="btn ghost" onclick="irPassoGerar(2)">← Voltar ao edital</button></div>
+    </div>
     </div>
     <div id="gerarResultado"></div>
   </div>
@@ -1390,6 +1443,11 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     </div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">👤</span><span class="q-acc-txt"><b>Conta</b><span>Novo cronograma e Premium</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="navigate('screen-gerar')" data-i18n="perfil_novo_crono">➕ Novo cronograma</button>
+      <div class="field-label">🚀 Modo de uso do cronograma</div>
+      <div class="pillrow">
+        <span class="pill" id="perfilModo-simples" onclick="setModoUso('simples')">✨ Simples</span>
+        <span class="pill" id="perfilModo-avancado" onclick="setModoUso('avancado')">🛠️ Avançado</span>
+      </div>
       <button class="btn ghost" onclick="navigate('screen-premium')">👑 Premium — sem anúncios</button>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📱</span><span class="q-acc-txt"><b>App</b><span>Temas, primeiro uso e instalar</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
@@ -2408,7 +2466,8 @@ function navigate(id){
   if(id==='screen-pdf') renderMarcacoesPdf();
   if(id==='screen-vademecum') renderVadeMecum();
   if(id==='screen-mapas') renderMapasMentais();
-  if(id==='screen-gerar' && typeof irPassoGerar==='function') irPassoGerar(1);
+  if(id==='screen-gerar'){ if(typeof aplicarModoUso==='function') aplicarModoUso(); if(typeof irPassoGerar==='function') irPassoGerar(1); }
+  if(id==='screen-perfil' && typeof aplicarModoUso==='function') aplicarModoUso();
   if(typeof agendarTraducaoAuto==='function') agendarTraducaoAuto();
   window.scrollTo(0,0);
   if(!_fromPop && id!=='screen-home' && window.history && history.pushState){
@@ -10800,6 +10859,85 @@ function alternarNovoForm(id,btn){
   el.style.display=abrir?'block':'none';
   if(btn) btn.textContent=abrir?'✕ Fechar':'➕ Novo';
   if(abrir){ var campo=el.querySelector('textarea,input'); if(campo) setTimeout(function(){ campo.focus(); },60); }
+}
+/* ===== Modos simples / avancado (2026-12-21) =====
+   Simples: concurso + cargo -> pesquisa existente -> cronograma
+   padrao -> Missao de hoje. Avancado: fluxo completo de sempre.
+   A escolha fica salva e pode trocar a qualquer hora; nada e apagado. */
+function modoUsoAtual(){
+  try{ var m=localStorage.getItem('estudoturbo_modo_uso'); if(m==='simples'||m==='avancado') return m; }catch(e){}
+  return (DB.cronogramas&&DB.cronogramas.length)?'avancado':'simples';
+}
+function aplicarModoUso(){
+  var m=modoUsoAtual();
+  var simples=document.getElementById('modoSimplesBox'), avancado=document.getElementById('modoAvancadoBox');
+  if(simples) simples.style.display=(m==='simples'?'block':'none');
+  if(avancado) avancado.style.display=(m==='avancado'?'block':'none');
+  ['modoUso-','perfilModo-'].forEach(function(pre){
+    var a=document.getElementById(pre+'simples'), b=document.getElementById(pre+'avancado');
+    if(a) a.classList.toggle('on',m==='simples');
+    if(b) b.classList.toggle('on',m==='avancado');
+  });
+  var ex=document.getElementById('modoUsoExplica');
+  if(ex) ex.textContent=(m==='simples')
+    ? 'Escolha o concurso e o cargo e comece a estudar — o app cuida do resto.'
+    : 'Você no controle: cole o conteúdo, envie o PDF, confira matéria por matéria e ajuste tudo.';
+  return m;
+}
+function setModoUso(m){
+  try{ localStorage.setItem('estudoturbo_modo_uso',m); }catch(e){}
+  aplicarModoUso();
+  if(m==='avancado' && typeof irPassoGerar==='function' && currentScreen==='screen-gerar') irPassoGerar(1);
+}
+function simplesEscolherConcurso(nome){
+  var el=document.getElementById('simplesConcurso'); if(el){ el.value=nome; }
+  var cargo=document.getElementById('simplesCargo'); if(cargo) cargo.focus();
+}
+function simplesEscolherNivel(el){
+  document.querySelectorAll('#simplesNivelRow .pill').forEach(function(p){ p.classList.remove('on'); });
+  el.classList.add('on');
+}
+async function comecarModoSimples(){
+  var concurso=String((document.getElementById('simplesConcurso')||{}).value||'').trim();
+  var cargo=String((document.getElementById('simplesCargo')||{}).value||'').trim();
+  var status=document.getElementById('modoSimplesStatus');
+  if(!concurso){ toast('Informe o concurso para começar 🎯'); document.getElementById('simplesConcurso').focus(); return; }
+  if(!cargo){ toast('Informe o cargo para começar 🎯'); document.getElementById('simplesCargo').focus(); return; }
+  var btn=document.getElementById('btnModoSimples'), orig=btn.textContent;
+  btn.disabled=true; btn.textContent='⏳ Buscando o conteúdo do seu concurso...';
+  if(status) status.innerHTML='<div class="muted">⏳ Buscando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
+  /* Reusa os campos e a pesquisa que ja existem (cache incluido). */
+  var estado=String((document.getElementById('simplesEstado')||{}).value||'').trim();
+  var nivelEl=document.querySelector('#simplesNivelRow .pill.on');
+  var nivel=nivelEl?String(nivelEl.getAttribute('data-nivel')||''):'';
+  var concursoBusca=concurso+(estado?' - '+estado:'');
+  var cargoBusca=cargo+(nivel?' ('+nivel+')':'');
+  document.getElementById('concursoPesquisaIA').value=concursoBusca;
+  document.getElementById('cargoPretendido').value=cargoBusca;
+  if(typeof setDias==='function') setDias(60);
+  if(typeof setEstilo==='function') setEstilo('fixo3');
+  var antes=(DB.cronogramas||[]).length;
+  try{
+    await pesquisarConteudoProgramaticoIA();
+    var achou=!!(window._estruturaEdital && window._estruturaEdital.ordem && window._estruturaEdital.ordem.length);
+    if(!achou){
+      if(status) status.innerHTML='<div class="muted">⚠️ Não consegui trazer o conteúdo agora. Tente de novo em instantes — ou use o <b>modo avançado</b> para colar o conteúdo ou enviar o PDF do edital.</div>';
+      btn.disabled=false; btn.textContent=orig; return;
+    }
+    if(status) status.innerHTML='<div class="muted">✅ Conteúdo encontrado! Montando seu cronograma...</div>';
+    btn.textContent='⏳ Montando seu cronograma...';
+    await gerarCronogramaIA();
+    if((DB.cronogramas||[]).length>antes){
+      toast('Pronto! Sua missão de hoje já está te esperando 🎯');
+      navigate('screen-crono');
+    }else{
+      if(status) status.innerHTML='<div class="muted">⚠️ O conteúdo foi encontrado, mas o cronograma não montou agora. Tente de novo — ou confira tudo no <b>modo avançado</b>, passo 3.</div>';
+    }
+  }catch(e){
+    console.error(e);
+    if(status) status.innerHTML='<div class="muted">⚠️ Não consegui agora. Confira a internet e tente de novo — ou use o <b>modo avançado</b>.</div>';
+  }
+  btn.disabled=false; btn.textContent=orig;
 }
 function irPassoGerar(n){
   /* Saiu e voltou: o conteúdo colado em partes continua aqui. */
