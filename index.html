@@ -793,7 +793,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         </button>
         <div class="q-acc-body" id="qAccBody-desempenho">
         <div id="qDesempenhoPeriodos" class="q-per-grid" aria-live="polite"></div>
-        <div class="muted" style="margin-top:8px;font-size:11.5px">A semana vai de segunda a domingo. Registros antigos entram nos períodos pela data já salva.</div>
+        <div class="muted" style="margin-top:8px;font-size:11.5px">A semana vai de segunda a domingo.</div>
         <div class="card"><h4>🎯 Desempenho por matéria</h4><div id="qDesempenhoMateria" class="muted">Responda questões para ver seus pontos fortes e fracos por matéria.</div></div>
       <div class="card q-acc" id="qAcc-registro" style="margin:12px 0 0">
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-registro" onclick="qAlternarSecao('registro')">
@@ -888,7 +888,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
           <div><div class="field-label">🔎 Buscar concurso ou cargo</div><input class="field" id="pcBusca" placeholder="Ex.: INSS, Banco do Brasil, IBGE…" oninput="pcFiltrarProvas()"></div>
           <div><div class="field-label">Nível</div><select class="field" id="pcNivel" onchange="pcFiltrarProvas()"><option value="">Todos os níveis</option><option value="fundamental">Fundamental</option><option value="medio">Médio</option><option value="superior">Superior</option></select></div>
         </div>
-        <div class="field-label">Provas já coletadas · banca · concurso · cargo · ano · nível</div>
+        <div class="field-label">Escolha a prova · banca · concurso · cargo · ano · nível</div>
         <select class="field" id="pcProva" onchange="pcAtualizarInfo()"><option value="">Carregando provas…</option></select>
         <div class="muted" id="pcContagem" aria-live="polite" style="margin-top:6px"></div>
         <div class="muted" id="pcInfo" style="margin-top:8px"></div>
@@ -1114,7 +1114,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       </div>
     </div>
 
-    <div id="rkMeuResumo" class="card rk-resumo"><div class="rk-vazio"><span class="ic">🏁</span>Carregue a competição para ver seus pontos e seu nível.</div></div>
+    <div id="rkMeuResumo" class="card rk-resumo"><div class="rk-vazio"><span class="ic">🏁</span>Toque em Atualizar para ver seus pontos e seu nível.</div></div>
 
     <div class="card">
       <span class="rk-badge">PASSO 1 · SEU CONCURSO</span>
@@ -5258,6 +5258,8 @@ function qAbrirSecao(id,rolar){
 }
 function qFecharSecao(id){
   if(qSecaoAberta===id) qSecaoAberta=(id==='registro'?'desempenho':null);
+  /* Fechar a seção da rodada pausa o cronômetro: ele não corre escondido. */
+  if(typeof qgTela!=='undefined'&&qgTela==='prova'&&id===qgSecaoRodada&&!qgPausado) qgPausarTimer();
   qAtualizarSecoes();
 }
 function qAlternarSecao(id){
@@ -5269,7 +5271,16 @@ function setQuestSubTab(tab){
 }
 
 var qgIdioma='pt', qgBanco=[], qgIdx=0, qgRespostas={}, qgTempos={}, qgTimerInt=null, qgSeg=0, qgPausado=false, qgTela='form';
-var qgModo='treino', qgSimuladoRestante=0, qgEditalMapa={};
+var qgModo='treino', qgSimuladoRestante=0, qgEditalMapa={}, qgSecaoRodada='ia';
+/* A tela da rodada mora dentro da seção de onde ela começou (banco real ou IA). */
+function qgMoverRodada(secao){
+  qgSecaoRodada=secao;
+  var corpo=document.getElementById('qAccBody-'+secao); if(!corpo) return;
+  var fechar=corpo.querySelector('.q-acc-fechar');
+  ['qgTelaProva','qgTelaResult'].forEach(function(id){ var el=document.getElementById(id); if(el) corpo.insertBefore(el,fechar||null); });
+  var btn=document.querySelector('#qgTelaResult .btn:not(.ghost)');
+  if(btn) btn.textContent=(secao==='banco')?'🔎 Buscar outras questões':'🤖 Gerar novas';
+}
 
 var QG_I18N={
  pt:{escolha:'Escolha uma alternativa', certo:'Certo', errado:'Errado'},
@@ -5312,7 +5323,7 @@ function qgAplicarFiltro(qs){ var _v={}; qs=(qs||[]).filter(function(q){ var k=S
   return qs;
 }
 function qgRevisarErradas(){
-  qAbrirSecao('ia',true);
+  qAbrirSecao(qgSecaoRodada,true);
   var erradas=qgBanco.filter(function(q,i){ var r=qgRespostas[i]; return !(r&&r.correta); });
   if(!erradas.length){ toast('Você não errou nenhuma 🎉'); return; }
   qgBanco=erradas; qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
@@ -5363,7 +5374,8 @@ function qgStartTimer(){
 }
 function qgIniciarProva(origem){
   mostrarAnuncioQuestao(origem);
-  qAbrirSecao('ia',true);
+  qgMoverRodada(origem==='questoes-reais'?'banco':'ia');
+  qAbrirSecao(qgSecaoRodada,true);
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
   document.getElementById('qgTelaForm').style.display='none';
@@ -5376,6 +5388,7 @@ function qgPausarTimer(){
   document.getElementById('qgBtnPausar').textContent=qgPausado?T('qg_continuar'):T('qg_pausar');
 }
 async function qgGerar(){
+  qgMoverRodada('ia');
   qAbrirSecao('ia');
   if(((document.getElementById('qgFiltro')||{}).value)==='erradas'){
     var erradas=qgBancoErradas();
@@ -5492,6 +5505,25 @@ async function qbFetch(params){
   if(!r.ok) throw new Error('HTTP '+r.status);
   return r.json();
 }
+/* O banco passa de 1000 questões e a resposta vem em páginas de 1000:
+   busca página a página até acabar, para nenhuma questão ficar de fora. */
+async function qbFetchTudo(params){
+  var todas=[],offset=0;
+  while(true){
+    var rows=await qbFetch(params+'&limit=1000&offset='+offset);
+    if(!Array.isArray(rows)||!rows.length) break;
+    todas=todas.concat(rows);
+    if(rows.length<1000) break;
+    offset+=1000;
+    if(offset>20000) break;
+  }
+  return todas;
+}
+function qbCanonBanca(b){
+  b=String(b||'').trim().replace(/\s+/g,' ');
+  if(b.length>4&&b===b.toUpperCase()&&/[A-ZÀ-Ú]/.test(b)) return b.charAt(0)+b.slice(1).toLowerCase();
+  return b;
+}
 function qbNormTxt(s){ return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' '); }
 function qbSepararOrgaoCargo(orgao,cargo){
   orgao=String(orgao||'').trim(); cargo=String(cargo||'').trim();
@@ -5527,7 +5559,7 @@ function qbMetaNormalizar(q,origem){
   if(tipo.indexOf('certo')>=0) tipo='certo_errado';
   else if(tipo) tipo='multipla';
   else tipo=(q.ops&&q.ops.Certo&&q.ops.Errado)?'certo_errado':'multipla';
-  var m={id:(q.id!=null?q.id:null),origem:origem,banca:String(q.banca||'').trim(),orgao:oc.orgao,cargo:oc.cargo,
+  var m={id:(q.id!=null?q.id:null),origem:origem,banca:qbCanonBanca(q.banca),orgao:oc.orgao,cargo:oc.cargo,
     materia:String(q.materia||'').trim(),assunto:String(q.assunto||'').trim(),ano:(q.ano?String(q.ano):''),tipo:tipo,
     pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null)};
   m.nivel=qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:m.cargo,orgao:m.orgao,ano:m.ano});
@@ -5620,8 +5652,8 @@ async function qbCarregarOpcoes(forcar){
   qbMetaCarregando=(async function(){
     try{
       var rows;
-      try{ rows=await qbFetch('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel&limit=5000'); }
-      catch(e1){ rows=await qbFetch('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado&limit=5000'); }
+      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel&order=id.asc'); }
+      catch(e1){ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado&order=id.asc'); }
       qbMetaOnlineOk=true;
       qbMetaOnlineTotal=(rows||[]).length;
       qbMesclarMeta(rows||[]);
@@ -5636,7 +5668,7 @@ async function qbCarregarOpcoes(forcar){
     var st=document.getElementById('qbStatus');
     if(st) st.textContent=qbMetaOnlineOk
       ? (qbMeta.length+' questões reais para treinar.')
-      : 'Mostrando as questões reais guardadas no app.';
+      : 'Mostrando as questões salvas neste aparelho.';
   })();
   return qbMetaCarregando;
 }
@@ -5707,7 +5739,7 @@ function pcNormalizar(q,origem){
   }
   var oc=qbSepararOrgaoCargo(q.orgao||'',q.cargo||'');
   var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
-  return {materia:q.materia||'',assunto:q.assunto||'',cargo:oc.cargo,banca:q.banca||'',orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+  return {materia:q.materia||'',assunto:q.assunto||'',cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
 }
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
 function pcExtrairArea(cargo){
@@ -5732,7 +5764,7 @@ async function pcCarregarOpcoes(forcar){
   var info=document.getElementById('pcInfo'); if(info) info.textContent='Buscando provas reais…';
   var online=[];
   try{
-    var rows=await qbFetch('select=*&order=id.asc&limit=2000');
+    var rows=await qbFetchTudo('select=*&order=id.asc');
     online=(rows||[]).map(function(q){return pcNormalizar(q,'online');});
   }catch(e){ online=[]; }
   var mapa={};
@@ -5763,7 +5795,7 @@ async function pcCarregarOpcoes(forcar){
   pcProvas.sort(function(a,b){return String(a.cargo||'').localeCompare(String(b.cargo||''),'pt-BR')||(Number(b.ano)||0)-(Number(a.ano)||0)||String(a.banca||'').localeCompare(String(b.banca||''),'pt-BR')||String(a.orgao||'').localeCompare(String(b.orgao||''),'pt-BR');});
   pcRenderOpcoesProvas();
   pcCarregando=false;
-  pcAtualizarInfo(online.length?'':'Mostrando as provas reais guardadas no app. ');
+  pcAtualizarInfo(online.length?'':'Mostrando as provas salvas neste aparelho. ');
 }
 function pcRotuloProva(p){
   var partes=[p.banca,p.concurso||p.orgao,p.cargo,p.ano];
@@ -5828,7 +5860,7 @@ function pcAtualizarInfo(prefixo){
   if(p.area) detalhes+=' · Área: '+p.area;
   if(p.regiao) detalhes+=' · 📍 '+p.regiao;
   info.innerHTML=escapeHtml(prefixo||'')+'🎯 '+(almejado?'Cargo que você almeja':'Cargo desta prova')+': <b>'+escapeHtml(cargo)+'</b>'+(detalhes?' — '+escapeHtml(detalhes):'')+'. '+
-    'Você fará a <b>prova inteira desse cargo</b> guardada no app: <b>'+n+' questão(ões)</b>, na ordem, com cronômetro de <b>'+min+' min</b> (3 min por questão).'+
+    'Você fará a <b>prova inteira desse cargo</b> desta prova: <b>'+n+' questão(ões)</b>, na ordem, com cronômetro de <b>'+min+' min</b> (3 min por questão).'+
     (n<10?' <b>Atenção:</b> são poucas questões desta prova por enquanto — fazemos só com as que existem, sem inventar questão.':'');
 }
 function pcFmt(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
@@ -6117,14 +6149,14 @@ function qgMostrarResultado(){
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
 }
 function qgVoltarInicio(){
-  qAbrirSecao('ia');
+  qAbrirSecao(qgSecaoRodada,true);
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaForm').style.display='block';
 }
 function qgRefazer(){
-  qAbrirSecao('ia',true);
+  qAbrirSecao(qgSecaoRodada,true);
   qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaProva').style.display='block';
@@ -7311,7 +7343,9 @@ function renderPremium(){
     h='<div class="card" style="text-align:center"><div style="font-size:54px">👑</div><h3 style="margin-top:6px">Estudo Turbo Premium</h3>'+
       '<div class="rd-score" style="font-size:30px;font-weight:900;margin-top:8px;background:linear-gradient(90deg,var(--gold),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent">'+escapeHtml(cfg.preco)+'<span style="font-size:13px;-webkit-text-fill-color:var(--ink-faint)"> '+escapeHtml(cfg.periodo)+'</span></div>'+
       lista+
-      '<button class="btn" onclick="assinarPremium()">👑 Quero ser Premium</button>'+
+      ((cfg.playSku||cfg.checkoutUrl)
+        ? '<button class="btn" onclick="assinarPremium()">👑 Quero ser Premium</button>'
+        : '<button class="btn" disabled style="opacity:.65">👑 Premium em breve</button>')+
       '<button class="btn ghost" onclick="restaurarPremium()">🔄 Já assinei — atualizar</button></div>';
   }
   if(cfg.modoTeste){
