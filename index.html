@@ -1114,7 +1114,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       </div>
     </div>
 
-    <div id="rkMeuResumo" class="card rk-resumo"><div class="rk-vazio"><span class="ic">🏁</span>Toque em Atualizar para ver seus pontos e seu nível.</div></div>
+    <div id="rkMeuResumo" class="card rk-resumo"><div class="rk-vazio"><span class="ic">🏁</span>Abra a aba Ranking/XP para ver seus pontos e seu nível.</div></div>
 
     <div class="card">
       <span class="rk-badge">PASSO 1 · SEU CONCURSO</span>
@@ -1316,7 +1316,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="seq_titulo">Sequência de estudos</h2><div class="sub" data-i18n="seq_sub">👏 quando estuda, ❌ quando não estuda</div></div></div>
     <div class="card" style="text-align:center">
       <div style="font-size:56px;font-weight:900;font-family:'Sora',sans-serif;background:linear-gradient(90deg,var(--gold),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="seqNumero">0</div>
-      <div class="muted" data-i18n="seq_dias_seguidos">dias seguidos estudando</div>
+      <div class="muted" id="seqDiasLabel" data-i18n="seq_dias_seguidos">dias seguidos estudando</div>
       <div class="progress-outer"><div class="progress-inner" id="seqBarra" style="width:0%"></div></div>
       <div class="muted" style="margin-top:8px" id="seqFalta">Faltam 7 dias para o troféu da semana</div>
     </div>
@@ -1570,9 +1570,9 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para a lista de leis" onclick="vadeVoltarLista()">←</button><div style="flex:1;min-width:0"><h2 id="vadeLeituraTitulo" style="font-size:17px">Lei</h2><div class="sub" id="vadeLeituraSub">Leitura dentro do app</div></div><span id="vadeLeituraFav" style="font-size:22px;padding:6px;cursor:pointer" title="Favoritar" onclick="vadeFavAtual()">☆</span></div>
     <div class="card">
       <div class="row" style="gap:8px">
-        <input class="field" id="vadeBuscaLei" style="flex:2" placeholder="🔎 Buscar palavra nesta lei..." oninput="vadeBuscarNaLei()">
-        <input class="field" id="vadeArtigoInput" style="flex:1" placeholder="Art. nº" inputmode="numeric">
-        <button class="btn sm" style="flex:0 0 auto" onclick="vadeIrArtigoInput()">Ir</button>
+        <input class="field" id="vadeBuscaLei" style="flex:2;min-width:0" placeholder="🔎 Buscar palavra nesta lei..." oninput="vadeBuscarNaLei()">
+        <input class="field" id="vadeArtigoInput" style="flex:1;min-width:0" placeholder="Art. nº" inputmode="numeric">
+        <button class="btn sm" style="flex:0 0 auto;width:auto" onclick="vadeIrArtigoInput()">Ir</button>
       </div>
       <div id="vadeBuscaResultado" style="margin-top:8px"></div>
       <div class="pillrow" style="margin-top:10px">
@@ -5625,7 +5625,7 @@ function qbAtualizarFiltros(){
   });
   var total=qbMeta.filter(function(m){return qbBate(m,f);}).length;
   var el=document.getElementById('qbContagem');
-  if(el) el.innerHTML='🔎 <b>'+total+'</b> questão(ões) batem com esses filtros.';
+  if(el) el.innerHTML='🔎 <b>'+total+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
   var ativos=(f.ano?1:0)+(f.tipo?1:0);
   var btn=document.getElementById('qbMaisBtn'),caixa=document.getElementById('qbMaisFiltros');
   if(btn){
@@ -6178,7 +6178,7 @@ function flashProgressoHTML(){
   var dominados=DB.flashcards.filter(function(f){return flashSRS(f).intervalo>=21;}).length;
   var porMat={}; DB.flashcards.forEach(function(f){ var m=f.materia||nomePasta('flash',f.pastaId)||'Geral'; porMat[m]=(porMat[m]||0)+1; });
   var mats=Object.keys(porMat).sort().map(function(m){return escapeHtml(m)+' ('+porMat[m]+')';}).join(' · ');
-  return '<div class="card"><h4>🔁 Revisão espaçada</h4><div class="muted">'+devidos+' card(s) para revisar hoje · '+dominados+'/'+total+' dominado(s)</div>'+
+  return '<div class="card"><h4>🔁 Revisão espaçada</h4><div class="muted">'+devidos+(devidos===1?' card':' cards')+' para revisar hoje · '+dominados+'/'+total+(dominados===1?' dominado':' dominados')+'</div>'+
     '<div class="progress-outer"><div class="progress-inner" style="width:'+Math.round(dominados/total*100)+'%"></div></div>'+
     '<div class="muted" style="margin-top:6px">Baralhos: '+mats+'</div>'+
     (devidos?'<button class="btn" onclick="iniciarRevisaoFlash()">▶️ Revisar os de hoje ('+devidos+')</button>':'<div class="muted" style="margin-top:8px">🎉 Nada vencido hoje. Volte amanhã!</div>')+
@@ -6849,13 +6849,14 @@ function renderSequencia(){
   var set=studiedDatesSet();
   var streak=streakAtual();
   document.getElementById('seqNumero').textContent=streak;
+  var _sl=document.getElementById('seqDiasLabel'); if(_sl) _sl.textContent=streak===1?'dia seguido estudando':'dias seguidos estudando';
   var restoSemana = streak%7;
   var faltam = restoSemana===0 ? 7 : (7-restoSemana);
   document.getElementById('seqBarra').style.width=Math.round((restoSemana/7)*100)+'%';
   renderCalendarioMes(set);
   document.getElementById('seqFalta').textContent = streak>0 && restoSemana===0
-    ? '🏆 Você completou mais uma semana! Recorde: '+recordeSequencia(set)+' dia(s).'
-    : 'Faltam '+faltam+' dia(s) para o troféu da semana · Recorde: '+recordeSequencia(set)+' dia(s)';
+    ? '🏆 Você completou mais uma semana! Recorde: '+recordeSequencia(set)+(recordeSequencia(set)===1?' dia.':' dias.')
+    : (faltam===1?'Falta 1 dia':'Faltam '+faltam+' dias')+' para o troféu da semana · Recorde: '+recordeSequencia(set)+(recordeSequencia(set)===1?' dia':' dias');
 
   var hojeD=new Date();
   var cal=[]; for(var i=13;i>=0;i--){ var d=new Date(); d.setDate(hojeD.getDate()-i); cal.push(d); }
@@ -11196,10 +11197,12 @@ function l3FilaRevisao(){
     return null;
   }
   (DB.vadeGrifos||[]).forEach(function(g){
+    var chave='vade|'+(g.lei||'')+'|'+(g.artigo||'')+'|'+String(g.trecho||'').slice(0,110); if(vistos[chave]) return; vistos[chave]=1;
     var d=vadeDue(g.data,'vade-grifo|'+g.id); if(!d||vistos[d.id]) return; vistos[d.id]=1;
     itens.push({tipo:'vade',icone:'⚖️',titulo:'Vade Mecum — '+(g.lei||'Lei')+' Art. '+(g.artigo||''),sub:'🖍️ “'+String(g.trecho||'').slice(0,110)+'”'+(d.atrasada?' · atrasada':''),id:d.id,lei:g.lei,artigo:g.artigo,atrasada:d.atrasada});
   });
   (DB.vadeNotas||[]).forEach(function(n){
+    var chave='vadenota|'+(n.lei||'')+'|'+(n.artigo||'')+'|'+String(n.nota||'').slice(0,110); if(vistos[chave]) return; vistos[chave]=1;
     var d=vadeDue(n.data,'vade-nota|'+n.id); if(!d||vistos[d.id]) return; vistos[d.id]=1;
     itens.push({tipo:'vade',icone:'⚖️',titulo:'Vade Mecum — '+(n.lei||'Lei')+' Art. '+(n.artigo||''),sub:'📝 '+String(n.nota||'').slice(0,110)+(d.atrasada?' · atrasada':''),id:d.id,lei:n.lei,artigo:n.artigo,atrasada:d.atrasada});
   });
@@ -11223,7 +11226,7 @@ function l3RenderFilaUnica(){
   if(cont.crono) resumo.push('📚 cronograma');
   var html='<div class="card" style="border-color:var(--gold)"><h4>🔁 Revisar hoje — fila única</h4>'
     +'<div class="muted" style="margin-top:4px">'+(fila.length
-      ? fila.length+' item(ns) numa fila só'+(resumo.length?' · '+resumo.join(' · '):'')+'. Faça um de cada vez, sem pressa.'
+      ? fila.length+(fila.length===1?' item numa fila só':' itens numa fila só')+(resumo.length?' · '+resumo.join(' · '):'')+'. Faça um de cada vez, sem pressa.'
       : '🎉 Nada para revisar hoje: flashcards, erros, marcações do PDF e do Vade Mecum estão em dia.')+'</div>';
   fila.slice(0,30).forEach(function(it,idx){
     html+='<div class="list-item"><b>'+it.icone+' '+escapeHtml(it.titulo)+'</b>'
