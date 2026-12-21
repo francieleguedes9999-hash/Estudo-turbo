@@ -805,6 +805,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
   <div class="screen" id="screen-crono">
     <div class="topbar"><button type="button" class="iconbtn" title="Voltar" aria-label="Voltar" onclick="voltarCronograma(event)">←</button><div><h2 data-i18n="crono_titulo">Meu cronograma</h2><div class="sub" id="cronoSub">Sua missão de estudo, um dia de cada vez</div></div></div>
     <div id="cronoDias"></div>
+    <div id="cronoAnuncio"></div>
     <div id="l3CronoReorganizar"></div>
     <details class="cr-fechado" id="cronoPlanosBox">
       <summary><span>📚</span><span>Meus planos<small>Trocar, criar ou cuidar do plano atual</small></span><span class="seta">⌄</span></summary>
@@ -4901,7 +4902,7 @@ function gerarCronograma(){
   };
   DB.cronogramas.push(novo);
   DB.cronogramaAtivo=novo.id;
-  salvar();
+  registrarCronogramaAnuncio();
   document.getElementById('gerarResultado').innerHTML=
     '<div class="card" style="border-color:#2F4A3A;background:var(--teal-dim)">'+
     '<h4>✅ Cronograma gerado!</h4><div class="muted" style="margin-top:4px">'+diasArr.length+' dias • '+nomes.length+' matérias do conteúdo de '+escapeHtml(cargo)+'</div>'+
@@ -4953,6 +4954,7 @@ function crTarefaHTML(t,di,ti){
 }
 
 function renderCrono(){
+  atualizarAnuncioCronograma();
   renderListaCronogramas();
   var ativo=getCronogramaAtivo();
   var sub=document.getElementById('cronoSub');
@@ -7408,6 +7410,7 @@ function mostrarAnuncioQuestao(origem){
    - Flashcards/resumos: 1 espaço discreto a cada 10 gerações, sem interromper no meio.
    - Questões reais: quantidade livre; 1 anúncio discreto a cada 5 rodadas geradas.
    - Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas.
+   - Cronograma: 1 anúncio discreto a cada cronograma criado/gerado, sem bloquear o resultado.
    - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
    - Nada de anúncio na saída da conta. */
 var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
@@ -7452,6 +7455,15 @@ function registrarGeracaoAnuncio(tipo,quantidade){
 function registrarRodadaRealAnuncio(){ registrarGeracaoAnuncio('questoesReais',1); salvar(); }
 /* Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas, sem bloquear a correção. Premium nunca vê. */
 function registrarCorrecaoFotoAnuncio(){ registrarGeracaoAnuncio('correcaoFoto',1); salvar(); }
+/* Cronograma criado/gerado: anúncio discreto pendente, mostrado na tela do cronograma. Premium nunca vê. */
+var _anuncioCronoMostrado=false;
+function registrarCronogramaAnuncio(){ if(anunciosAtivos()){ DB.anuncioCronogramaPendente=true; _anuncioCronoMostrado=false; } salvar(); }
+function atualizarAnuncioCronograma(){
+  var el=document.getElementById('cronoAnuncio'); if(!el) return;
+  if(!anunciosAtivos()){ el.innerHTML=''; DB.anuncioCronogramaPendente=false; _anuncioCronoMostrado=false; return; }
+  if(DB.anuncioCronogramaPendente){ el.innerHTML=anuncioHTML('cronograma'); DB.anuncioCronogramaPendente=false; _anuncioCronoMostrado=true; salvar(); return; }
+  if(!_anuncioCronoMostrado) el.innerHTML='';
+}
 /* Anúncio premiado: PONTO ÚNICO (placeholder).
    Ainda NÃO há rede real conectada: mostra contagem clara de 5s só para
    demonstrar o fluxo, sem fingir receita. Quando conectar o AdMob rewarded
@@ -9461,7 +9473,7 @@ async function gerarCronogramaIA(){
     diasArr.forEach(function(d){ d.tarefas.forEach(function(t){ t.pesoTempo=pesosAtuais[t.materia]||pesoFinalMateria(t.materia); }); });
     if(!diasArr.length || !diasArr[0]._revQ){ acrescentarRevisaoQuestoesERetaFinal(diasArr,opCrono,materiasGeradas); aplicarDatasETempos(diasArr,opCrono); }
     var novo={id:Date.now(),nome:cargo+' • '+diasArr.length+'d',cargo:cargo,dias:diasArr,estilo:DB.config.estilo,materias:materiasGeradas,estrutura:r.estrutura||[],pesos:materiasGeradas.map(function(x){return {materia:x,peso:pesosAtuais[x]||3};}),criadoEm:new Date().toLocaleDateString('pt-BR'),viaIA:false,viaParser:true,horasPorDia:opCrono.horasPorDia,dataInicio:opCrono.dataInicio,diasSemana:opCrono.diasSemana,dataProva:opCrono.dataProva,niveisMaterias:Object.assign({},DB.niveisMaterias||{})};
-    DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;
+    DB.cronogramas.push(novo);DB.cronogramaAtivo=novo.id;registrarCronogramaAnuncio();
     if(materiasGeradas.length){document.getElementById('matsInput').value=materiasGeradas.join('\n');onMatsInput();}
     salvar();
     document.getElementById('gerarResultado').innerHTML='<div class="card" style="border-color:#2F4A3A;background:var(--teal-dim)"><h4>✅ Conteúdo organizado e cronograma gerado!</h4><div class="muted" style="margin-top:4px">O sistema identificou as matérias e distribuiu os tópicos em '+diasArr.length+' dias.</div><button class="btn" style="margin-top:12px" onclick="navigate(\'screen-crono\')">📅 Ver cronograma</button></div>'+anuncioHTML('cronograma');
@@ -11158,7 +11170,7 @@ function comecarComEditalFacil(e,status){
     estilo:DB.config.estilo,materias:parsed.ordem.slice(),criadoEm:new Date().toLocaleDateString('pt-BR'),
     horasPorDia:op.horasPorDia,dataInicio:op.dataInicio,diasSemana:op.diasSemana,dataProva:op.dataProva,
     niveisMaterias:Object.assign({},DB.niveisMaterias||{})};
-  DB.cronogramas.push(novo); DB.cronogramaAtivo=novo.id; salvar();
+  DB.cronogramas.push(novo); DB.cronogramaAtivo=novo.id; registrarCronogramaAnuncio();
   if(status) status.innerHTML='<div class="muted">✅ Cronograma montado com o edital de '+e.ano+' ('+escapeHtml(e.banca)+')'
     +(e.editalAnterior?' — <b>edital anterior</b>, porque o novo ainda não saiu.':'.')+'</div>';
   toast('Pronto! Sua missão de hoje já está te esperando 🎯');
