@@ -1381,6 +1381,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       </div>
     </div>
     <div id="tradHistorico"></div>
+    <div id="tradAnuncio"></div>
   </div>
 
   <div class="screen" id="screen-seq">
@@ -2483,7 +2484,7 @@ function navigate(id){
   if(id==='screen-seq') renderSequencia();
   if(id==='screen-perfil') renderPerfil();
   if(id==='screen-home') renderHome();
-  if(id==='screen-tradutor'){ renderTradPills(); renderTradHistorico(); }
+  if(id==='screen-tradutor'){ renderTradPills(); renderTradHistorico(); if(typeof atualizarAnuncios==='function') atualizarAnuncios(); }
   if(id==='screen-pomo'){ var pmEl=document.getElementById('pomoMateria'); if(pmEl && !pmEl.value){ var tHoje=null; (DB.cronogramas||[]).forEach(function(c){ (c.dias||[]).forEach(function(d){ if(d.dataISO===todayISO()) (d.tarefas||[]).forEach(function(t){ if(!t.estudada && !tHoje) tHoje=t; }); }); }); if(tHoje) pmEl.value=tHoje.materia+(tHoje.topico?' — '+tHoje.topico:''); } }
   if(id==='screen-temas') renderTemas();
   if(id==='screen-pdf') renderMarcacoesPdf();
@@ -7416,6 +7417,7 @@ function atualizarAnuncios(){
   if(ad) ad.style.display=mostrar?'flex':'none';
   if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
   var seqAd=document.getElementById('seqAnuncio'); if(seqAd) seqAd.innerHTML=anuncioHTML('sequencia');
+  var tradAd=document.getElementById('tradAnuncio'); if(tradAd) tradAd.innerHTML=anuncioHTML('tradutor');
   if(typeof atualizarAnuncioCronograma==='function') atualizarAnuncioCronograma();
   var idiAd=document.getElementById('idiomaAnuncio'); if(idiAd) idiAd.innerHTML=anuncioHTML('idiomas');
   if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
