@@ -594,7 +594,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <button class="oauth-btn primary" id="btnEmailToggle" onclick="toggleEmailForm()" disabled><span>✉️</span> Continuar com e-mail</button>
     </div>
     <label class="checkline">
-      <input type="checkbox" id="aceiteTermos" onchange="atualizarBotoesLogin()">
+      <input type="checkbox" id="aceiteTermos" onchange="atualizarBotoesLogin()" onclick="atualizarBotoesLogin()">
       <span>Li e aceito os <a onclick="event.preventDefault();event.stopPropagation();abrirLegal('termos')">Termos de Uso</a> e a <a onclick="event.preventDefault();event.stopPropagation();abrirLegal('privacidade')">Política de Privacidade</a>.</span>
     </label>
   </div>
@@ -2176,12 +2176,17 @@ function fecharLegal(){ document.getElementById('legalScreen').style.display='no
 
 /* =================== LOGIN =================== */
 function atualizarBotoesLogin(){
-  var aceite=document.getElementById('aceiteTermos').checked;
-  document.getElementById('btnGoogle').disabled=!aceite;
-  document.getElementById('btnEmailToggle').disabled=!aceite;
-  var nomeOk=document.getElementById('loginNome').value.trim().length>0;
-  document.getElementById('btnEntrarEmail').disabled=false;
+  var chk=document.getElementById('aceiteTermos'); if(!chk) return;
+  var aceite=chk.checked;
+  var g=document.getElementById('btnGoogle'); if(g) g.disabled=!aceite;
+  var e=document.getElementById('btnEmailToggle'); if(e) e.disabled=!aceite;
+  var entrar=document.getElementById('btnEntrarEmail'); if(entrar) entrar.disabled=false;
 }
+/* O navegador pode restaurar o aceite já marcado ao reabrir/atualizar o app,
+   sem disparar onchange — sincroniza os botões na abertura e ao voltar à página. */
+document.addEventListener('DOMContentLoaded', atualizarBotoesLogin);
+window.addEventListener('load', atualizarBotoesLogin);
+window.addEventListener('pageshow', atualizarBotoesLogin);
 function toggleEmailForm(){
   var showing=document.getElementById('emailForm').classList.contains('show');
   document.getElementById('emailForm').classList.toggle('show', !showing);
