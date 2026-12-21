@@ -663,7 +663,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <option value="Receita Federal"></option><option value="Tribunal Regional do Trabalho (TRT)"></option>
         <option value="Tribunal de Justiça (TJ)"></option><option value="Polícia Militar"></option>
         <option value="Polícia Civil"></option><option value="Prefeitura"></option><option value="Câmara Municipal"></option>
-        <option value="Universidade Federal"></option><option value="Instituto Federal"></option><option value="EBSERH"></option>
+        <option value="Universidade Federal"></option><option value="Instituto Federal"></option><option value="EBSERH"></option><option value="MPU — Ministério Público da União"></option><option value="IBGE"></option><option value="CNU — Concurso Nacional Unificado"></option>
       </datalist>
       <div class="pillrow" style="margin-top:8px">
         <span class="pill" onclick="simplesEscolherConcurso('INSS')">INSS</span>
@@ -10966,13 +10966,27 @@ function editaisFacil(){ return Array.isArray(window.EDITAIS_FACIL)?window.EDITA
 function rotuloEditalFacil(e){
   return e.concurso+(e.estado?' '+e.estado:'')+' · '+e.cargo+' ('+e.ano+')';
 }
+function grupoEditalFacil(e){
+  var id=e.id||'';
+  if(id.indexOf('inss-')===0) return 'INSS';
+  if(id.indexOf('pm-')===0||id.indexOf('pc-')===0) return 'Polícia Militar e Civil (por estado)';
+  if(id.indexOf('pf-')===0||id.indexOf('prf-')===0) return 'Polícia Federal e PRF';
+  if(id.indexOf('mpu-')===0) return 'MPU';
+  if(id.indexOf('ibge-')===0) return 'IBGE';
+  if(id.indexOf('ebserh-')===0) return 'EBSERH';
+  if(id.indexOf('cnu-')===0) return 'CNU — Concurso Nacional Unificado (por bloco)';
+  return e.concurso;
+}
 function renderEditaisFacil(){
   var el=document.getElementById('editaisFacilLista'); if(!el) return;
   var lista=editaisFacil();
   if(!lista.length){ el.innerHTML='<span class="muted">Use a busca abaixo para o seu concurso.</span>'; return; }
+  var grupoAtual='';
   el.innerHTML=lista.map(function(e){
+    var g=grupoEditalFacil(e), cab='';
+    if(g!==grupoAtual){ grupoAtual=g; cab='<div class="muted" style="width:100%;margin-top:8px;font-weight:700">'+escapeHtml(g)+'</div>'; }
     var on=_editalFacilSelecionado===e.id?' on':'';
-    return '<span class="pill'+on+'" onclick="simplesEscolherEdital(\''+e.id+'\')">'+escapeHtml(rotuloEditalFacil(e))+'</span>';
+    return cab+'<span class="pill'+on+'" onclick="simplesEscolherEdital(\''+e.id+'\')">'+escapeHtml(rotuloEditalFacil(e))+'</span>';
   }).join('');
 }
 function simplesEscolherEdital(id){
