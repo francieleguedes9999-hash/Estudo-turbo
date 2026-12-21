@@ -558,6 +558,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 .onb-pular{background:none;border:none;color:var(--ink-dim);font-size:13px;font-weight:700;cursor:pointer;padding:10px 4px 2px;font-family:inherit}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="editais-facil.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0E0F13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -646,6 +647,12 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <div class="muted" id="modoUsoExplica" style="margin-top:6px">Escolha o concurso e o cargo e comece a estudar — o app cuida do resto.</div>
     </div>
     <div id="modoSimplesBox">
+    <div class="card">
+      <h4>⭐ Concursos mais procurados</h4>
+      <div class="muted" style="margin-top:6px;line-height:1.55">Toque em um concurso: o conteúdo do último edital já está aqui, pronto para montar seu cronograma. Se o edital novo ainda não saiu, usamos o anterior e avisamos.</div>
+      <div class="pillrow" id="editaisFacilLista" style="margin-top:10px"></div>
+      <div id="editalFacilInfo" style="margin-top:8px"></div>
+    </div>
     <div class="card">
       <h4>🎯 Qual concurso você quer?</h4>
       <label class="field-label" for="simplesConcurso">🔎 Buscar concurso / órgão</label>
@@ -10927,6 +10934,7 @@ function aplicarModoUso(){
     if(a) a.classList.toggle('on',m==='simples');
     if(b) b.classList.toggle('on',m==='avancado');
   });
+  if(typeof renderEditaisFacil==='function') renderEditaisFacil();
   var ex=document.getElementById('modoUsoExplica');
   if(ex) ex.textContent=(m==='simples')
     ? 'Escolha o concurso e o cargo e comece a estudar — o app cuida do resto.'
@@ -10939,12 +10947,114 @@ function setModoUso(m){
   if(m==='avancado' && typeof irPassoGerar==='function' && currentScreen==='screen-gerar') irPassoGerar(1);
 }
 function simplesEscolherConcurso(nome){
+  _editalFacilSelecionado=null; renderEditaisFacil();
+  var info=document.getElementById('editalFacilInfo'); if(info) info.innerHTML='';
   var el=document.getElementById('simplesConcurso'); if(el){ el.value=nome; }
   var cargo=document.getElementById('simplesCargo'); if(cargo) cargo.focus();
 }
 function simplesEscolherNivel(el){
   document.querySelectorAll('#simplesNivelRow .pill').forEach(function(p){ p.classList.remove('on'); });
   el.classList.add('on');
+}
+/* ===== Editais pre-carregados do modo facil =====
+   Conteudo programatico oficial do ultimo edital dos concursos mais
+   procurados (editais-facil.js). Escolher um deles monta o cronograma
+   direto, sem depender de pesquisa na hora. Quem nao esta na lista
+   continua pelo caminho de sempre (pesquisa/cache). */
+var _editalFacilSelecionado=null;
+function editaisFacil(){ return Array.isArray(window.EDITAIS_FACIL)?window.EDITAIS_FACIL:[]; }
+function rotuloEditalFacil(e){
+  return e.concurso+(e.estado?' '+e.estado:'')+' · '+e.cargo+' ('+e.ano+')';
+}
+function renderEditaisFacil(){
+  var el=document.getElementById('editaisFacilLista'); if(!el) return;
+  var lista=editaisFacil();
+  if(!lista.length){ el.innerHTML='<span class="muted">Use a busca abaixo para o seu concurso.</span>'; return; }
+  el.innerHTML=lista.map(function(e){
+    var on=_editalFacilSelecionado===e.id?' on':'';
+    return '<span class="pill'+on+'" onclick="simplesEscolherEdital(\''+e.id+'\')">'+escapeHtml(rotuloEditalFacil(e))+'</span>';
+  }).join('');
+}
+function simplesEscolherEdital(id){
+  var e=editaisFacil().find(function(x){return x.id===id;}); if(!e) return;
+  _editalFacilSelecionado=id;
+  renderEditaisFacil();
+  var set=function(elId,v){ var el=document.getElementById(elId); if(el) el.value=v; };
+  set('simplesConcurso',e.concurso); set('simplesCargo',e.cargo); set('simplesEstado',e.estado||'');
+  var mats=0,tops=0;
+  ['basicos','especificos'].forEach(function(g){ (e.grupos[g]||[]).forEach(function(m){ mats++; tops+=(m.topicos||[]).length; }); });
+  var info=document.getElementById('editalFacilInfo');
+  if(info) info.innerHTML='<div class="ia-note">✅ <b>'+escapeHtml(e.cargo)+' — '+escapeHtml(e.concurso)+(e.estado?' ('+escapeHtml(e.estado)+')':'')+'</b><br>'
+    +mats+' matérias e '+tops+' tópicos do edital de '+e.ano+' ('+escapeHtml(e.banca)+').'
+    +(e.editalAnterior?' ⚠️ <b>É o edital anterior</b>, porque o novo ainda não saiu — quando sair, confira se mudou algo.':'')
+    +'<br>Agora toque em <b>Começar agora</b> aqui embaixo.</div>';
+  var btn=document.getElementById('btnModoSimples');
+  if(btn) setTimeout(function(){ btn.scrollIntoView({behavior:'smooth',block:'center'}); },60);
+}
+function acharEditalFacil(concurso,cargo,estado){
+  var lista=editaisFacil(); if(!lista.length) return null;
+  if(_editalFacilSelecionado){
+    var sel=lista.find(function(x){return x.id===_editalFacilSelecionado;});
+    if(sel && normalizarCabecalhoEdital(sel.concurso)===normalizarCabecalhoEdital(concurso)
+       && normalizarCabecalhoEdital(sel.cargo)===normalizarCabecalhoEdital(cargo)) return sel;
+  }
+  var nc=normalizarCabecalhoEdital(concurso), ng=normalizarCabecalhoEdital(cargo);
+  var candidatos=lista.filter(function(e){
+    var ec=normalizarCabecalhoEdital(e.concurso), eg=normalizarCabecalhoEdital(e.cargo);
+    var concursoOk=(ec===nc || ec.indexOf(nc)>=0 || nc.indexOf(ec)>=0);
+    var cargoOk=(eg===ng || eg.indexOf(ng)>=0 || ng.indexOf(eg)>=0);
+    var estadoOk=!e.estado || !estado || e.estado===estado;
+    return concursoOk && cargoOk && estadoOk && nc.length>=3 && ng.length>=3;
+  });
+  return candidatos.length===1?candidatos[0]:null;
+}
+function estruturaDoEditalFacil(e){
+  var ordem=[], grupos={}, materias={};
+  [['basicos','Conhecimentos Básicos'],['especificos','Conhecimentos Específicos']].forEach(function(par){
+    (e.grupos[par[0]]||[]).forEach(function(m){
+      var nome=String(m.materia||'').trim(); if(!nome) return;
+      var existente=ordem.find(function(x){return normalizarCabecalhoEdital(x)===normalizarCabecalhoEdital(nome);});
+      if(!existente){ existente=nome; ordem.push(nome); materias[nome]=[]; grupos[nome]=par[1]; }
+      else if(par[0]==='especificos'){ grupos[existente]=par[1]; }
+      (m.topicos||[]).forEach(function(t){
+        var topico=String(t||'').trim(); if(!topico) return;
+        if(!materias[existente].some(function(a){return normalizarCabecalhoEdital(a.assunto)===normalizarCabecalhoEdital(topico);}))
+          materias[existente].push({assunto:topico,topicos:[topico]});
+      });
+    });
+  });
+  return {ordem:ordem,grupos:grupos,materias:materias,cargo:e.cargo};
+}
+function comecarComEditalFacil(e,status){
+  var parsed=estruturaDoEditalFacil(e);
+  if(!parsed.ordem.length) return false;
+  document.getElementById('concursoPesquisaIA').value=e.concurso+(e.estado?' - '+e.estado:'');
+  document.getElementById('cargoPretendido').value=e.cargo;
+  if(typeof setDias==='function') setDias(60);
+  if(typeof setEstilo==='function') setEstilo('fixo3');
+  window._editalTextoIntegral=null; window._editalPreview=null;
+  window._origemConteudoEdital='edital';
+  window._estruturaEdital=parsed;
+  var texto=serializarEstruturaEdital(parsed);
+  document.getElementById('editalInput').value=texto;
+  salvarRascunhoEdital({partes:1});
+  window._pesosEdital=pesosDoEdital(parsed,texto);
+  document.getElementById('matsInput').value=parsed.ordem.join('\n');
+  onMatsInput(); renderEstruturaEdital();
+  aplicarNiveisSugeridos(parsed,{});
+  var op=lerOpcoesCronograma();
+  var diasArr=montarDiasCronograma(parsed.ordem.slice(),parsed,op);
+  if(!diasArr.length) return false;
+  var novo={id:Date.now(),nome:e.cargo+' • '+diasArr.length+'d',cargo:e.cargo,dias:diasArr,
+    estilo:DB.config.estilo,materias:parsed.ordem.slice(),criadoEm:new Date().toLocaleDateString('pt-BR'),
+    horasPorDia:op.horasPorDia,dataInicio:op.dataInicio,diasSemana:op.diasSemana,dataProva:op.dataProva,
+    niveisMaterias:Object.assign({},DB.niveisMaterias||{})};
+  DB.cronogramas.push(novo); DB.cronogramaAtivo=novo.id; salvar();
+  if(status) status.innerHTML='<div class="muted">✅ Cronograma montado com o edital de '+e.ano+' ('+escapeHtml(e.banca)+')'
+    +(e.editalAnterior?' — <b>edital anterior</b>, porque o novo ainda não saiu.':'.')+'</div>';
+  toast('Pronto! Sua missão de hoje já está te esperando 🎯');
+  navigate('screen-crono');
+  return true;
 }
 async function comecarModoSimples(){
   var concurso=String((document.getElementById('simplesConcurso')||{}).value||'').trim();
@@ -10959,6 +11069,13 @@ async function comecarModoSimples(){
   var estado=String((document.getElementById('simplesEstado')||{}).value||'').trim();
   var nivelEl=document.querySelector('#simplesNivelRow .pill.on');
   var nivel=nivelEl?String(nivelEl.getAttribute('data-nivel')||''):'';
+  var editalFacil=acharEditalFacil(concurso,cargo,estado);
+  if(editalFacil){
+    try{
+      if(comecarComEditalFacil(editalFacil,status)){ btn.disabled=false; btn.textContent=orig; return; }
+    }catch(eFacil){ console.error(eFacil); }
+    if(status) status.innerHTML='<div class="muted">⏳ Buscando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
+  }
   var concursoBusca=concurso+(estado?' - '+estado:'');
   var cargoBusca=cargo+(nivel?' ('+nivel+')':'');
   document.getElementById('concursoPesquisaIA').value=concursoBusca;

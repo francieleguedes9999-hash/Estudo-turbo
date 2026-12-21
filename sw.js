@@ -1,7 +1,8 @@
-const CACHE = "estudo-turbo-v102";
+const CACHE = "estudo-turbo-v103";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./editais-facil.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
