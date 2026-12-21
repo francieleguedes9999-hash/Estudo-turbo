@@ -9867,27 +9867,76 @@ async function qfCorrigir(){
   if(!textoOCR || textoOCR.trim().length<20){
     out.innerHTML='<div class="card" style="border-color:var(--danger)">⚠️ Não consegui ler o texto dessa foto. Tire outra mais de perto, com boa luz e a questão inteira na tela, e tente de novo.</div>'; return;
   }
+  var instrucaoQF='Corrija esta questão de prova falando direto com a pessoa (use "você", nunca "o candidato" nem "o aluno"). A pessoa marcou a alternativa '+_qfMarcada+'. Responda SOMENTE em JSON válido, sem texto fora dele, neste formato exato: {"alternativaCorreta":"B","acertou":true,"explicacao":"..."}. alternativaCorreta é só a letra da alternativa certa (A, B, C, D, E, Certo ou Errado). acertou é true somente se a letra certa for igual à marcada ('+_qfMarcada+'), senão false. A explicação deve ser coerente com esses dois campos: se acertou for true, diga que você acertou; se for false, diga qual é a certa e por que a marcada está errada.';
   var r=null,erro=null;
-  try{ r=await IA.chamar('ia-avaliar-caso',{enunciado:textoOCR,resposta:'Alternativa marcada: '+_qfMarcada,instrucao:'Corrija esta questão de prova. Diga se a pessoa acertou ou errou, qual é a alternativa correta (letra) e explique por que a marcada está certa ou errada.'},{timeoutMs:120000}); }
-  catch(e){ erro=e; }
+  for(var tentativa=0;tentativa<2&&!r;tentativa++){
+    try{
+      var resp=await IA.chamar('ia-avaliar-caso',{enunciado:textoOCR,resposta:'Alternativa marcada: '+_qfMarcada,instrucao:instrucaoQF},{timeoutMs:120000});
+      var inter=qfInterpretar(resp,_qfMarcada);
+      if(inter && !inter.contradicao) r=inter;
+      else if(tentativa===1) r=inter; // segunda vez: usa sem veredito se ainda contradizer
+    }catch(e){ erro=e; break; }
+  }
   if(!r){
     var msg=(erro&&erro.message==='LOGIN_NECESSARIO')?'Para corrigir por foto precisa estar logado na conta. Entre e tente de novo.':'A IA não respondeu agora. Confira a internet e tente de novo em instantes.';
     out.innerHTML='<div class="card" style="border-color:var(--danger)">⚠️ '+msg+'</div>'; return;
   }
-  var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
-  var correta=String(d.alternativaCorreta||d.correta||d.gabarito||d.respostaCorreta||'').trim();
-  var explicacao=String(d.explicacao||d.explanation||d.comentario||d.analise||r.explicacao||r.texto||'').trim();
-  if(!correta){ var _txt=JSON.stringify(d); var _m=_txt.match(/correta[^A-E]{0,30}(?:letra\s*)?([A-E])\b/i)||_txt.match(/alternativa\s+([A-E])\s+está correta/i); if(_m) correta=_m[1].toUpperCase(); }
-  if(Array.isArray(d.ajustes)&&d.ajustes.length) explicacao+=(explicacao?'\n':'')+d.ajustes.join('\n');
-  var enunciado=String(d.enunciado||d.pergunta||textoOCR||'Questão da foto').trim();
-  var acertou=(typeof d.acertou==='boolean')?d.acertou:(correta?correta.toLowerCase().indexOf(_qfMarcada.toLowerCase())===0:null);
+  var correta=r.correta, explicacao=r.explicacao, acertou=r.acertou;
+  var enunciado=r.enunciado||textoOCR||'Questão da foto';
   _qfUltima={enunciado:enunciado,correta:correta,explicacao:explicacao,marcada:_qfMarcada,materia:materia,acertou:acertou};
   var titulo=acertou===true?'✅ Você acertou!':(acertou===false?'❌ Você errou':'📝 Correção da questão');
   out.innerHTML='<div class="card" style="border-color:'+(acertou?'var(--teal)':'var(--danger)')+'"><h4>'+titulo+'</h4>'
     +'<div>Você marcou: <b>'+escapeHtml(_qfMarcada)+'</b>'+(correta?' · Alternativa certa: <b>'+escapeHtml(correta)+'</b>':'')+'</div>'
+    +(acertou===null?'<div class="muted" style="margin-top:8px">Não consegui confirmar a alternativa certa com segurança nessa foto. Confira a explicação abaixo e, se precisar, tire outra foto mais de perto.</div>':'')
     +(explicacao?'<div class="muted" style="margin-top:8px">'+escapeHtml(explicacao)+'</div>':'')
     +(acertou===false?'<button class="btn ghost" style="margin-top:10px" onclick="qfSalvarErro()">🚨 Salvar no Caderno de Erros / revisão</button>':'')
     +'</div>';
+}
+function qfLetra(v){
+  var t=String(v==null?'':v).trim();
+  if(/^certo$/i.test(t)) return 'Certo';
+  if(/^errado$/i.test(t)) return 'Errado';
+  var m=t.match(/^(?:letra\s*)?([A-E])\b/i)||t.match(/alternativa\s+([A-E])\b/i);
+  return m?m[1].toUpperCase():'';
+}
+function qfLimparTexto(t){
+  return String(t||'')
+    .replace(/\b[Oo] candidato\b/g,'Você').replace(/\bo candidato\b/g,'você')
+    .replace(/\b[Oo] aluno\b/g,'Você').replace(/\bo aluno\b/g,'você')
+    .replace(/\b[Oo] estudante\b/g,'Você').replace(/\bo estudante\b/g,'você')
+    .trim();
+}
+function qfInterpretar(resp,marcada){
+  var d=(resp&&typeof resp==='object')?(resp.resultado||resp.correcao||resp):{};
+  if(typeof d==='string'){ try{d=JSON.parse(d);}catch(e){d={explicacao:d};} }
+  var explicacao=qfLimparTexto(d.explicacao||d.explanation||d.comentario||d.analise||d.feedback||d.avaliacao||(resp&&resp.explicacao)||(resp&&resp.texto)||'');
+  if(Array.isArray(d.ajustes)&&d.ajustes.length) explicacao+=(explicacao?'\n':'')+d.ajustes.map(qfLimparTexto).join('\n');
+  // A explicação pode trazer o JSON embutido: extrai campos dela também
+  var certa=qfLetra(d.alternativaCorreta||d.correta||d.gabarito||d.respostaCorreta||'');
+  var acertouIA=(typeof d.acertou==='boolean')?d.acertou:null;
+  var jm=explicacao.match(/\{[\s\S]*"alternativaCorreta"[\s\S]*\}/);
+  if(jm){ try{var j=JSON.parse(jm[0]); if(!certa)certa=qfLetra(j.alternativaCorreta); if(acertouIA===null&&typeof j.acertou==='boolean')acertouIA=j.acertou; if(j.explicacao)explicacao=qfLimparTexto(j.explicacao);}catch(e){} }
+  // Sinais do texto da explicação
+  var textoDizAcertou=/você acertou|acertou a questão|alternativa marcada está correta|marcada está certa|resposta está correta/i.test(explicacao);
+  var textoDizErrou=/você errou|errou a questão|alternativa marcada está (in)?correta|marcada está errada|resposta está errada/i.test(explicacao)&&!/não errou/i.test(explicacao);
+  if(textoDizErrou && /marcada está correta/i.test(explicacao)) textoDizErrou=false;
+  var mCertaTexto=explicacao.match(/alternativa certa (?:é|seria)?\s*(?:a\s*)?(?:letra\s*)?([A-E])\b/i)||explicacao.match(/correta é a (?:letra\s*)?([A-E])\b/i)||explicacao.match(/gabarito[^A-E]{0,20}([A-E])\b/i);
+  var certaTexto=mCertaTexto?mCertaTexto[1].toUpperCase():'';
+  if(!certa && certaTexto) certa=certaTexto;
+  // Se o texto afirma acerto e nenhuma certa confiável, a certa é a marcada
+  if(textoDizAcertou && !textoDizErrou && (!certa || certa===marcada)) certa=marcada;
+  var contradicao=false;
+  if(certa && certaTexto && certa!==certaTexto) contradicao=true;
+  if(textoDizAcertou && certa && certa!==marcada) contradicao=true;
+  if(textoDizErrou && certa && certa===marcada) contradicao=true;
+  if(acertouIA!==null && certa && acertouIA!==(certa===marcada)) contradicao=true;
+  if(acertouIA===true && textoDizErrou) contradicao=true;
+  if(acertouIA===false && textoDizAcertou) contradicao=true;
+  // Veredito SEMPRE derivado de marcada == certa; em contradição, sem veredito
+  var acertou=null;
+  if(!contradicao && certa) acertou=(certa===marcada);
+  else if(contradicao){ certa=''; }
+  return {correta:certa,acertou:acertou,explicacao:explicacao,enunciado:String(d.enunciado||d.pergunta||'').trim(),contradicao:contradicao};
 }
 function qfSalvarErro(){
   if(!_qfUltima) return;
