@@ -7121,6 +7121,23 @@ function mostrarAvisoPomodoro(titulo, detalhe){
   document.body.appendChild(box);
 }
 function fecharAvisoPomodoro(){ var el=document.getElementById('pomoAlarmeAviso'); if(el) el.remove(); }
+/* Intersticial do Pomodoro: aparece sozinho DEPOIS do alarme/frase ao cumprir a meta.
+   Placeholder discreto; Premium nunca vê. Trocar o miolo quando conectar a rede real. */
+function mostrarIntersticialPomodoro(){
+  if(typeof anunciosAtivos!=='function' || !anunciosAtivos()) return;
+  setTimeout(function(){
+    if(!anunciosAtivos()) return;
+    var antigo=document.getElementById('pomoIntersticial'); if(antigo) antigo.remove();
+    var ov=document.createElement('div'); ov.id='pomoIntersticial';
+    ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px';
+    ov.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center" role="dialog" aria-modal="true" aria-label="Anúncio">'
+      +'<div style="font-size:44px">📢</div><h3 style="margin:8px 0">Espaço de anúncio</h3>'
+      +'<div class="muted">Assine o Premium e tire os anúncios 👑</div>'
+      +'<button type="button" class="btn" style="margin-top:14px" onclick="fecharIntersticialPomodoro()">Fechar</button></div>';
+    document.body.appendChild(ov);
+  },2500);
+}
+function fecharIntersticialPomodoro(){ var el=document.getElementById('pomoIntersticial'); if(el) el.remove(); }
 function zerarCiclosHoje(){
   garantirCiclosDoDia();
   if(!DB.pomoCiclosData.ciclos){ toast('Nenhum ciclo para zerar'); return; }
@@ -7169,6 +7186,7 @@ function pomoTerminou(){
   mostrarAvisoPomodoro('🎉 Pomodoro concluído!', pausaLonga?'Hora da pausa longa de 15 min 🌴 — descanse de verdade.':'Pausa curta de 5 min ☕ — levante e tome água.');
   toast('🎉 Pomodoro concluído! '+(pausaLonga?'Hora da pausa longa 🌴':'Pausa curta de 5 min ☕'));
   setPausaPomodoro(pausaLonga?15:5);
+  mostrarIntersticialPomodoro();
 }
 function togglePomodoro(){
   if(pomoAtivo){
@@ -7396,6 +7414,7 @@ function atualizarAnuncios(){
   if(ad) ad.style.display=mostrar?'flex':'none';
   if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
   var seqAd=document.getElementById('seqAnuncio'); if(seqAd) seqAd.innerHTML=anuncioHTML('sequencia');
+  if(typeof atualizarAnuncioCronograma==='function') atualizarAnuncioCronograma();
   var idiAd=document.getElementById('idiomaAnuncio'); if(idiAd) idiAd.innerHTML=anuncioHTML('idiomas');
   if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
 }
@@ -7411,6 +7430,7 @@ function mostrarAnuncioQuestao(origem){
    - Questões reais: quantidade livre; 1 anúncio discreto a cada 5 rodadas geradas.
    - Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas.
    - Cronograma: 1 anúncio discreto a cada cronograma criado/gerado, sem bloquear o resultado.
+   - Pomodoro: intersticial depois do alarme ao cumprir a meta de foco.
    - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
    - Nada de anúncio na saída da conta. */
 var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
