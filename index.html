@@ -565,6 +565,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="editais-facil.js"></script>
+<script src="editais-novos.js"></script>
 <script src="enem-questoes.js"></script>
 <script src="militar-questoes.js"></script>
 <script src="textos-base.js"></script>
@@ -701,7 +702,23 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <span class="pill" data-nivel="nível médio" onclick="simplesEscolherNivel(this)">Médio</span>
         <span class="pill" data-nivel="nível superior" onclick="simplesEscolherNivel(this)">Superior</span>
       </div>
-      <div class="muted" style="margin-top:8px;line-height:1.55">O app busca o conteúdo programático desse cargo (se o edital novo ainda não saiu, usa o anterior e avisa), monta um cronograma de 60 dias com 3 matérias por dia e te leva direto para a missão de hoje. Depois você ajusta o que quiser no modo avançado.</div>
+      <div class="field-label">⏰ Quanto tempo você vai estudar por dia?</div>
+      <div class="pillrow" id="simplesHorasRow">
+        <span class="pill" data-horas="1" onclick="simplesEscolherHoras(this)">1h</span>
+        <span class="pill on" data-horas="2" onclick="simplesEscolherHoras(this)">2h</span>
+        <span class="pill" data-horas="3" onclick="simplesEscolherHoras(this)">3h</span>
+        <span class="pill" data-horas="4" onclick="simplesEscolherHoras(this)">4h</span>
+        <span class="pill" data-horas="6" onclick="simplesEscolherHoras(this)">6h ou mais</span>
+      </div>
+      <div class="field-label">📅 Em quantos dias quer o plano?</div>
+      <div class="pillrow" id="simplesDiasRow">
+        <span class="pill" data-dias="30" onclick="simplesEscolherDias(this)">30 dias</span>
+        <span class="pill on" data-dias="60" onclick="simplesEscolherDias(this)">60 dias</span>
+        <span class="pill" data-dias="90" onclick="simplesEscolherDias(this)">90 dias</span>
+        <span class="pill" data-dias="120" onclick="simplesEscolherDias(this)">120 dias</span>
+        <span class="pill" data-dias="180" onclick="simplesEscolherDias(this)">180 dias</span>
+      </div>
+      <div class="muted" style="margin-top:8px;line-height:1.55">O app busca o conteúdo programático desse cargo (se o edital novo ainda não saiu, usa o anterior e avisa), monta o cronograma no tempo que você escolheu, com 3 matérias por dia, e te leva direto para a missão de hoje. Depois você ajusta o que quiser no modo avançado.</div>
       <button type="button" class="btn" id="btnModoSimples" style="margin-top:12px" onclick="comecarModoSimples()">🚀 Começar agora</button>
       <div id="modoSimplesStatus" style="margin-top:8px"></div>
     </div>
@@ -1683,6 +1700,8 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <span class="pill on" id="vaTipo-concurso" onclick="vaSetTipo('concurso')">🏛️ Concurso</span>
         <span class="pill" id="vaTipo-enem" onclick="vaSetTipo('enem')">🎓 ENEM</span>
       </div>
+      <label class="field-label" for="vaCargo">🎯 Videoaulas do meu cargo</label>
+      <select class="field" id="vaCargo" onchange="renderVideoaulas()"><option value="">Todos os cargos</option></select>
       <input class="field" id="vaBusca" placeholder="🔎 Buscar matéria ou assunto… Ex.: crase" oninput="renderVideoaulas()" style="margin-top:10px">
       <div class="muted" id="vaContagem" style="margin-top:8px"></div>
     </div>
@@ -2469,14 +2488,51 @@ setTimeout(renderPainelHoje,800);
 var _vaTipo='concurso',_vaAberta=null;
 function vaSetTipo(t){ _vaTipo=t; ['concurso','enem'].forEach(function(x){ var el=document.getElementById('vaTipo-'+x); if(el) el.classList.toggle('on',x===t); }); renderVideoaulas(); }
 function vaNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+var VA_CARGOS_EXTRAS=[
+ {id:'va-acs',concurso:'Saúde',cargo:'Agente Comunitário de Saúde',materias:['Português','Matemática','Saúde Pública','SUS']},
+ {id:'va-ace',concurso:'Saúde',cargo:'Agente de Combate às Endemias',materias:['Português','Matemática','Saúde Pública','SUS']},
+ {id:'va-adm',concurso:'Prefeitura',cargo:'Assistente Administrativo',materias:['Português','Matemática','Informática','Direito Administrativo','Direito Constitucional','Raciocínio Lógico']}
+];
+function vaMateriasDoCargo(e){
+  if(e.materias) return e.materias;
+  var out=[];
+  ['basicos','especificos'].forEach(function(g){ ((e.grupos||{})[g]||[]).forEach(function(m){ if(out.indexOf(m.materia)<0) out.push(m.materia); }); });
+  return out;
+}
+function vaMateriaCasa(aulaMateria,materiasCargo){
+  var a=vaNorm(aulaMateria).replace('lingua portuguesa','portugues');
+  return materiasCargo.some(function(m){
+    var n=vaNorm(m).replace(/^nocoes de /,'').replace('lingua portuguesa','portugues');
+    return n===a||n.indexOf(a)>=0||a.indexOf(n)>=0;
+  });
+}
+function vaPopularCargos(){
+  var sel=document.getElementById('vaCargo'); if(!sel||sel.options.length>1) return;
+  var cargos=VA_CARGOS_EXTRAS.concat(typeof editaisFacil==='function'?editaisFacil():[]);
+  cargos.forEach(function(e){
+    var o=document.createElement('option'); o.value=e.id;
+    o.textContent=e.concurso+' · '+e.cargo; sel.appendChild(o);
+  });
+}
 function renderVideoaulas(){
   var lista=document.getElementById('vaLista'); if(!lista) return;
+  vaPopularCargos();
   var busca=vaNorm((document.getElementById('vaBusca')||{}).value||'');
+  var cargoId=(document.getElementById('vaCargo')||{}).value||'';
+  var cargoSel=null;
+  if(cargoId&&_vaTipo==='concurso'){
+    cargoSel=VA_CARGOS_EXTRAS.concat(typeof editaisFacil==='function'?editaisFacil():[]).find(function(e){return e.id===cargoId;});
+  }
   var aulas=(typeof VIDEOAULAS!=='undefined'?VIDEOAULAS:[]).filter(function(a){
-    return a.tipo===_vaTipo&&(!busca||vaNorm(a.materia+' '+a.assunto+' '+a.titulo).indexOf(busca)>=0);
+    if(a.tipo!==_vaTipo) return false;
+    if(cargoSel){
+      var doCargo=a.cargo&&vaNorm(cargoSel.concurso+' '+cargoSel.cargo).indexOf(vaNorm(a.cargo))>=0;
+      if(!doCargo&&!vaMateriaCasa(a.materia,vaMateriasDoCargo(cargoSel))) return false;
+    }
+    return !busca||vaNorm(a.materia+' '+a.assunto+' '+a.titulo+' '+(a.cargo||'')).indexOf(busca)>=0;
   });
   var cont=document.getElementById('vaContagem');
-  if(cont) cont.textContent=aulas.length+' videoaula(s) de '+(_vaTipo==='enem'?'ENEM':'concurso')+' — toque num assunto para assistir aqui dentro.';
+  if(cont) cont.textContent=aulas.length+' videoaula(s) '+(cargoSel?'para '+cargoSel.cargo:'de '+(_vaTipo==='enem'?'ENEM':'concurso'))+' — toque num assunto para assistir aqui dentro.';
   var porMateria={},ordem=[];
   aulas.forEach(function(a){ if(!porMateria[a.materia]){porMateria[a.materia]=[];ordem.push(a.materia);} porMateria[a.materia].push(a); });
   lista.innerHTML=ordem.length?ordem.map(function(mat,mi){
@@ -11320,6 +11376,19 @@ function simplesEscolherConcurso(nome){
   var el=document.getElementById('simplesConcurso'); if(el){ el.value=nome; }
   var cargo=document.getElementById('simplesCargo'); if(cargo) cargo.focus();
 }
+function simplesEscolherHoras(el){ document.querySelectorAll('#simplesHorasRow .pill').forEach(function(p){p.classList.remove('on');}); el.classList.add('on'); }
+function simplesEscolherDias(el){ document.querySelectorAll('#simplesDiasRow .pill').forEach(function(p){p.classList.remove('on');}); el.classList.add('on'); }
+function simplesTempo(){
+  var h=document.querySelector('#simplesHorasRow .pill.on');
+  var d=document.querySelector('#simplesDiasRow .pill.on');
+  return {horas:h?parseFloat(h.getAttribute('data-horas'))||2:2, dias:d?parseInt(d.getAttribute('data-dias'),10)||60:60};
+}
+function simplesAplicarTempo(){
+  var t=simplesTempo();
+  if(typeof setDias==='function') setDias(t.dias);
+  var campo=document.getElementById('horasPorDia'); if(campo) campo.value=t.horas;
+  return t;
+}
 function simplesEscolherNivel(el){
   document.querySelectorAll('#simplesNivelRow .pill').forEach(function(p){ p.classList.remove('on'); });
   el.classList.add('on');
@@ -11412,7 +11481,7 @@ function comecarComEditalFacil(e,status){
   if(!parsed.ordem.length) return false;
   document.getElementById('concursoPesquisaIA').value=e.concurso+(e.estado?' - '+e.estado:'');
   document.getElementById('cargoPretendido').value=e.cargo;
-  if(typeof setDias==='function') setDias(60);
+  simplesAplicarTempo();
   if(typeof setEstilo==='function') setEstilo('fixo3');
   window._editalTextoIntegral=null; window._editalPreview=null;
   window._origemConteudoEdital='edital';
@@ -11462,7 +11531,7 @@ async function comecarModoSimples(){
   var cargoBusca=cargo+(nivel?' ('+nivel+')':'');
   document.getElementById('concursoPesquisaIA').value=concursoBusca;
   document.getElementById('cargoPretendido').value=cargoBusca;
-  if(typeof setDias==='function') setDias(60);
+  simplesAplicarTempo();
   if(typeof setEstilo==='function') setEstilo('fixo3');
   var antes=(DB.cronogramas||[]).length;
   try{
