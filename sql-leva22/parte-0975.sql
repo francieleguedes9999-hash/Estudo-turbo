@@ -1,0 +1,43 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Engenheiro Civil','Fundatec','Prefeitura Municipal de São Martinho/RS',2026,enunciado,alternativas,gabarito,explicacao,'multipla','Prova oficial (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_prova/153546/fundatec-2026-prefeitura-de-sao-martinho-rs-engenheiro-civil-prova.pdf | Gabarito oficial definitivo (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_gabarito/153546/fundatec-2026-prefeitura-de-sao-martinho-rs-engenheiro-civil-gabarito.pdf','superior','Engenharia','Sul' from (values ('Engenharia Civil','Engenharia civil e obras públicas','Uma edificação administrativa possui duas paredes internas destinadas à execução
+de alvenaria de vedação. A primeira parede possui 8,0 m de comprimento e 3,0 m de altura, contendo
+duas janelas de 1,50 m × 1,20 m e uma porta de 0,90 m × 2,10 m. A segunda parede possui
+5,0 m de comprimento e 3,0 m de altura, contendo uma janela de 2,00 m × 1,00 m e uma porta de
+0,80 m × 2,10 m. Considerando os critérios de medição do SINAPI, assinale a alternativa que
+apresenta corretamente a área líquida total a ser orçada.','{"A": "39,00 m².", "B": "34,11 m².", "C": "31,90 m².", "D": "29,83 m²."}'::jsonb,'D','A alternativa D está correta: “29,83 m².”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','De acordo com a NBR 7211:2022, a dimensão máxima característica (DMC) do
+agregado é determinada a partir da análise granulométrica obtida por peneiramento. Durante o ensaio
+de um agregado graúdo, foram obtidos os seguintes valores de retenção acumulada:
+ Peneira 19 mm → 2%.
+ Peneira 25 mm → 4%.
+ Peneira 32 mm → 6%.
+ Peneira 38 mm → 18%.
+Com base nesses resultados, a dimensão máxima característica do agregado corresponde a:','{"A": "19 mm.", "B": "25 mm.", "C": "32 mm.", "D": "38 mm."}'::jsonb,'C','A alternativa C está correta: “32 mm.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','De acordo com a NBR 6118:2026, nas vigas de concreto armado submetidas à flexão
+simples, a armadura lateral mínima de pele, por face da alma, deve corresponder a qual percentual
+da área da alma da viga?','{"A": "0,05%.", "B": "0,10%.", "C": "0,15%.", "D": "0,20%. 06 – ENGENHEIRO CIVIL"}'::jsonb,'B','A alternativa B está correta: “0,10%.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','De acordo com os critérios de comportamento estrutural previstos na
+NBR 6118:2026, a classificação de uma sapata como rígida ou flexível influencia diretamente a forma
+de distribuição dos esforços internos e o modelo de cálculo adotado. Sobre esse tema, assinale a
+alternativa correta.','{"A": "Sapatas rígidas apresentam distribuição uniforme de tensões no solo, independentemente das dimensões do pilar.", "B": "Em sapatas flexíveis, os efeitos de flexão tendem a ser mais significativos devido à menor altura relativa da fundação.", "C": "A classificação da sapata depende exclusivamente da resistência característica do concreto utilizado.", "D": "Sapatas flexíveis são obrigatoriamente associadas a pilares de grande excentricidade."}'::jsonb,'B','A alternativa B está correta: “Em sapatas flexíveis, os efeitos de flexão tendem a ser mais significativos devido à menor altura relativa da fundação.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Direito Administrativo','Licitações - Lei 14.133/2021','Com base na Lei nº 14.133/2021 – Lei de Licitações e Contratos Administrativos,
+acerca dos parâmetros admitidos para a definição do valor estimado em licitações de obras e serviços
+de engenharia, analise as assertivas a seguir:
+I. A pesquisa na base nacional de notas fiscais eletrônicas, na forma de regulamento, é
+expressamente prevista como parâmetro válido para composição do orçamento de referência.
+II. Contratações similares feitas pela Administração Pública, em execução ou concluídas nos 5 anos
+anteriores à data da pesquisa de preços, constituem parâmetro válido, desde que aplicado o índice
+de atualização correspondente.
+III. A utilização de dados de pesquisa publicada em mídia especializada é expressamente vedada
+como fonte de referência para composição do valor estimado.
+IV. O valor estimado deve ser definido exclusivamente com base no Sistema Nacional de Pesquisa de
+Custos e Índices da Construção Civil (SINAPI) ou no Sistema de Custos Referenciais de
+Obras (SICRO), sendo vedada a combinação com outras fontes de pesquisa.
+Quais estão corretas?','{"A": "Apenas I.", "B": "Apenas I e II.", "C": "Apenas III e IV.", "D": "I, II, III e IV."}'::jsonb,'A','A alternativa A está correta: “Apenas I.”. Tema: Licitações - Lei 14.133/2021 (Direito Administrativo); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','O módulo resistente à flexão é uma propriedade geométrica da seção transversal
+utilizada na análise de tensões em elementos estruturais submetidos à flexão. Para seções
+retangulares, essa grandeza depende diretamente das dimensões da base e da altura da peça
+estrutural. Considerando uma viga com seção transversal retangular de 25 cm de base e 60 cm de
+altura, assinale a alternativa que apresenta corretamente o módulo resistente elástico dessa seção.','{"A": "9.000 cm³.", "B": "12.500 cm³.", "C": "15.000 cm³.", "D": "18.000 cm³."}'::jsonb,'C','A alternativa C está correta: “15.000 cm³.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','Conforme os critérios estabelecidos pela NBR 5626:2020, as instalações prediais de
+água devem ser projetadas de modo a garantir condições adequadas de pressão e funcionamento dos
+aparelhos sanitários, considerando tanto condições estáticas quanto dinâmicas de operação. Acerca
+dessas condições de pressão, assinale a alternativa correta.','{"A": "As sobrepressões decorrentes de transientes hidráulicos devem ser consideradas no dimensionamento das tubulações, não podendo superar 200 kPa em relação à pressão dinâmica prevista em projeto.", "B": "A pressão estática máxima em qualquer ponto de utilização da instalação predial pode atingir 600 kPa, desde que haja válvula redutora de pressão no sistema.", "C": "A pressão dinâmica mínima nos pontos de utilização deve ser de 5 kPa para qualquer aparelho sanitário.", "D": "As pressões dinâmicas das tubulações de água fria e água quente devem possuir diferença mínima de 150 kPa nos misturadores."}'::jsonb,'A','A alternativa A está correta: “As sobrepressões decorrentes de transientes hidráulicos devem ser consideradas no dimensionamento das tubulações, não podendo superar 200 kPa em relação à pressão dinâmica prevista”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','De acordo com a NBR 6122:2022, a execução de fundações superficiais exige
+cuidados específicos relacionados à preparação da base de apoio, visando garantir melhores condições
+de concretagem e proteção do elemento estrutural contra contaminação do solo. Durante a execução
+de uma sapata isolada, o engenheiro responsável determinou a aplicação de uma camada de concreto
+simples diretamente sobre o terreno previamente regularizado, antes da concretagem da fundação
+estrutural. Sobre essa camada de concreto simples, assinale a alternativa correta.','{"A": "Sua principal função é aumentar a resistência estrutural da fundação à flexão.", "B": "É obrigatória apenas em fundações profundas executadas abaixo do nível d’água.", "C": "Deve ser executada com o mesmo concreto estrutural utilizado na fundação.", "D": "Deve possuir espessura mínima de 5 cm, conforme recomendação normativa."}'::jsonb,'D','A alternativa D está correta: “Deve possuir espessura mínima de 5 cm, conforme recomendação normativa.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;

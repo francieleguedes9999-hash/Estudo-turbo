@@ -1,0 +1,17 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Especialista em Assuntos Educacionais Supervisor Escolar','FURB','Secretaria de Estado da Educação de Santa Catarina (SED/SC)',2026,enunciado,alternativas,gabarito,explicacao,'multipla','https://concursos.furb.br/concurso/518 | Prova objetiva com gabarito oficial (consulta pública): https://anexos-r2.selecao.net.br/uploads/342/concursos/518/anexos/1e2db286-a53a-4e16-bcc3-676f93ba4202.zip','superior','Educação','Sul' from (values ('Educação','Práticas pedagógicas','O Censo Escolar 2025 registrou que as matrículas na
+educação profissional e tecnológica cresceram 68,4%
+em cinco anos no Brasil, atingindo mais de 3,1 milhões
+de estudantes, com as redes estaduais respondendo por
+81,7% das matrículas públicas. No mesmo período, o
+percentual de alunos da rede pública em tempo integral
+passou de 15,1% para 25,8%, patamar que
+correspondeu à meta estabelecida para o ciclo decenal
+encerrado em 2024. Os dados revelam ainda
+disparidades expressivas entre estados: enquanto o
+Piauí atingiu 68,8% de articulação técnica entre ensino
+médio e educação profissional na rede pública, o
+Amazonas registrou 5,2%. Considerando os
+fundamentos normativos da educação brasileira, os
+princípios do planejamento educacional e os critérios de
+avaliação institucional, esse conjunto de dados indica
+avanço de trajetória e:','{"A": "Revela que a concentração das matrículas nos eixos de \"gestão e negócios\" e \"ambiente e saúde\" comprova que a política pública está respondendo adequadamente às demandas produtivas dos territórios, o que constitui critério central de avaliação da qualidade da oferta da Educação Profissional e Tecnológica.", "B": "Evidencia que a persistência de disparidades territoriais expressivas e a insuficiência dos indicadores de acesso para capturar intencionalidade pedagógica e capacidade institucional das redes exigem que a avaliação da política pública mobilize dimensões que o Censo Escolar não mensura isoladamente.", "C": "Demonstra que as disparidades territoriais identificadas entre estados expressam o exercício legítimo da autonomia federativa na definição de prioridades educacionais, sem que configurem, por si mesmas, falha de coordenação da política nacional.", "D": "Sugere que o alcance do patamar previsto para o ciclo decenal encerrado em 2024 no tempo integral indica que os instrumentos de planejamento e monitoramento adotados foram suficientes para orientar a expansão com qualidade nas redes públicas.", "E": "Aponta que a concentração de 81,7% das matrículas públicas nas redes estaduais demonstra que o regime de colaboração federativa está distribuindo adequadamente as responsabilidades de oferta entre os entes, com papel complementar e proporcional da rede federal."}'::jsonb,'B','A alternativa B está correta: “Evidencia que a persistência de disparidades territoriais expressivas e a insuficiência dos indicadores de acesso para capturar intencionalidade pedagógica e capacidade institucion”. Tema: Práticas pedagógicas (Educação); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;

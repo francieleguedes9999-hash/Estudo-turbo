@@ -1,0 +1,23 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Engenheiro Civil — 20H','Fundatec','Prefeitura Municipal de Getúlio Vargas/RS',2026,enunciado,alternativas,gabarito,explicacao,'multipla','Prova oficial (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_prova/154443/fundatec-2026-prefeitura-de-getulio-vargas-rs-engenheiro-civil-20h-prova.pdf | Gabarito oficial definitivo (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_gabarito/154443/fundatec-2026-prefeitura-de-getulio-vargas-rs-engenheiro-civil-20h-gabarito.pdf','superior','Engenharia','Sul' from (values ('Engenharia Civil','Engenharia civil e obras públicas','O fator de contração é um índice de grande importância no planejamento de obras
+de terraplenagem. Considerando que, para a construção do corpo de um aterro, estima-se que será
+necessário um volume de 120 m³ de solo perfeitamente compactado e que o solo da jazida escolhida
+possui um fator de contração de 0,80, assinale a alternativa que apresenta o volume de solo que
+deverá ser escavado diretamente da jazida (em estado natural) para atender a essa demanda.','{"A": "96 m³.", "B": "120 m³.", "C": "150 m³.", "D": "180 m³."}'::jsonb,'C','A alternativa C está correta: “150 m³.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','De acordo com os critérios estabelecidos pela ABNT NBR 8800:2024 para a análise
+de estruturas, as ações devem ser classificadas para a determinação dos seus efeitos. As
+ações _______________ são aquelas decorrentes do uso e da ocupação da edificação, como cargas
+de equipamentos e divisórias móveis. Por outro lado, as ações _______________ são provocadas
+por efeitos de curtíssima duração, cujos riscos de ocorrência durante a vida útil da estrutura são baixos,
+mas que não podem ser desprezadas, como explosões e colisões de veículos. Por fim, os valores das
+ações que são multiplicados pelos coeficientes de ponderação para a verificação dos estados-limites
+são denominados valores _______________.
+Assinale a alternativa que preenche, correta e respectivamente, as lacunas do trecho acima.','{"A": "variáveis – excepcionais – de cálculo", "B": "permanentes diretas – variáveis – característicos", "C": "variáveis – permanentes indiretas – nominais", "D": "permanentes diretas – excepcionais – de cálculo"}'::jsonb,'A','A alternativa A está correta: “variáveis – excepcionais – de cálculo”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','A ABNT NBR 6118:2026 estabelece critérios rigorosos para garantir a durabilidade
+(forte – ambiente marinho), para garantir a devida proteção das armaduras contra a corrosão por
+cloretos, a relação água/cimento (em massa) máxima permitida e o cobrimento nominal mínimo para
+componentes estruturais como vigas e pilares nessa região devem ser, respectivamente:
+armado que será construída em uma região de praia, classificada pela norma como CCA III
+Ambiental (CAA) e as propriedades do concreto estrutural. Considerando uma estrutura de concreto
+das estruturas de concreto mediante a correspondência entre a Classe de Agressividade','{"A": "0,70 e 25 mm.", "B": "0,65 e 30 mm.", "C": "0,60 e 35 mm.", "D": "0,55 e 40 mm. 06 – ENGENHEIRO CIVIL – 20H"}'::jsonb,'D','A alternativa D está correta: “0,55 e 40 mm. 06 – ENGENHEIRO CIVIL – 20H”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.'),('Engenharia Civil','Engenharia civil e obras públicas','Para realizar a análise estrutural elástica de uma estrutura de concreto armado, o
+engenheiro necessita estimar o módulo de elasticidade inicial (Eci) do material. O projeto especificou
+um concreto da classe C25 (fck igual a 25 MPa) com agregado graúdo de granito. Assinale a alternativa
+que apresenta o valor correto do módulo de elasticidade inicial para esse concreto, considerando que
+para o granito o fator do agregado é igual a 1,0.','{"A": "21 GPa.", "B": "23,5 GPa.", "C": "25 GPa.", "D": "28 GPa."}'::jsonb,'D','A alternativa D está correta: “28 GPa.”. Tema: Engenharia civil e obras públicas (Engenharia Civil); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;

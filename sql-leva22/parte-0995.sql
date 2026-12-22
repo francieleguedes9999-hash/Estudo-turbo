@@ -1,0 +1,28 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Professor de Iniciação Desportiva Voleibol','FURB','Prefeitura Municipal de Maravilha/SC',2026,enunciado,alternativas,gabarito,explicacao,'multipla','https://concursos.furb.br/concurso/553 | Prova objetiva com gabarito oficial (consulta pública): https://anexos-r2.selecao.net.br/uploads/342/concursos/553/anexos/766ccf91-e25d-4a79-89fc-9c0a019a1e03.zip','superior','Educação','Sul' from (values ('Educação','Tecnologias na educação','Em 90 minutos de treino, um adolescente inicialmente
+bem hidratado passa de 50,0 para 50,5 kg. As pesagens
+são realizadas na mesma balança, com roupas secas e
+após esvaziamento vesical. Ele ingeriu 1,5 L de bebida
+com sódio e carboidratos a 6 g/100 mL, sem outros
+alimentos ou líquidos. A equipe atribui o ganho à
+reposição energética e propõe manter o volume
+obrigatório para toda a turma. A interpretação dos dados
+e da proposta é:','{"A": "A bebida forneceu 90 g de carboidratos; reduzir exatamente 500 mL na sessão seguinte estabelece o volume individual de reposição para as demais sessões.", "B": "A bebida forneceu 90 g de carboidratos; o ganho de 500 g pode ser adotado como margem preventiva de hidratação para sessões semelhantes.", "C": "A bebida forneceu 90 g de carboidratos; o ganho de 500 g demanda reavaliação do volume individual de ingestão, mesmo com reposição de sódio.", "D": "A bebida forneceu 90 g de carboidratos; o ganho de 500 g corresponde à recuperação energética e justifica conservar o volume utilizado.", "E": "A bebida forneceu 90 g de carboidratos; o ganho de 500 g indica hiponatremia, a ser corrigida aumentando o sódio sem modificar o volume."}'::jsonb,'C','A alternativa C está correta: “A bebida forneceu 90 g de carboidratos; o ganho de 500 g demanda reavaliação do volume individual de ingestão, mesmo com reposição de sódio.”. Tema: Tecnologias na educação (Educação); as demais alternativas não correspondem ao comando do enunciado.'),('Educação','Tecnologias na educação','Antes e depois de um período de treinamento, um
+adolescente realiza transições do repouso para a mesma
+potência no cicloergômetro, em domínio moderado,
+abaixo do limiar de lactato. Nas avaliações repetidas,
+sem fadiga residual, o consumo de oxigênio ajusta-se
+mais rapidamente após o treinamento, mas conserva os
+valores de repouso e estado estável. Admita demanda
+energética equivalente e acoplamento entre consumo
+muscular de oxigênio e ressíntese oxidativa de ATP
+(trifosfato de adenosina). A interpretação fisiológica
+dessa mudança é:','{"A": "O ajuste mais rápido corresponde a maior consumo máximo de oxigênio; a elevação do teto aeróbio é expressa pela redução do tempo de ajuste.", "B": "O ajuste mais rápido reduz o déficit inicial de oxigênio e a contribuição não oxidativa na transição, sem alteração do custo em estado estável.", "C": "O ajuste mais rápido amplia o déficit inicial de oxigênio; o crescimento antecipado do consumo aumenta a participação não oxidativa na transição entre condições.", "D": "O déficit inicial permanece semelhante, desde que repouso e estado estável coincidam; a velocidade intermediária do ajuste não participa do cálculo dessa diferença acumulada. PROFESSOR DE INICIAÇÃO DESPORTIVA - VOLEIBOL - 1 8", "E": "O ajuste mais rápido pode indicar melhora da economia de exercício; a energia necessária para manter a potência diminui com a antecipação do equilíbrio."}'::jsonb,'B','A alternativa B está correta: “O ajuste mais rápido reduz o déficit inicial de oxigênio e a contribuição não oxidativa na transição, sem alteração do custo em estado estável.”. Tema: Tecnologias na educação (Educação); as demais alternativas não correspondem ao comando do enunciado.'),('Serviço Social','SUAS e assistência social','Em um núcleo de iniciação, os recém-chegados
+executam as tarefas propostas e relatam bom
+acolhimento pelos colegas. Entretanto, suas preferências
+raramente são consideradas: os participantes antigos
+escolhem os desafios e conservam as funções de
+liderança. A coordenação analisará possíveis
+intervenções e seus efeitos na participação do grupo. À
+luz da teoria da autodeterminação, a proposta que atua
+diretamente sobre a necessidade psicológica
+evidenciada pelo relato é:','{"A": "Compartilhar a definição dos desafios e suas justificativas, distribuir funções de decisão entre antigos e recém-chegados e acompanhar a participação nas escolhas coletivas.", "B": "Alternar responsáveis pelos materiais e pelos registros, mantendo a escolha dos desafios com professor e antigos e avaliando participação pelo cumprimento dessas funções.", "C": "Decidir os desafios por maioria simples e conservar as lideranças mais votadas, tomando o resultado das votações como medida de autonomia dos recém-chegados.", "D": "Promover encontros de convivência e duplas de acolhimento, aguardando maior integração dos recém-chegados antes de modificar sua participação nas decisões sobre os desafios.", "E": "Ampliar o retorno individual sobre a execução e graduar as metas técnicas, mantendo as decisões com os antigos até os recém-chegados alcançarem desempenho superior."}'::jsonb,'A','A alternativa A está correta: “Compartilhar a definição dos desafios e suas justificativas, distribuir funções de decisão entre antigos e recém-chegados e acompanhar a participação nas escolhas coletivas.”. Tema: SUAS e assistência social (Serviço Social); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;

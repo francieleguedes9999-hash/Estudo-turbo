@@ -1,0 +1,31 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Contador','Fundatec','Prefeitura Municipal de Agudo/RS',2026,enunciado,alternativas,gabarito,explicacao,'multipla','Prova oficial (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_prova/143809/fundatec-2026-prefeitura-de-agudo-rs-contador-prova.pdf | Gabarito oficial definitivo (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_gabarito/143809/fundatec-2026-prefeitura-de-agudo-rs-contador-gabarito.pdf','superior','Fiscal','Sul' from (values ('Direito Constitucional','Direitos e garantias fundamentais','Com base na Constituição Federal de 1988 e na Lei Complementar nº 101/2000
+(Lei de Responsabilidade Fiscal – LRF), analise as assertivas a seguir:
+I. Leis de iniciativa do Poder Executivo estabelecerão: o plano plurianual, as diretrizes
+orçamentárias, e os orçamentos anuais.
+II. A lei de diretrizes orçamentárias compreenderá as metas e prioridades da administração pública
+federal, estabelecerá as diretrizes de política fiscal e respectivas metas, em consonância com
+trajetória sustentável da dívida pública, orientará a elaboração da lei orçamentária anual, disporá
+sobre as alterações na legislação tributária e estabelecerá a política de aplicação das agências
+financeiras oficiais de fomento.
+III. A responsabilidade na gestão fiscal pressupõe a ação planejada e transparente, em que se
+previnem riscos e corrigem desvios capazes de afetar o equilíbrio das contas públicas.
+Quais estão corretas?','{"A": "Apenas I.", "B": "Apenas I e II.", "C": "Apenas I e III.", "D": "Apenas II e III.", "E": "I, II e III."}'::jsonb,'E','A alternativa E está correta: “I, II e III.”. Tema: Direitos e garantias fundamentais (Direito Constitucional); as demais alternativas não correspondem ao comando do enunciado.'),('Direito Administrativo','Agentes públicos e regime jurídico','Sobre o instituto da reversão, previsto no Regime Jurídico do Município, assinale a
+alternativa correta.','{"A": "A reversão pode ocorrer mesmo sem comprovação de capacidade física ou mental do servidor.", "B": "A reversão ocorre exclusivamente por iniciativa do servidor.", "C": "Não poderá ocorrer reversão para servidor que tiver completado 70 anos de idade.", "D": "A reversão permite o retorno a qualquer cargo compatível, independentemente de ser o anteriormente ocupado.", "E": "Após revertido, o servidor perde o direito de contar o tempo de aposentadoria para futura aposentadoria."}'::jsonb,'C','A alternativa C está correta: “Não poderá ocorrer reversão para servidor que tiver completado 70 anos de idade.”. Tema: Agentes públicos e regime jurídico (Direito Administrativo); as demais alternativas não correspondem ao comando do enunciado.'),('Raciocínio Lógico','Lógica proposicional','Considerando o conceito de proposição simples, entendida como aquela que pode ser
+classificada como verdadeira ou falsa, mas não ambas simultaneamente, analise as assertivas abaixo:
+I. O servidor Carlos tem mais de 10 anos de serviço público.
+II. Todo servidor concursado tem estabilidade.
+III. A gratificação por produtividade será paga este mês.
+IV. Se o servidor faltar sem justificativa, ele será advertido.
+V. O setor de protocolo funciona das 8h às 17h.
+Quais proposições acima NÃO são simples?','{"A": "Apenas IV.", "B": "Apenas I e III.", "C": "Apenas II e V.", "D": "Apenas III e IV.", "E": "Apenas I, II e III."}'::jsonb,'A','A alternativa A está correta: “Apenas IV.”. Tema: Lógica proposicional (Raciocínio Lógico); as demais alternativas não correspondem ao comando do enunciado.'),('Direito Administrativo','Agentes públicos e regime jurídico','Sobre função gratificada e cargo em comissão, previstos no Regime Jurídico do
+Município, assinale a alternativa correta.','{"A": "A função de confiança deve ser exercida apenas por servidor efetivo e é provida por função gratificada.", "B": "A função de confiança pode ser exercida por qualquer cidadão, independentemente de vínculo com o Município.", "C": "A função gratificada pode ser acumulada com cargo em comissão quando houver previsão legal.", "D": "A função gratificada suspende o vencimento do cargo efetivo, sendo paga isoladamente.", "E": "O servidor que exerce função gratificada perde o direito ao seu valor quando sair de férias."}'::jsonb,'A','A alternativa A está correta: “A função de confiança deve ser exercida apenas por servidor efetivo e é provida por função gratificada.”. Tema: Agentes públicos e regime jurídico (Direito Administrativo); as demais alternativas não correspondem ao comando do enunciado.'),('Direito Administrativo','Licitações - Lei 14.133/2021','Analise as seguintes assertivas sobre a legislação para as licitações públicas e assinale
+a alternativa correta.
+I. O contrato deverá estabelecer com clareza e precisão as obrigações das partes, as condições de
+execução, o preço e as demais cláusulas necessárias para resguardar o cumprimento de seu
+objeto.
+II. Pela inexecução total ou parcial do contrato, a Administração poderá, garantida a prévia defesa,
+aplicar ao contratado as seguintes sanções: i – advertência; ii – multa; iii – impedimento de licitar
+e contratar; iv – declaração de inidoneidade.
+III. Nas licitações realizadas no âmbito da Administração Pública, será assegurado tratamento
+diferenciado e favorecido às microempresas e empresas de pequeno porte, nos termos da Lei
+Complementar nº 123, de 14 de dezembro de 2006.','{"A": "Todas as assertivas estão corretas.", "B": "Todas as assertivas estão incorretas.", "C": "Apenas as assertivas I e II estão corretas.", "D": "Apenas as assertivas I e III estão corretas.", "E": "Apenas as assertivas II e III estão corretas."}'::jsonb,'A','A alternativa A está correta: “Todas as assertivas estão corretas.”. Tema: Licitações - Lei 14.133/2021 (Direito Administrativo); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;

@@ -1,0 +1,38 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Professor Educação Especial','FAU','Prefeitura Municipal de Terra Roxa/PR',2026,enunciado,alternativas,gabarito,explicacao,'multipla','Prova oficial (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_prova/149678/fau-2026-prefeitura-de-terra-roxa-pr-professor-educacao-especial-prova.pdf | Gabarito oficial definitivo (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_gabarito/149678/fau-2026-prefeitura-de-terra-roxa-pr-professor-educacao-especial-gabarito.pdf','superior','Educação','Sul' from (values ('Matemática','Aritmética e problemas','Uma determinada marca de café solúvel oferece uma lata de café com 200 gramas. Em
+uma promoção, informando a compra dessas 200 gramas, o cliente paga somente 180
+gramas. O valor de venda deste produto nesta promoção é de R$ 27,90. Com base nestas
+informações, o valor deste produto sem a promoção seria de:','{"A": "R$ 28,60.", "B": "R$ 29,40.", "C": "R$ 30,50.", "D": "R$ 31,00.", "E": "R$ 32,25."}'::jsonb,'D','A alternativa D está correta: “R$ 31,00.”. Tema: Aritmética e problemas (Matemática); as demais alternativas não correspondem ao comando do enunciado.'),('Matemática','Aritmética e problemas','Em um site de vendas, o valor do frete é cobrado de acordo com o valor de venda do
+produto e o valor foi fixado para o mês de março como sendo de 2,5% do valor total da
+venda. Um vendedor realizou a venda de três produtos para o mesmo consumidor, o valor
+de cada produto foi respectivamente de R$ 126,40, R$ 80,80 e R$ 144,00. Assim, o valor do
+frete para a entrega dos produtos é igual a:','{"A": "R$ 8,58.", "B": "R$ 8,68.", "C": "R$ 8,78.", "D": "R$ 8,88.", "E": "R$ 8,98."}'::jsonb,'C','A alternativa C está correta: “R$ 8,78.”. Tema: Aritmética e problemas (Matemática); as demais alternativas não correspondem ao comando do enunciado.'),('Português','Interpretação de texto','Assinale a alternativa que apresente a circunstância estabelecida pelo termo em
+destaque no período: O derretimento foi tão extremo em 2022 que a rocha nua que
+permaneceu enterrada por milênios ressurgiu em um local, enquanto corpos e até mesmo
+um avião perdido em outro lugar nos Alpes décadas atrás foram recuperados.','{"A": "Intensidade.", "B": "Tempo.", "C": "Negação.", "D": "Modo.", "E": "Dúvida."}'::jsonb,'A','A alternativa A está correta: “Intensidade.”. Tema: Interpretação de texto (Português); as demais alternativas não correspondem ao comando do enunciado.'),('Português','Classes de palavras','Considere as seguintes afirmações acerca do trecho “A análise de DNA permitiu a
+identificação de um alpinista que estava desaparecido desde 1986. Em setembro daquele
+ano, um alpinista alemão, que tinha 38 anos na época, foi dado como desaparecido depois
+de não retornar de uma caminhada” e assinale a alternativa CORRETA:
+I - As palavras desde e em são preposições.
+II - A palavra época é uma paroxítona.
+III - As palavras alpinista e caminhada são substantivos.','{"A": "Todas as afirmativas são incorretas.", "B": "Apenas as afirmativas I e III são corretas.", "C": "Todas as afirmativas são corretas.", "D": "Apenas as afirmativas I e II são corretas.", "E": "Apenas as afirmativas II e III são corretas."}'::jsonb,'B','A alternativa B está correta: “Apenas as afirmativas I e III são corretas.”. Tema: Classes de palavras (Português); as demais alternativas não correspondem ao comando do enunciado.'),('Português','Interpretação de texto','Assinale a alternativa que apresente a função sintática exercida pela oração
+subordinada em destaque no período: As autoridades informaram que as buscas pelo
+homem não tiveram sucesso na época.','{"A": "Sujeito.", "B": "Predicativo.", "C": "Objeto Direto.", "D": "Vocativo Objeto.", "E": "Objeto Indireto."}'::jsonb,'C','A alternativa C está correta: “Objeto Direto.”. Tema: Interpretação de texto (Português); as demais alternativas não correspondem ao comando do enunciado.'),('Matemática','Aritmética e problemas','Em uma ação para prevenção da dengue no município de Guarapari, cinco agentes
+comunitários foram designados para realizar visitas aos domicílios da cidade. Esta equipe
+consegue visitar 150 casas por dia, mas para intensificar a ação, a equipe ganhou reforço
+de mais cinco agentes. Considerando que o ritmo de trabalho de todos é o mesmo, qual a
+quantidade de casas visitadas após o reforço da equipe em um período de 15 dias?','{"A": "3.500 casas.", "B": "3.750 casas.", "C": "4.250 casas.", "D": "4.500 casas.", "E": "4.750 casas."}'::jsonb,'D','A alternativa D está correta: “4.500 casas.”. Tema: Aritmética e problemas (Matemática); as demais alternativas não correspondem ao comando do enunciado.'),('Matemática','Aritmética e problemas','Em um projeto de extensão universitária, participam 6 veteranos e 6 calouros de uma
+faculdade. O coordenador do projeto vai dividir este grupo em duplas para realizar uma
+tarefa e as duplas precisam ser formadas sempre por um calouro e um veterano. Desta
+forma, o número máximo de duplas diferentes que pode ser formada é igual a:','{"A": "24.", "B": "18.", "C": "48.", "D": "12.", "E": "36."}'::jsonb,'E','A alternativa E está correta: “36.”. Tema: Aritmética e problemas (Matemática); as demais alternativas não correspondem ao comando do enunciado.'),('Matemática','Porcentagem','Devido a uma guerra em uma grande região produtora de petróleo, o barril sofreu um
+grande aumento em seu valor. Antes do conflito, o petróleo era negociado a $ 85,00 dólares
+e após alguns dias chegou a ser vendido por $ 104,55 dólares. Considerando esta variação
+de preço, o aumento percentual neste período foi de:','{"A": "23,0%.", "B": "17,5%.", "C": "24,5%.", "D": "21,5%.", "E": "20,0%."}'::jsonb,'A','A alternativa A está correta: “23,0%.”. Tema: Porcentagem (Matemática); as demais alternativas não correspondem ao comando do enunciado.'),('Matemática','Equações e funções','Uma pequena loja de canecas apresenta um custo de produção representado pela
+função C = 3000 + 10 x, onde x representa a quantidade de canecas e a sua função receita é
+dada por R = 35x. O ponto de equilíbrio desta loja é dado pela igualdade dos custos e de
+sua receita. Neste caso, a quantidade de canecas necessárias a serem vendidas para obter
+este ponto é igual a:','{"A": "100 canecas.", "B": "120 canecas.", "C": "130 canecas.", "D": "150 canecas.", "E": "180 canecas. CONHECIMENTOS GERAIS/ATUALIDADES"}'::jsonb,'B','A alternativa B está correta: “120 canecas.”. Tema: Equações e funções (Matemática); as demais alternativas não correspondem ao comando do enunciado.'),('Matemática','Aritmética e problemas','A localização estratégica de Terra Roxa, no extremo Oeste do Paraná, insere o
+município em um corredor geográfico de grande relevância ambiental e geopolítica,
+marcado pela proximidade com a fronteira paraguaia e por importantes remanescentes de
+ecossistemas preservados. Levando em conta a rede brasileira de Unidades de
+Conservação (SNUC) e a proximidade geográfica regional, considerando as alternativas
+abaixo, qual delas indica um Parque Nacional localizado no estado do Paraná?','{"A": "Parque Nacional da Serra da Canastra.", "B": "Parque Nacional da Tijuca.", "C": "Parque Nacional de Anavilhanas.", "D": "Parque Nacional do Iguaçu.", "E": "Parque Nacional de Ubajara."}'::jsonb,'D','A alternativa D está correta: “Parque Nacional do Iguaçu.”. Tema: Aritmética e problemas (Matemática); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;

@@ -1,0 +1,54 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao) select materia,assunto,'Odontólogo','FAU','Prefeitura Municipal de Salgado Filho/PR',2026,enunciado,alternativas,gabarito,explicacao,'multipla','Prova oficial (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_prova/155787/fau-2026-prefeitura-de-salgado-filho-pr-odontologo-prova.pdf | Gabarito oficial definitivo (cópia pública fiel no Qconcursos): https://arquivos.qconcursos.com/prova/arquivo_gabarito/155787/fau-2026-prefeitura-de-salgado-filho-pr-odontologo-gabarito.pdf','superior','Saúde','Sul' from (values ('Agropecuária','Produção agropecuária','Preencha as lacunas com a alternativa CORRETA:
+O desenvolvimento socioeconômico de Salgado Filho está historicamente vinculado à
+agricultura familiar, modelo que impulsionou a agroindústria local e deu origem à Festa do
+Vinho e do Queijo. Esse evento, que atrai milhares de visitantes à região Sudoeste do
+Paraná, celebra a herança cultural dos pioneiros, com forte influência da imigração
+______________, elemento que se reflete diretamente na tradição da vitivinicultura e da
+produção de derivados do leite no município. Atualmente, as principais festividades e
+exposições da feira concentram-se no ______________, espaço público dedicado ao lazer e
+à preservação da identidade local.','{"A": "Polonesa/Salto São Francisco.", "B": "Italiana/Bosque Municipal Arnaldo Busato.", "C": "Ucraniana/Centro de Eventos Itaipu.", "D": "Russa/Parque Municipal do Baixo Sarandi.", "E": "Japonesa/Complexo Esportivo Bernardo de Irigoyen."}'::jsonb,'B','A alternativa B está correta: “Italiana/Bosque Municipal Arnaldo Busato.”. Tema: Produção agropecuária (Agropecuária); as demais alternativas não correspondem ao comando do enunciado.'),('Administração Financeira e Orçamentária','Orçamento público e LRF','O novo pacote de concessões rodoviárias do Paraná, cujos lotes começaram a ser
+leiloados na B3 a partir de 2023, representa um dos maiores projetos de infraestrutura do
+Brasil, desenhado para substituir o antigo "Anel de Integração" e corrigir gargalos
+logísticos históricos do estado. Considerando a importância desse modelo para a
+economia paranaense, analise as assertivas abaixo e assinale a alternativa CORRETA:
+I - O novo modelo abrange a concessão integrada de milhares de quilômetros de rodovias,
+viabilizada pela delegação de estradas estaduais ao governo federal, permitindo a formação
+de lotes mistos sob a regulamentação e leilão conduzidos pela Agência Nacional de
+Transportes Terrestres (ANTT).
+II - O critério principal adotado para a definição das empresas vencedoras nos leilões da
+Bolsa de Valores (B3) foi o de maior valor de outorga, desvinculando a disputa do valor
+final da tarifa que será efetivamente cobrada do usuário.
+III - A execução de obras estruturantes, como a duplicação de vias estratégicas, está
+prevista nos novos contratos e tem como um dos focos centrais facilitar o escoamento da
+safra agrícola até o Porto de Paranaguá.
+IV - Como forma de incentivo ao setor produtivo e barateamento imediato do frete, o novo
+modelo estabeleceu a isenção inédita do pagamento de tarifas de pedágio apenas para
+veículos pesados de carga (caminhões e carretas).','{"A": "Apenas I e II estão corretas.", "B": "Apenas III e IV estão corretas.", "C": "Apenas II e IV estão corretas.", "D": "Apenas I e III estão corretas.", "E": "Apenas I, II e IV estão corretas."}'::jsonb,'D','A alternativa D está correta: “Apenas I e III estão corretas.”. Tema: Orçamento público e LRF (Administração Financeira e Orçamentária); as demais alternativas não correspondem ao comando do enunciado.'),('Administração Financeira e Orçamentária','Orçamento público e LRF','O desastre climático ocorrido no estado do Rio Grande do Sul no primeiro semestre de
+2024 gerou impactos profundos e sistêmicos, provocando debates sobre infraestrutura,
+orçamento público e mobilização social. Sobre essa catástrofe, marque V para
+VERDADEIRO ou F para FALSO e assinale a alternativa que apresenta a sequência
+CORRETA:
+( ) O evento climático extremo causou danos à infraestrutura logística do estado, a
+exemplo da destruição de dezenas de pontes e do fechamento prolongado do Aeroporto
+Internacional Salgado Filho, localizado em Porto Alegre.
+( ) Levantamentos públicos revelaram que o governo estadual havia executado
+integralmente o orçamento previsto para a prevenção de desastres nos anos anteriores, o
+que evitou críticas políticas e contribuiu para a rápida resposta estatal para os danos
+estruturais causados pelas enchentes.
+( ) A catástrofe evidenciou a urgência no debate sobre resiliência urbana e a necessidade
+de adaptação da infraestrutura civil face a eventos climáticos atípicos.
+( ) Além das perdas urbanas, o setor agropecuário gaúcho foi severamente castigado pela
+tragédia, com destruição de silos, perda de fertilidade do solo e impactos negativos
+bilionários nas projeções de exportação do ciclo produtivo.','{"A": "V - F - V - V.", "B": "F - V - F - V.", "C": "V - V - F - F.", "D": "V - F - F - V.", "E": "F - F - V - V."}'::jsonb,'A','A alternativa A está correta: “V - F - V - V.”. Tema: Orçamento público e LRF (Administração Financeira e Orçamentária); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','O bloco BRICS+ oficializou sua expansão em 2024, incorporando novas nações para
+ampliar sua influência no cenário geopolítico internacional. Entre os países que se
+tornaram membros plenos do grupo nesta expansão recente, analise as assertivas abaixo e
+assinale a alternativa CORRETA:
+I - Egito.
+II - Etiópia.
+III - Irã.
+IV - Emirados Árabes Unidos.','{"A": "Apenas I e II.", "B": "Apenas II e III.", "C": "Apenas I, II e III.", "D": "Apenas II, III e IV.", "E": "I, II, III e IV."}'::jsonb,'E','A alternativa E está correta: “I, II, III e IV.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','Assinale a alternativa que melhor descreve o papel da dieta na etiologia da cárie:','{"A": "O potencial cariogênico da dieta relaciona-se apenas à quantidade total de açúcar ingerida.", "B": "A frequência de consumo de carboidratos fermentáveis influencia o processo carioso.", "C": "A consistência dos alimentos não interfere no desenvolvimento da doença.", "D": "O consumo de açúcares possui importância secundária quando comparado ao biofilme.", "E": "O açúcar atua exclusivamente como fator modificador sem participação direta na etiologia."}'::jsonb,'B','A alternativa B está correta: “A frequência de consumo de carboidratos fermentáveis influencia o processo carioso.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','Assinale a alternativa CORRETA com relação à cronologia de erupção dentária:','{"A": "O sexo da criança nunca apresenta relação com a cronologia de erupção.", "B": "O desenvolvimento dentário ocorre de forma totalmente independente do desenvolvimento geral da criança.", "C": "Fatores pré-natais e pós-natais podem influenciar a cronologia eruptiva.", "D": "A erupção dentária depende exclusivamente de fatores genéticos.", "E": "O peso ao nascimento não possui qualquer relação com a cronologia de erupção."}'::jsonb,'C','A alternativa C está correta: “Fatores pré-natais e pós-natais podem influenciar a cronologia eruptiva.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','Um anestésico local apresenta elevada ligação às proteínas plasmáticas. Em
+comparação com outro de menor ligação proteica, espera-se que esse anestésico
+apresente:','{"A": "Menor duração clínica.", "B": "Menor difusão tecidual.", "C": "Maior duração do bloqueio nervoso.", "D": "Menor potência anestésica obrigatoriamente.", "E": "Menor taxa de metabolização hepática."}'::jsonb,'C','A alternativa C está correta: “Maior duração do bloqueio nervoso.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','Com relação ao voxel utilizado nas tomografias computadorizadas feixes cônicos
+(TCFC), assinale a alternativa CORRETA:','{"A": "Quanto menor o voxel, menor tende a ser o detalhamento espacial.", "B": "O voxel representa a unidade volumétrica da imagem tridimensional.", "C": "O voxel é utilizado exclusivamente para determinação da dose de radiação.", "D": "Seu tamanho não influencia a qualidade da imagem.", "E": "O voxel existe apenas na tomografia médica helicoidal."}'::jsonb,'B','A alternativa B está correta: “O voxel representa a unidade volumétrica da imagem tridimensional.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','Assinale a alternativa CORRETA com relação à substantividade dos agentes químicos
+utilizados no controle do biofilme dentário:','{"A": "Refere-se à capacidade de penetração do agente nos tecidos periodontais profundos.", "B": "Corresponde à capacidade do agente permanecer adsorvido aos tecidos bucais e ser liberado gradualmente.", "C": "Representa a capacidade do agente dissolver cálculo dentário supragengival.", "D": "Está diretamente relacionada apenas à concentração utilizada.", "E": "É um fenômeno observado exclusivamente na clorexidina em concentrações acima de 0,2%."}'::jsonb,'B','A alternativa B está correta: “Corresponde à capacidade do agente permanecer adsorvido aos tecidos bucais e ser liberado gradualmente.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.'),('Odontologia','Saúde bucal','Com relação ao conceito contemporâneo de proteção do complexo dentina-polpa,
+assinale a alternativa CORRETA:','{"A": "O material de proteção representa o principal determinante do sucesso clínico.", "B": "O sucesso terapêutico relaciona-se prioritariamente ao potencial antimicrobiano do material.", "C": "O controle da infiltração bacteriana apresenta papel central na manutenção da saúde pulpar.", "D": "A proteção pulpar depende exclusivamente da formação de dentina reparadora.", "E": "O diagnóstico pulpar possui importância secundária frente à escolha do material."}'::jsonb,'C','A alternativa C está correta: “O controle da infiltração bacteriana apresenta papel central na manutenção da saúde pulpar.”. Tema: Saúde bucal (Odontologia); as demais alternativas não correspondem ao comando do enunciado.')) v(materia,assunto,enunciado,alternativas,gabarito,explicacao) on conflict (enunciado) do nothing;
