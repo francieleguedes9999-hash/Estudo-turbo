@@ -2553,7 +2553,7 @@ function renderHome(){
   document.getElementById('homeName').textContent=DB.user.nome;
   document.getElementById('homeAvatar').textContent=DB.user.nome.charAt(0).toUpperCase();
   var hora=new Date().getHours();
-  document.getElementById('homeGreet').textContent=(hora<12?T('bomdia'):hora<18?T('boatarde'):T('boanoite'))+',';
+  document.getElementById('homeGreet').textContent=((hora>=5&&hora<12)?T('bomdia'):(hora>=12&&hora<18)?T('boatarde'):T('boanoite'))+',';
   var ativo=getCronogramaAtivo();
   var textoResumo = 'Nenhum cronograma ativo — crie um agora';
   if(ativo){
@@ -7847,6 +7847,7 @@ var Cloud={
     if(Cloud._initPromise) await Cloud._initPromise; else await Cloud.init();
     if(Cloud.client){
       try{ var sr=await Cloud.client.auth.getSession(); if(sr&&sr.data&&sr.data.session){ Cloud.session=sr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível recuperar a sessão',e); }
+      try{ var rr=await Cloud.client.auth.refreshSession(); if(rr&&rr.data&&rr.data.session){ Cloud.session=rr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
     }
     if(Cloud.session) return Cloud.session;
     var started=Date.now();
