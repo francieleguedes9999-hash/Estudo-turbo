@@ -1,0 +1,14 @@
+# So o app vai para a Vercel. SQL/JSON das levas ficam no GitHub
+# (insercao pelo pg_net usa o raw do GitHub, nao a Vercel).
+sql-*/
+*.sql
+*.json
+*.py
+*.zip
+*.aab
+*.apk
+*.keystore
+*.pem
+android-admob/
+__pycache__/
+leva*/
