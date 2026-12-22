@@ -1080,6 +1080,12 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     </div>
   </div>
 
+  <div class="screen" id="screen-quest-responder">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para os filtros de questões" onclick="qVoltarFiltros()">←</button><div><h2>Questões</h2><div class="sub" id="questResponderSub">Responda com calma, uma de cada vez</div></div></div>
+    <div id="questResponderCorpo"></div>
+    <button type="button" class="btn ghost" style="margin-top:12px" onclick="qVoltarFiltros()">← Voltar para os filtros</button>
+  </div>
+
   <div class="screen" id="screen-redacao">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_redacao_l">Corretor de Redação</h2><div class="sub">Nota estimada, erros e sugestões</div></div></div>
 <div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Para qual prova?</b><span>Tipo de prova, cargo, banca e tema</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Para qual prova?</h4>
@@ -2473,7 +2479,7 @@ function navigate(id){
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
-  if(id==='screen-quest'){ if(typeof pcAtual!=='undefined'&&pcAtual) qAbrirSecao('prova'); else if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
+  if(id==='screen-quest'){ if(window._qRetornoFiltros){ window._qRetornoFiltros=false; } else if(typeof pcAtual!=='undefined'&&pcAtual) qAbrirSecao('prova'); else if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
   if(id==='screen-flash') renderFlashcards();
   if(id==='screen-redacao') renderRedacao();
   if(id==='screen-premium') renderPremium();
@@ -5360,12 +5366,27 @@ function setQuestSubTab(tab){
 
 var qgIdioma='pt', qgBanco=[], qgIdx=0, qgRespostas={}, qgTempos={}, qgTimerInt=null, qgSeg=0, qgPausado=false, qgTela='form';
 var qgModo='treino', qgSimuladoRestante=0, qgEditalMapa={}, qgSecaoRodada='ia';
-/* A tela da rodada mora dentro da seção de onde ela começou (banco real ou IA). */
+/* A rodada abre em página separada, fora dos filtros. */
+function qMoverParaResponder(ids){
+  var corpo=document.getElementById('questResponderCorpo'); if(!corpo) return;
+  ids.forEach(function(id){ var el=document.getElementById(id); if(el) corpo.appendChild(el); });
+}
+function qAbrirPaginaResponder(sub){
+  qMoverParaResponder(['qgTelaProva','qgTelaResult','pcTelaProva','pcTelaResult']);
+  var el=document.getElementById('questResponderSub'); if(el&&sub) el.textContent=sub;
+  navigate('screen-quest-responder');
+}
+function qVoltarFiltros(){
+  /* Pausa o cronômetro ao sair; a rodada não se perde. */
+  if(typeof qgTela!=='undefined'&&qgTela==='prova'&&!qgPausado&&typeof qgPausarTimer==='function') qgPausarTimer();
+  if(typeof pcAtual!=='undefined'&&pcAtual&&typeof pcPausado!=='undefined') pcPausado=true;
+  window._qRetornoFiltros=true;
+  navigate('screen-quest');
+  qAbrirSecao((typeof pcAtual!=='undefined'&&pcAtual)?'prova':qgSecaoRodada,true);
+}
 function qgMoverRodada(secao){
   qgSecaoRodada=secao;
-  var corpo=document.getElementById('qAccBody-'+secao); if(!corpo) return;
-  var fechar=corpo.querySelector('.q-acc-fechar');
-  ['qgTelaProva','qgTelaResult'].forEach(function(id){ var el=document.getElementById(id); if(el) corpo.insertBefore(el,fechar||null); });
+  qMoverParaResponder(['qgTelaProva','qgTelaResult']);
   var btn=document.querySelector('#qgTelaResult .btn:not(.ghost)');
   if(btn) btn.textContent=(secao==='banco')?'🔎 Buscar outras questões':'🤖 Gerar novas';
 }
@@ -5411,7 +5432,7 @@ function qgAplicarFiltro(qs){ var _v={}; qs=(qs||[]).filter(function(q){ var k=S
   return qs;
 }
 function qgRevisarErradas(){
-  qAbrirSecao(qgSecaoRodada,true);
+  qAbrirPaginaResponder('Revisando as erradas');
   var erradas=qgBanco.filter(function(q,i){ var r=qgRespostas[i]; return !(r&&r.correta); });
   if(!erradas.length){ toast('Você não errou nenhuma 🎉'); return; }
   qgBanco=erradas; qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
@@ -5463,7 +5484,7 @@ function qgStartTimer(){
 function qgIniciarProva(origem){
   mostrarAnuncioQuestao(origem);
   qgMoverRodada(origem==='questoes-reais'?'banco':'ia');
-  qAbrirSecao(qgSecaoRodada,true);
+  qAbrirPaginaResponder(origem==='questoes-reais'?'Questões reais, uma de cada vez':'Questões novas, uma de cada vez');
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
   document.getElementById('qgTelaForm').style.display=(qgSecaoRodada==='ia')?'none':'block';
@@ -6027,14 +6048,13 @@ async function pcIniciar(){
   if(!pcProvas.length) await pcCarregarOpcoes(true);
   var p=pcSelecionada();
   if(!p||!p.questoes.length){toast('Escolha uma prova com questões 📝');return;}
-  qAbrirSecao('prova',true);
   pcAtual=p;pcIdx=0;pcRespostas={};pcPausado=false;pcEnviadoPosicao=false;pcResultado=null;
   pcRestante=p.questoes.length*180;
   document.getElementById('pcCard').style.display='none';
   document.getElementById('pcTelaResult').style.display='none';
   document.getElementById('pcTelaProva').style.display='block';
+  qAbrirPaginaResponder('Prova completa, com cronômetro');
   pcStartTimer();pcRenderQuestao();
-  document.getElementById('pcTelaProva').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function pcStartTimer(){
   clearInterval(pcTimerInt);
@@ -6092,7 +6112,7 @@ function pcCancelar(){
     clearInterval(pcTimerInt);pcAtual=null;pcRespostas={};
     document.getElementById('pcTelaProva').style.display='none';
     document.getElementById('pcCard').style.display='block';
-    qAbrirSecao('prova',true);
+    window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao('prova',true);
   });
 }
 function pcRevisar(){
@@ -6191,7 +6211,7 @@ function pcVoltar(){
   document.getElementById('pcTelaResult').style.display='none';
   document.getElementById('pcTelaProva').style.display='none';
   document.getElementById('pcCard').style.display='block';
-  qAbrirSecao('prova',true);
+  window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao('prova',true);
   pcAtualizarInfo();
 }
 
@@ -6259,6 +6279,7 @@ function qgMostrarResultado(){
   qgTela='result';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='block';
+  window.scrollTo(0,0);
   var acertos=Object.keys(qgRespostas).filter(function(k){return qgRespostas[k].correta;}).length;
   var total=qgBanco.length;
   var respondidas=Object.keys(qgRespostas).length;
@@ -6309,14 +6330,14 @@ function qgMostrarResultado(){
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
 }
 function qgVoltarInicio(){
-  qAbrirSecao(qgSecaoRodada,true);
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaForm').style.display='block';
+  window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao(qgSecaoRodada,true);
 }
 function qgRefazer(){
-  qAbrirSecao(qgSecaoRodada,true);
+  qAbrirPaginaResponder('Refazendo a rodada');
   qgIdx=0; qgRespostas={}; qgTempos={}; qgTela='prova';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaProva').style.display='block';
