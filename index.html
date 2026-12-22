@@ -571,6 +571,13 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 <script src="textos-base.js"></script>
 <script src="materias-corrigidas.js"></script>
 <script src="videoaulas.js"></script>
+<script src="provas-completas-1.js"></script>
+<script src="provas-completas-2.js"></script>
+<script src="provas-completas-3.js"></script>
+<script src="provas-completas-4.js"></script>
+<script src="provas-completas-5.js"></script>
+<script src="provas-completas-6.js"></script>
+<script src="provas-completas.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0E0F13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -5735,6 +5742,19 @@ var QB_MATERIA_CORRIGIDA=window.QB_MATERIA_CORRIGIDA||{};
 var QB_GABARITO_CORRIGIDO={"19704": {"gabarito": "A", "explicacao": "No Excel, células separadas são somadas com ponto e vírgula (A2;A7) e o intervalo contínuo usa dois-pontos (A2:A7) para a média."}, "19705": {"gabarito": "B", "explicacao": "Backup é a cópia de segurança dos dados e firewall é a barreira que controla o tráfego entre a rede interna e a internet."}, "19706": {"gabarito": "D", "explicacao": "A tecla F11 ativa a tela cheia nos navegadores e a caixa padrão de entrada do Thunderbird é a caixa de Entrada."}, "19707": {"gabarito": "A", "explicacao": "O texto aponta o racismo, a violência de gênero e a privatização do espaço público como elementos que segregam no espaço urbano."}, "19708": {"gabarito": "D", "explicacao": "Um dos pontos do debate sobre regular as apostas é a forte arrecadação fiscal que o setor pode gerar para o governo."}, "19709": {"gabarito": "C", "explicacao": "Hoje o grafite também ganhou destaque como arte comercial, inserido numa lógica de mercado."}, "19710": {"gabarito": "B", "explicacao": "A COP30 em Belém solidifica o papel do Brasil na diplomacia ambiental global e discute o desenvolvimento sustentável da Amazônia."}, "19711": {"gabarito": "A", "explicacao": "A energia hídrica é criticada, entre outros impactos, pela expulsão de moradores para a construção de barragens."}, "19712": {"gabarito": "C", "explicacao": "Entre os impactos da inteligência artificial está a propagação de fake news e deepfakes."}, "19714": {"gabarito": "B", "explicacao": "A Convenção Americana protege o direito à vida pela lei e, em geral, desde o momento da concepção."}, "19715": {"gabarito": "C", "explicacao": "A Declaração Universal assegura a todo ser humano o direito à vida, à liberdade e à segurança pessoal."}, "19716": {"gabarito": "D", "explicacao": "Pelo art. 144 da Constituição, às polícias militares cabem o policiamento ostensivo e a preservação da ordem pública."}, "19717": {"gabarito": "A", "explicacao": "É competência exclusiva do Congresso Nacional escolher dois terços dos membros do Tribunal de Contas da União."}, "19718": {"gabarito": "C", "explicacao": "Garantir o desenvolvimento nacional e construir uma sociedade livre, justa e solidária são objetivos fundamentais da República (art. 3º da CF)."}, "19721": {"gabarito": "D", "explicacao": "O Estado responde objetivamente pelo dano causado por seu agente, com direito de regresso se houver dolo ou culpa."}, "19722": {"gabarito": "C", "explicacao": "Distribuir e escalonar funções e ordenar a atuação dos agentes subordinados é manifestação do poder hierárquico."}, "19723": {"gabarito": "A", "explicacao": "No período colonial, Sergipe foi subordinado à capitania da Bahia."}, "19724": {"gabarito": "B", "explicacao": "Entre o início e meados do século XIX, a principal atividade econômica de Sergipe era a açucareira."}, "19725": {"gabarito": "C", "explicacao": "Nos anos 2000, a maioria dos estudantes sergipanos do Ensino Médio estava matriculada na rede estadual."}, "19726": {"gabarito": "D", "explicacao": "Os grupos indígenas que ocupavam o território sergipano eram, em sua maioria, do tronco linguístico tupi."}, "19727": {"gabarito": "A", "explicacao": "O litoral sergipano é mais úmido no outono e no inverno, enquanto o interior tem uma estação seca prolongada."}, "19728": {"gabarito": "D", "explicacao": "Promover a educação de jovens e adultos (EJA) é um fator positivo para o setor educacional sergipano."}, "19729": {"gabarito": "B", "explicacao": "O relevo de Sergipe é predominantemente plano, com altitudes em sua maioria inferiores a 300 metros."}};
 var QB_ANULADAS={19703:1,19719:1};
 var QB_NUMERO_CORRIGIDO={19686:3,19687:4,19688:6,19689:7,19690:8,19691:9,19692:12,19693:13,19694:14,19695:15,19696:16,19697:17,19698:18,19699:19,19700:20,19701:21,19702:22,19703:24,19704:25,19705:26,19706:28,19707:29,19708:30,19709:31,19710:32,19711:33,19712:34,19713:35,19714:36,19715:37,19716:38,19717:39,19718:40,19719:42,19720:43,19721:44,19722:45,19723:46,19724:47,19725:48,19726:49,19727:50,19728:51,19729:52,19730:53,19731:54,19732:55,19733:56,19734:57,19735:58,19736:60};
+
+/* Auditoria de provas completas (2026-12-22): questões faltantes extraídas do
+   caderno oficial, correções de gabarito/matéria/número/texto-base e o registro
+   das provas conferidas inteiras vêm de provas-completas.js. */
+var QB_PROVAS_EXTRA=window.QB_PROVAS_EXTRA||[];
+var QB_PROVAS_VERIFICADAS=window.QB_PROVAS_VERIFICADAS||{};
+var QB_PROVA_ESTRANHOS=window.QB_PROVA_ESTRANHOS||{};
+var QB_PROVA_IDS_VALIDOS=window.QB_PROVA_IDS_VALIDOS||{};
+if(window.QB_GABARITO_CORRIGIDO_EXTRA) Object.assign(QB_GABARITO_CORRIGIDO,window.QB_GABARITO_CORRIGIDO_EXTRA);
+if(window.QB_ANULADAS_EXTRA) Object.assign(QB_ANULADAS,window.QB_ANULADAS_EXTRA);
+if(window.QB_NUMERO_CORRIGIDO_EXTRA) Object.assign(QB_NUMERO_CORRIGIDO,window.QB_NUMERO_CORRIGIDO_EXTRA);
+if(window.QB_MATERIA_CORRIGIDA_EXTRA) Object.assign(QB_MATERIA_CORRIGIDA,window.QB_MATERIA_CORRIGIDA_EXTRA);
+if(window.QB_TEXTOS_BASE_EXTRA) Object.assign(QB_TEXTOS_BASE,window.QB_TEXTOS_BASE_EXTRA);
 function qbTextoBaseDe(q){
   if(!q) return '';
   var t=String(q.texto_base||q.textoBase||'').trim();
@@ -5857,7 +5877,7 @@ function qbMetaNormalizar(q,origem){
     area:String(q.area||'').trim(),regiao:String(q.regiao||'').trim(),
     numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),
     pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null),
-    textoBase:qbTextoBaseDe(q),tipoProva:qbTipoProvaDe(q)};
+    textoBase:qbTextoBaseDe(q),tipoProva:qbTipoProvaDe(q),provaCompleta:!!q.prova_completa};
   m.precisaTexto=qbPrecisaTexto(m.pergunta,m.materia,m.assunto);
   m.nivel=qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:m.cargo,orgao:m.orgao,ano:m.ano});
   return m;
@@ -5867,6 +5887,17 @@ function qbMetaLocais(){
 }
 function qbMesclarMeta(onlineRows){
   var vistos={},meta=[];
+  /* Questões completadas na auditoria entram primeiro: trazem matéria,
+     número na prova e texto-base conferidos no caderno oficial, então
+     vencem a cópia do banco quando a mesma questão já foi inserida lá. */
+  (typeof QB_PROVAS_EXTRA!=='undefined'?QB_PROVAS_EXTRA:[]).forEach(function(q){
+    var m=qbMetaNormalizar(q,'enem'),chave=qbNormTxt(m.pergunta);
+    if(m.precisaTexto&&!m.textoBase) return;
+    if(chave&&vistos[chave]) return;
+    if(chave) vistos[chave]=1;
+    m.local={pergunta:q.enunciado,ops:q.alternativas,correta:q.gabarito,explicacao:q.explicacao||'',materia:m.materia,textoBase:m.textoBase};
+    meta.push(m);
+  });
   (onlineRows||[]).forEach(function(q){
     if(q.id!=null&&typeof QB_ANULADAS!=='undefined'&&QB_ANULADAS[q.id]) return;
     var m=qbMetaNormalizar(q,'online'),chave=qbNormTxt(m.pergunta);
@@ -5982,7 +6013,7 @@ async function qbCarregarOpcoes(forcar){
   qbMetaCarregando=(async function(){
     try{
       var rows;
-      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel,texto_base,area,regiao,numero&order=id.asc'); }
+      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel,texto_base,area,regiao,numero,prova_completa&order=id.asc'); }
       catch(e0){ try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel&order=id.asc'); }
       catch(e1){ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado&order=id.asc'); } }
       qbMetaOnlineOk=true;
@@ -6093,6 +6124,7 @@ async function qbBuscar(){
 /* ===== Prova completa como simulado (questões reais por banca/concurso/cargo/ano) ===== */
 var pcProvas=[],pcAtual=null,pcIdx=0,pcRespostas={},pcTimerInt=null,pcRestante=0,pcPausado=false,pcCarregando=false,pcEnviadoPosicao=false,pcResultado=null;
 function pcNormQ(x){return String(x||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');}
+function pcChaveNorm(x){return pcNormQ(x).replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}
 function pcNormalizar(q,origem){
   var ops=q.alternativas||q.ops||{};
   var correta=q.gabarito||q.correta||'';
@@ -6132,7 +6164,7 @@ function pcOrgaoNorm(orgao){
      ("Polícia Militar do Estado de São Paulo", "Polícia Militar de
      São Paulo (PM-SP)"): sem juntar, a mesma prova virava duas
      metades e nenhuma parecia inteira. */
-  return pcNormQ(orgao).replace(/\([^)]*\)/g,'').replace(/\bdo estado\b/g,'').replace(/\bde estado\b/g,'').replace(/\s+/g,' ').trim();
+  return pcChaveNorm(String(orgao||'').replace(/\([^)]*\)/g,'').replace(/\/[a-z]{2}\b/gi,'')).replace(/\b(do|de) estado\b/g,'').replace(/\s+/g,' ').trim();
 }
 function pcMaisFrequente(valores){
   var cont={},melhor='',n=0;
@@ -6142,24 +6174,47 @@ function pcMaisFrequente(valores){
 function pcMontarProvas(){
   /* A lista de provas é montada dos dados leves que o banco de questões
      já carregou (qbMeta: já sem repetidas e sem questão de interpretação
-     sem o texto). Antes, abrir o simulado baixava o banco INTEIRO com
-     alternativas e explicações (dezenas de MB) só para montar a lista —
-     no celular ele nunca terminava de abrir. As questões completas só
-     são buscadas ao começar, e só as da prova escolhida. */
+     sem o texto). As questões completas só são buscadas ao começar, e só
+     as da prova escolhida.
+     Agrupamento: banca + órgão + cargo + ano normalizados sem pontuação
+     (a mesma prova gravada "Analista Judiciário – Área: Administrativa" e
+     "Analista Judiciário - Área Administrativa" é uma prova só, não duas
+     metades). Área só separa quando é caderno/dia (ENEM); nível e região
+     gravados diferentes não partem a prova.
+     ENEM 1º dia: as questões comuns entram nas duas provas (Inglês e
+     Espanhol), cada uma com as 5 do idioma escolhido — nunca 95 juntas.
+     Só prova INTEIRA e conferida na lista: o registro QB_PROVAS_VERIFICADAS
+     (auditoria contra caderno + gabarito definitivo oficiais) diz quantas
+     questões válidas a prova tem (fora anuladas e imagem/tabela); o grupo
+     só aparece se tiver exatamente esse número. Prova ainda não conferida
+     ou incompleta continua no banco de questões soltas, não vira simulado
+     pela metade. */
   var grupos={};
+  function empurrar(chave,m,rotuloExtra){
+    if(!grupos[chave]) grupos[chave]={chave:chave,questoes:[],rotuloExtra:rotuloExtra||''};
+    grupos[chave].questoes.push(m);
+  }
   (typeof qbMeta!=='undefined'?qbMeta:[]).forEach(function(m){
     if(!m.pergunta) return;
-    /* Área só separa prova quando é caderno/dia (ENEM); nível, área e
-       região gravados diferentes na mesma prova não podem parti-la. */
-    var areaChave=/caderno|dia/i.test(m.area||'')?pcNormQ(m.area):'';
-    var chave=[pcNormQ(m.banca),pcOrgaoNorm(m.orgao),pcNormQ(m.cargo),m.ano||'',areaChave].join('|');
-    if(!grupos[chave]) grupos[chave]={chave:chave,questoes:[]};
-    grupos[chave].questoes.push(m);
+    /* Questão que a auditoria casou como anulada, de imagem/tabela ou de
+       outra aplicação do mesmo cargo/ano não entra no simulado (continua
+       no banco solto quando é questão válida de outra prova). */
+    if(m.id!=null&&typeof QB_PROVA_ESTRANHOS!=='undefined'&&QB_PROVA_ESTRANHOS[m.id]) return;
+    var areaChave=/caderno|dia/i.test(m.area||'')?pcChaveNorm(m.area):'';
+    var base=[pcChaveNorm(m.banca),pcOrgaoNorm(m.orgao),pcChaveNorm(m.cargo),m.ano||'',areaChave].join('|');
+    /* Prova conferida com lista de ids válidos: só entram as questões
+       casadas com o caderno oficial (e as completadas da auditoria).
+       Questão nova do mesmo cargo/ano, de outra aplicação, não mistura. */
+    var listaValidos=(typeof QB_PROVA_IDS_VALIDOS!=='undefined')?QB_PROVA_IDS_VALIDOS[base]:null;
+    if(listaValidos&&m.origem==='online'&&!m.provaCompleta&&listaValidos.indexOf(m.id)<0) return;
+    if(/enem/i.test(m.orgao||'')&&/1.*dia|dia 1/i.test(m.area||'')){
+      if(/ingl/i.test(m.materia||'')) empurrar(base+'|ingles',m,'Inglês');
+      else if(/espanhol/i.test(m.materia||'')) empurrar(base+'|espanhol',m,'Espanhol');
+      else { empurrar(base+'|ingles',m,'Inglês'); empurrar(base+'|espanhol',m,'Espanhol'); }
+      return;
+    }
+    empurrar(base,m,'');
   });
-  /* Só prova inteira na lista de simulados: sem metadado do total oficial,
-     só entram grupos com tamanho compatível com uma prova real completa
-     (40+ questões aproveitáveis, já fora anuladas/imagem/texto-base longo).
-     Grupo parcial continua no banco de questões soltas, só não vira prova. */
   pcProvas=Object.keys(grupos).map(function(k){
     var g=grupos[k],qs=g.questoes;
     qs.sort(function(a,b){
@@ -6167,17 +6222,22 @@ function pcMontarProvas(){
       if(a.numero) return -1; if(b.numero) return 1;
       return (a.id||0)-(b.id||0);
     });
+    var cargo=pcMaisFrequente(qs.map(function(q){return q.cargo;}));
+    if(g.rotuloExtra) cargo=cargo+' ('+g.rotuloExtra+')';
     return {chave:k,
       banca:pcMaisFrequente(qs.map(function(q){return q.banca;})),
       orgao:pcMaisFrequente(qs.map(function(q){return q.orgao;})),
       concurso:pcMaisFrequente(qs.map(function(q){return q.orgao;})),
-      cargo:pcMaisFrequente(qs.map(function(q){return q.cargo;})),
+      cargo:cargo,
       ano:pcMaisFrequente(qs.map(function(q){return q.ano;})),
       nivel:pcMaisFrequente(qs.map(function(q){return q.nivel;})),
       area:pcMaisFrequente(qs.map(function(q){return q.area;})),
       regiao:pcMaisFrequente(qs.map(function(q){return q.regiao;})),
       questoes:qs};
-  }).filter(function(p){return p.questoes.length>=40;});
+  }).filter(function(p){
+    var v=(typeof QB_PROVAS_VERIFICADAS!=='undefined')?QB_PROVAS_VERIFICADAS[p.chave]:null;
+    return v!=null&&p.questoes.length===v;
+  });
   pcProvas.sort(function(a,b){return String(a.cargo||'').localeCompare(String(b.cargo||''),'pt-BR')||(Number(b.ano)||0)-(Number(a.ano)||0)||String(a.banca||'').localeCompare(String(b.banca||''),'pt-BR')||String(a.orgao||'').localeCompare(String(b.orgao||''),'pt-BR');});
 }
 async function pcCarregarOpcoes(forcar){

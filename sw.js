@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v127";
+const CACHE = "estudo-turbo-v128";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,6 +9,13 @@ const APP_SHELL = [
   "./textos-base.js",
   "./materias-corrigidas.js",
   "./videoaulas.js",
+  "./provas-completas-1.js",
+"./provas-completas-2.js",
+"./provas-completas-3.js",
+"./provas-completas-4.js",
+"./provas-completas-5.js",
+"./provas-completas-6.js",
+  "./provas-completas.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
