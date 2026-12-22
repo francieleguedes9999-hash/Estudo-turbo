@@ -566,6 +566,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="editais-facil.js"></script>
 <script src="enem-questoes.js"></script>
+<script src="militar-questoes.js"></script>
 <script src="textos-base.js"></script>
 <script src="materias-corrigidas.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -5746,7 +5747,7 @@ function qbMesclarMeta(onlineRows){
     if(chave) vistos[chave]=1;
     meta.push(m);
   });
-  (typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).forEach(function(q){
+  ((typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).concat(typeof QB_MILITAR_QUESTOES!=='undefined'?QB_MILITAR_QUESTOES:[])).forEach(function(q){
     var m=qbMetaNormalizar(q,'enem'),chave=qbNormTxt(m.pergunta);
     if(m.precisaTexto&&!m.textoBase) return;
     if(chave&&vistos[chave]) return;
@@ -6003,7 +6004,7 @@ async function pcCarregarOpcoes(forcar){
     online=(rows||[]).map(function(q){return pcNormalizar(q,'online');});
   }catch(e){ online=[]; }
   var mapa={};
-  online.concat((typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).map(function(q){return pcNormalizar(q,'enem');}))
+  online.concat(((typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).concat(typeof QB_MILITAR_QUESTOES!=='undefined'?QB_MILITAR_QUESTOES:[])).map(function(q){return pcNormalizar(q,'enem');}))
     .concat(pcLocaisReais()).forEach(function(q){
     if(!q.pergunta||!q.correta) return;
     if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.pergunta,q.materia,q.assunto)&&!q.textoBase) return;
