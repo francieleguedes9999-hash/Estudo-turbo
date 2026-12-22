@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Estudo Turbo IA — Cronograma Inteligente</title>
 <script>try{var _modoSalvo=localStorage.getItem('estudoturbo_modo');document.documentElement.classList.add(_modoSalvo==='claro'?'modo-claro':'modo-noturno');}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -567,6 +567,44 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 .onb-card{border:1px solid var(--gold)!important;background:linear-gradient(150deg,var(--surface),var(--coral-dim) 170%)}
 .onb-card h4{font-size:16px}
 .onb-pular{background:none;border:none;color:var(--ink-dim);font-size:13px;font-weight:700;cursor:pointer;padding:10px 4px 2px;font-family:inherit}
+
+/* ===== Celular: largura total, menu inferior grande, sem vazio estranho ===== */
+@media(max-width:699px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{min-height:100dvh}
+  #shell{width:100%;max-width:none;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  #shell::before{width:100%;max-width:none}
+  #login{width:100%;max-width:none;min-height:100dvh}
+  .app-header{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}
+  .app-header .appmark-sm{width:40px;height:40px;font-size:21px}
+  .app-header .app-name{font-size:18px}
+  .topbar{padding:16px 16px 6px}
+  .hero{margin:12px 16px 6px;padding:20px 18px}
+  .hero-name{font-size:20px}
+  .card{margin:12px 16px;padding:16px}
+  #painelHoje{margin:14px 16px 0!important}
+  .section-label{padding:20px 16px 10px}
+  .tool-grid,.tema-grid,.trophy-grid{padding:0 16px;gap:10px}
+  .chiprow,.cal-row{padding-left:16px;padding-right:16px}
+  .heat{margin:0 16px}
+  .dayblock{margin:12px 16px}
+  .flashwrap{margin:14px 16px}
+  .premium-banner,.ad-slot{margin-left:16px;margin-right:16px}
+  .lx-tabs,.lx-passos,.lx-nav,.btn-novo-wrap{padding-left:16px;padding-right:16px}
+  .perfil-grupo{padding-left:16px;padding-right:16px}
+  .q-acc-head{padding:18px 16px}
+  .q-acc-ico{width:54px;height:54px;font-size:27px}
+  .q-acc-txt b{font-size:16px}
+  input.field,textarea.field,select.field,.login-input{font-size:16px}
+  #screen-home.active{display:flex;flex-direction:column;min-height:calc(100dvh - 150px)}
+  #screen-home #premiumBanner{margin-top:auto}
+  .nav{width:100%;max-width:none;height:calc(68px + env(safe-area-inset-bottom,0px));padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));justify-content:stretch}
+  .nav button{flex:1 1 0;min-width:0;min-height:56px;font-size:11px;gap:3px;padding:4px 2px}
+  .nav button .navic{font-size:22px;line-height:1}
+  .modal-box{max-width:none}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px)}
+  .undo-bar{bottom:calc(150px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="editais-facil.js"></script>
