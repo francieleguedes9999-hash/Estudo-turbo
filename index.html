@@ -569,6 +569,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 <script src="militar-questoes.js"></script>
 <script src="textos-base.js"></script>
 <script src="materias-corrigidas.js"></script>
+<script src="videoaulas.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0E0F13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1675,6 +1676,20 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     <div id="vadeLeituraCorpo"></div>
   </div>
 
+  <div class="screen" id="screen-videoaulas">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>▶️ Videoaulas</h2><div class="sub">Aulas gratuitas do YouTube por matéria e assunto, sem sair do app</div></div></div>
+    <div class="card">
+      <div class="pillrow" style="margin-top:0">
+        <span class="pill on" id="vaTipo-concurso" onclick="vaSetTipo('concurso')">🏛️ Concurso</span>
+        <span class="pill" id="vaTipo-enem" onclick="vaSetTipo('enem')">🎓 ENEM</span>
+      </div>
+      <input class="field" id="vaBusca" placeholder="🔎 Buscar matéria ou assunto… Ex.: crase" oninput="renderVideoaulas()" style="margin-top:10px">
+      <div class="muted" id="vaContagem" style="margin-top:8px"></div>
+    </div>
+    <div id="vaPlayer"></div>
+    <div id="vaLista"></div>
+  </div>
+
   <div class="nav">
     <button class="on" id="nav-screen-home" onclick="navigate('screen-home')"><span class="navic">🏠</span><span data-i18n="nav_inicio">Início</span></button>
     <button id="nav-screen-crono" onclick="navigate('screen-crono')"><span class="navic">📅</span><span data-i18n="nav_crono">Crono</span></button>
@@ -1773,7 +1788,7 @@ var I18N = {
   tool_gerar_l:'Gerar Cronograma', tool_gerar_s:'Escolha dias, estilo e matérias',
   tool_crono_l:'Meu Cronograma', tool_quest_l:'Questões', tool_flash_l:'Flashcards', tool_resumos_l:'Resumos',
   tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Tradutor', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais', tool_vade_l:'Vade Mecum',
+  tool_tradutor_l:'Tradutor', tool_videoaulas_l:'Videoaulas', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais', tool_vade_l:'Vade Mecum',
   nav_inicio:'Início', nav_crono:'Crono', nav_sequencia:'Sequência', nav_revisao:'Revisão', nav_perfil:'Perfil',
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
   gerar_dias_h:'📅 Quantos dias de estudo?', gerar_estilo_h:'🔀 Estilo do cronograma',
@@ -1833,7 +1848,7 @@ var I18N = {
   tool_gerar_l:'Generate Schedule', tool_gerar_s:'Choose days, style and subjects',
   tool_crono_l:'My Schedule', tool_quest_l:'Questions', tool_flash_l:'Flashcards', tool_resumos_l:'Summaries',
   tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Translator', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps', tool_vade_l:'Vade Mecum',
+  tool_tradutor_l:'Translator', tool_videoaulas_l:'Video Lessons', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps', tool_vade_l:'Vade Mecum',
   nav_inicio:'Home', nav_crono:'Schedule', nav_sequencia:'Streak', nav_revisao:'Review', nav_perfil:'Profile',
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
   gerar_dias_h:'📅 How many study days?', gerar_estilo_h:'🔀 Schedule style',
@@ -1893,7 +1908,7 @@ var I18N = {
   tool_gerar_l:'Generar cronograma', tool_gerar_s:'Elige días, estilo y materias',
   tool_crono_l:'Mi Cronograma', tool_quest_l:'Preguntas', tool_flash_l:'Tarjetas', tool_resumos_l:'Resúmenes',
   tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro',
-  tool_tradutor_l:'Traductor', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales', tool_vade_l:'Vade Mecum',
+  tool_tradutor_l:'Traductor', tool_videoaulas_l:'Videoclases', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales', tool_vade_l:'Vade Mecum',
   nav_inicio:'Inicio', nav_crono:'Cronograma', nav_sequencia:'Racha', nav_revisao:'Repaso', nav_perfil:'Perfil',
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
   gerar_dias_h:'📅 ¿Cuántos días de estudio?', gerar_estilo_h:'🔀 Estilo del cronograma',
@@ -2305,6 +2320,7 @@ var TOOLS=[
   {id:'erros', icon:'🚨', labelKey:'tool_erros_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
   {id:'seq', icon:'🔥', labelKey:'tool_seq_l', color:'linear-gradient(135deg,#FFC53D,#FF4D6D)'},
   {id:'pomo', icon:'⏱️', labelKey:'tool_pomo_l', color:'linear-gradient(135deg,#42D6FF,#7C5CFF)'},
+  {id:'videoaulas', icon:'▶️', labelKey:'tool_videoaulas_l', color:'linear-gradient(135deg,#FF4D4D,#FF9257)'},
   {id:'tradutor', icon:'🌐', labelKey:'tool_tradutor_l', color:'linear-gradient(135deg,#34D1BF,#42D6FF)'},
   {id:'temas', icon:'🎨', labelKey:'tool_temas_l', color:'linear-gradient(135deg,#FF4D9E,#7C5CFF)'}
 ];
@@ -2449,11 +2465,54 @@ function renderPainelHoje(){
 function continuarEstudando(){ navigate('screen-crono'); }
 setTimeout(renderPainelHoje,800);
 
+/* ===== Videoaulas (YouTube incorporado, por matéria/assunto) ===== */
+var _vaTipo='concurso',_vaAberta=null;
+function vaSetTipo(t){ _vaTipo=t; ['concurso','enem'].forEach(function(x){ var el=document.getElementById('vaTipo-'+x); if(el) el.classList.toggle('on',x===t); }); renderVideoaulas(); }
+function vaNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function renderVideoaulas(){
+  var lista=document.getElementById('vaLista'); if(!lista) return;
+  var busca=vaNorm((document.getElementById('vaBusca')||{}).value||'');
+  var aulas=(typeof VIDEOAULAS!=='undefined'?VIDEOAULAS:[]).filter(function(a){
+    return a.tipo===_vaTipo&&(!busca||vaNorm(a.materia+' '+a.assunto+' '+a.titulo).indexOf(busca)>=0);
+  });
+  var cont=document.getElementById('vaContagem');
+  if(cont) cont.textContent=aulas.length+' videoaula(s) de '+(_vaTipo==='enem'?'ENEM':'concurso')+' — toque num assunto para assistir aqui dentro.';
+  var porMateria={},ordem=[];
+  aulas.forEach(function(a){ if(!porMateria[a.materia]){porMateria[a.materia]=[];ordem.push(a.materia);} porMateria[a.materia].push(a); });
+  lista.innerHTML=ordem.length?ordem.map(function(mat,mi){
+    var itens=porMateria[mat];
+    return '<div class="card q-acc'+(mi===0||busca?' aberta':'')+'">'
+      +'<button type="button" class="q-acc-head" onclick="this.parentNode.classList.toggle(\'aberta\')">'
+      +'<span class="q-acc-ico">📚</span><span class="q-acc-txt"><b>'+escapeHtml(mat)+'</b><span>'+itens.length+' assunto(s)</span></span>'
+      +'<span class="q-acc-seta" aria-hidden="true">⌄</span></button>'
+      +'<div class="q-acc-body">'+itens.map(function(a){
+        var idx=VIDEOAULAS.indexOf(a);
+        return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vaAssistir('+idx+')">'
+          +'<img src="https://i.ytimg.com/vi/'+a.videoId+'/hqdefault.jpg" alt="" loading="lazy" style="width:96px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0">'
+          +'<div style="flex:1;min-width:0"><b style="font-size:13.5px">'+escapeHtml(a.assunto)+'</b>'
+          +'<div class="muted" style="font-size:12px;margin-top:2px">'+escapeHtml(a.titulo)+(a.canal?' · '+escapeHtml(a.canal):'')+'</div></div>'
+          +'<div style="font-size:20px">▶️</div></div>';
+      }).join('')+'</div></div>';
+  }).join(''):'<div class="card"><div class="muted">Nenhuma videoaula com essa busca ainda. Tente outra palavra.</div></div>';
+}
+function vaAssistir(idx){
+  var a=(typeof VIDEOAULAS!=='undefined'?VIDEOAULAS:[])[idx]; if(!a) return;
+  _vaAberta=idx;
+  var box=document.getElementById('vaPlayer');
+  box.innerHTML='<div class="card"><h4>▶️ '+escapeHtml(a.materia)+' — '+escapeHtml(a.assunto)+'</h4>'
+    +'<div style="position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000">'
+    +'<iframe src="https://www.youtube-nocookie.com/embed/'+a.videoId+'?autoplay=1&rel=0" title="'+escapeHtml(a.titulo)+'" '
+    +'style="position:absolute;inset:0;width:100%;height:100%;border:0" '
+    +'allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'
+    +'<div class="muted" style="margin-top:8px">'+escapeHtml(a.titulo)+(a.canal?' · '+escapeHtml(a.canal):'')+'</div>'
+    +'<a class="btn ghost sm" style="margin-top:8px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+a.videoId+'">Abrir no YouTube</a></div>';
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function renderToolGrid(){
   var el=document.getElementById('toolGrid'); if(!el) return;
   var grupos=[
     {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo']},
-    {nome:'📚 Estudar o conteúdo', ids:['pdf','vademecum','resumos','mapas','flash']},
+    {nome:'📚 Estudar o conteúdo', ids:['videoaulas','pdf','vademecum','resumos','mapas','flash']},
     {nome:'📊 Praticar e testar', ids:['quest','redacao','caso','ranking']},
     {nome:'🔁 Revisar e corrigir', ids:['revisao','erros']},
     {nome:'✨ Mais ferramentas', ids:['tradutor','temas']}
@@ -2497,6 +2556,7 @@ function navigate(id){
   if(id==='screen-seq') renderSequencia();
   if(id==='screen-perfil') renderPerfil();
   if(id==='screen-home') renderHome();
+  if(id==='screen-videoaulas') renderVideoaulas();
   if(id==='screen-tradutor'){ renderTradPills(); renderTradHistorico(); if(typeof atualizarAnuncios==='function') atualizarAnuncios(); }
   if(id==='screen-pomo'){ var pmEl=document.getElementById('pomoMateria'); if(pmEl && !pmEl.value){ var tHoje=null; (DB.cronogramas||[]).forEach(function(c){ (c.dias||[]).forEach(function(d){ if(d.dataISO===todayISO()) (d.tarefas||[]).forEach(function(t){ if(!t.estudada && !tHoje) tHoje=t; }); }); }); if(tHoje) pmEl.value=tHoje.materia+(tHoje.topico?' — '+tHoje.topico:''); } }
   if(id==='screen-temas') renderTemas();
