@@ -183,6 +183,11 @@ textarea.field{min-height:88px;resize:vertical}
 .qg-textobase summary{cursor:pointer;padding:12px 14px;font-weight:800;font-size:13.5px;list-style:none}
 .qg-textobase summary::-webkit-details-marker{display:none}
 .qg-textobase .tb-corpo{padding:0 14px 14px;font-size:13.5px;font-weight:400;line-height:1.65;white-space:pre-wrap}
+.upload-ajuda{border:1px solid var(--line);border-radius:14px;background:var(--surface2);margin-top:8px;overflow:hidden}
+.upload-ajuda summary{cursor:pointer;padding:10px 14px;font-weight:800;font-size:13px;list-style:none;color:var(--ink-dim)}
+.upload-ajuda summary::-webkit-details-marker{display:none}
+.upload-ajuda .ua-corpo{padding:0 14px 12px;font-size:13px;line-height:1.6;color:var(--ink-dim)}
+.upload-ajuda .ua-exemplo{margin-top:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--ink);white-space:pre-wrap;font-size:12.5px;line-height:1.55}
 .qg-opt{display:flex;gap:10px;padding:13px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:9px;cursor:pointer;background:var(--surface2)}
 .qg-opt.sel{border-color:var(--coral);background:var(--coral-dim)}
 .qg-opt.certa{border-color:var(--teal);background:var(--teal-dim)}
@@ -1141,6 +1146,11 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <h4>✍️ Sua redação</h4>
       <div class="pillrow"><span class="pill" onclick="textoTimerStart('rd')">▶️ Cronômetro</span><span class="pill" onclick="textoTimerReset('rd')">↺ Zerar</span><span class="pill" id="rdTimer">00:00:00</span></div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span>📁 Enviar arquivo (.txt, .md, .pdf)</span><input type="file" onclick="toast('Abrindo seletor de arquivos...')" onchange="handleTextoUpload(event,'rdTexto',rdContar)"></div>
+      <details class="upload-ajuda"><summary>❓ Como funciona? Ver exemplo ⌄</summary><div class="ua-corpo">Você escolhe o jeito mais fácil:<br><b>1. Colar no app:</b> copie o texto de onde ele estiver e cole na caixa da redação, aqui embaixo. Não precisa criar arquivo nenhum.<br><b>2. Enviar arquivo:</b> se a redação já está salva no celular ou no computador (passe para o celular antes), toque em “Enviar arquivo” e escolha o arquivo. O texto entra sozinho na caixa.<br>Arquivo <b>.txt</b> é um arquivo só de texto, sem formatação — dá para fazer no Bloco de Notas do computador ou em qualquer aplicativo de notas, salvando com final <b>.txt</b>. Separe os parágrafos com uma linha em branco, assim:<div class="ua-exemplo">minha-redacao.txt
+
+A desinformação se espalha rápido nas redes sociais e prejudica a sociedade.
+
+Para combater esse problema, é preciso investir em educação e checagem de fatos.</div></div></details>
       <input type="file" id="l3RdFotoInput" accept="image/*" capture="environment" multiple style="display:none" onchange="l3RdEscolherFoto(event)">
       <button type="button" class="btn ghost" style="margin-top:10px" onclick="document.getElementById('l3RdFotoInput').click()">📸 Foto da redação manuscrita</button>
       <div id="l3RdFotoPreview"></div>
@@ -1186,6 +1196,9 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <h4>📄 Enunciado do caso</h4>
       <div class="muted" style="margin-bottom:8px">Gere um caso acima, cole o de uma prova ou envie o arquivo.</div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span>📁 Enviar arquivo (.txt, .md, .pdf)</span><input type="file" onclick="toast('Abrindo seletor de arquivos...')" onchange="handleTextoUpload(event,'cxEnunciado',null)"></div>
+      <details class="upload-ajuda"><summary>❓ Como funciona? Ver exemplo ⌄</summary><div class="ua-corpo">Você escolhe o jeito mais fácil:<br><b>1. Colar no app:</b> copie o enunciado de onde ele estiver e cole na caixa aqui embaixo. Não precisa criar arquivo nenhum.<br><b>2. Enviar arquivo:</b> se o enunciado já está salvo no celular ou no computador (passe para o celular antes), toque em “Enviar arquivo” e escolha o arquivo. O texto entra sozinho na caixa.<br>Arquivo <b>.txt</b> é um arquivo só de texto, sem formatação — dá para fazer no Bloco de Notas do computador ou em qualquer aplicativo de notas, salvando com final <b>.txt</b>. É só escrever o enunciado, assim:<div class="ua-exemplo">meu-caso.txt
+
+João, servidor público, foi demitido sem processo administrativo. Ele pode ser reintegrado ao cargo? Fundamente.</div></div></details>
       <textarea class="field" id="cxEnunciado" style="min-height:150px;margin-top:10px" placeholder="Cole aqui o enunciado do caso..."></textarea>
     </div>
     <div class="card">
