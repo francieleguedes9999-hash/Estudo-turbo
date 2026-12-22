@@ -5986,7 +5986,7 @@ async function qbCarregarOpcoes(forcar){
     qbAtualizarFiltros();
     var st=document.getElementById('qbStatus');
     if(st) st.textContent=qbMetaOnlineOk
-      ? (qbMeta.length+' questões reais para treinar.')
+      ? (qbMeta.length.toLocaleString('pt-BR')+' questões reais para treinar.')
       : 'Mostrando as questões salvas neste aparelho.';
   })();
   return qbMetaCarregando;
@@ -12583,7 +12583,7 @@ renderPremium=function(){
   _renderPremiumOriginal();
   var el=document.getElementById('premiumConteudo'); if(!el) return;
   var cfg=APP_CONFIG||{};
-  var pronto=!!(cfg.ADMOB_BANNER_ID||cfg.ADMOB_REWARDED_ID||(cfg.PREMIUM&&(cfg.PREMIUM.playSku||cfg.PREMIUM.checkoutUrl)));
+  var pronto=!!(cfg.PREMIUM&&(cfg.PREMIUM.playSku||cfg.PREMIUM.checkoutUrl));
   el.innerHTML+='<div class="card"><div class="muted">ℹ️ '+(pronto
     ? 'Premium disponível neste aparelho.'
     : 'O Premium ainda não está disponível para compra. Por enquanto, você usa o app normalmente.')+'</div></div>';
