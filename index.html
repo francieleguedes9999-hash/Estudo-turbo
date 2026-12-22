@@ -256,6 +256,8 @@ textarea.field{min-height:88px;resize:vertical}
 .ad-slot{margin:14px 20px 0;min-height:60px;border:1px dashed var(--line);border-radius:14px;align-items:center;justify-content:center;font-size:12px;color:var(--ink-faint);cursor:pointer;text-align:center;padding:10px 12px;box-sizing:border-box}
 .ad-slot.inline{margin:12px 0 0;width:100%}
 .ad-slot small{display:block;margin-top:3px}
+.ad-slot.ad-native{border-color:transparent;color:transparent;cursor:default}
+.ad-slot.ad-native small{display:none}
 #lembreteToggle.on{background:var(--teal-dim);color:var(--teal);border-color:var(--teal)}
 
 .app-header{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:10px;padding:12px 20px 10px;background:rgba(14,15,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -7127,11 +7129,23 @@ function mostrarAvisoPomodoro(titulo, detalhe){
 }
 function fecharAvisoPomodoro(){ var el=document.getElementById('pomoAlarmeAviso'); if(el) el.remove(); }
 /* Intersticial do Pomodoro: aparece sozinho DEPOIS do alarme/frase ao cumprir a meta.
-   Placeholder discreto; Premium nunca vê. Trocar o miolo quando conectar a rede real. */
+   Premium nunca vê. Com ponte nativa, mostra o intersticial de verdade;
+   sem ponte (web/TWA puro), fica o espaço reservado discreto. */
 function mostrarIntersticialPomodoro(){ mostrarIntersticialAnuncio('pomodoro',2500); }
 function mostrarIntersticialAnuncio(local,atrasoMs){
   if(typeof anunciosAtivos!=='function' || !anunciosAtivos()) return;
   setTimeout(function(){
+    if(!anunciosAtivos()) return;
+    if(typeof chamarAnuncioNativo==='function'){
+      chamarAnuncioNativo('intersticial',local||'intersticial').then(function(r){
+        if(r===null && anunciosAtivos()) mostrarIntersticialReserva(local);
+      }).catch(function(){ if(anunciosAtivos()) mostrarIntersticialReserva(local); });
+      return;
+    }
+    mostrarIntersticialReserva(local);
+  },atrasoMs||0);
+}
+function mostrarIntersticialReserva(local){
     if(!anunciosAtivos()) return;
     var antigo=document.getElementById('anuncioIntersticial'); if(antigo) antigo.remove();
     var ov=document.createElement('div'); ov.id='anuncioIntersticial'; ov.setAttribute('data-anuncio',local||'intersticial');
@@ -7141,7 +7155,6 @@ function mostrarIntersticialAnuncio(local,atrasoMs){
       +'<div class="muted">Assine o Premium e tire os anúncios 👑</div>'
       +'<button type="button" class="btn" style="margin-top:14px" onclick="fecharIntersticialAnuncio()">Fechar</button></div>';
     document.body.appendChild(ov);
-  },atrasoMs||0);
 }
 function fecharIntersticialAnuncio(){ var el=document.getElementById('anuncioIntersticial'); if(el) el.remove(); }
 function fecharIntersticialPomodoro(){ fecharIntersticialAnuncio(); }
@@ -7225,8 +7238,10 @@ var APP_CONFIG={
   SUPABASE_ANON_KEY:'sb_publishable_VBaQWjz-A3C1K3DBYGSZbg_p8aU2UBm',     // chave "anon public" (Project Settings → API). NUNCA use a service_role aqui.
   VAPID_PUBLIC_KEY:'',      // chave pública VAPID (para notificações com o app fechado)
   ANUNCIOS:true,           // true = mostra espaços de anúncio para quem NÃO é Premium (Premium nunca vê)
-  ADMOB_BANNER_ID:'',      // futuro: ID do bloco de anúncio do AdMob — trocar só em anuncioHTML() quando conectar a rede real
-  ADMOB_REWARDED_ID:'',    // futuro: ID do anúncio premiado do AdMob — trocar só em mostrarAnuncioPremiado()
+  ADMOB_APP_ID:'ca-app-pub-9961232618967599~1435211334',
+  ADMOB_BANNER_ID:'ca-app-pub-9961232618967599/5212317588',
+  ADMOB_INTERSTITIAL_ID:'ca-app-pub-9961232618967599/3899235914',
+  ADMOB_REWARDED_ID:'ca-app-pub-9961232618967599/6300525205',
   PREMIUM:{
     preco:'R$ 6,99',        // ← coloque o valor
     periodo:'/mês',         // '/mês', '/ano' ou 'pagamento único'
@@ -7404,14 +7419,104 @@ function isPremium(){
   if(p.ate && p.ate<todayISO()) return false;
   return true;
 }
-/* ===== Anúncios: PONTO ÚNICO =====
-   Hoje é só o espaço reservado (placeholder) — ainda NÃO há rede de anúncios
-   conectada, então não gera receita. Quando conectar o AdMob, trocar o
-   conteúdo retornado aqui (usando APP_CONFIG.ADMOB_BANNER_ID) e todos os
-   espaços do app passam a mostrar o anúncio de verdade. Premium nunca vê. */
+/* ===== Anúncios AdMob: PONTO ÚNICO =====
+   IDs reais em APP_CONFIG (app, banner, intersticial e premiado) e
+   app-ads.txt publicado na raiz do site.
+   Limitação real: página web/TWA puro não roda o SDK nativo do AdMob.
+   Por isso o app procura uma ponte nativa do Android
+   (window.AndroidBridge / AdMobBridge / EstudoTurboAndroid / Android)
+   com métodos showBanner/showInterstitial/showRewarded (ou nomes em
+   português), chamados como metodo(idDoBloco, local, idCallback).
+   Contrato da ponte: retornar true = assumiu e vai chamar
+   window.__estudoTurboAnuncioCallback(idCallback, ok) ao terminar
+   (no premiado, ok=true só quando a recompensa for concedida);
+   retornar false/sem método = não assumiu. Também aceita Promise.
+   Sem ponte, fica o espaço reservado de sempre, sem quebrar nada e
+   sem fingir receita. Premium nunca vê anúncio. */
+var _anuncioCallbacks={}, _anuncioCallbackSeq=0;
+window.__estudoTurboAnuncioCallback=function(id,ok){
+  var cb=_anuncioCallbacks[id]; if(!cb) return;
+  delete _anuncioCallbacks[id]; cb(!!ok);
+};
+function ponteAnuncios(){
+  var nomes=['AndroidBridge','AdMobBridge','EstudoTurboAndroid','Android'];
+  for(var i=0;i<nomes.length;i++){
+    try{
+      var o=window[nomes[i]];
+      if(o && (typeof o.showBanner==='function'||typeof o.mostrarBanner==='function'||
+               typeof o.showInterstitial==='function'||typeof o.mostrarIntersticial==='function'||
+               typeof o.showRewarded==='function'||typeof o.mostrarPremiado==='function')) return o;
+    }catch(e){}
+  }
+  return null;
+}
+function idBlocoAnuncio(tipo){
+  if(tipo==='banner') return APP_CONFIG.ADMOB_BANNER_ID;
+  if(tipo==='intersticial') return APP_CONFIG.ADMOB_INTERSTITIAL_ID;
+  return APP_CONFIG.ADMOB_REWARDED_ID;
+}
+/* Resolve true/false quando a ponte assumiu; null quando não há ponte
+   ou ela recusou na hora (aí quem chamou usa a reserva). */
+function chamarAnuncioNativo(tipo,local){
+  return new Promise(function(resolve){
+    if(!anunciosAtivos()){ resolve(tipo==='premiado'?true:false); return; }
+    var ponte=ponteAnuncios(); if(!ponte){ resolve(null); return; }
+    var metodos={banner:['showBanner','mostrarBanner'],
+                 intersticial:['showInterstitial','mostrarIntersticial'],
+                 premiado:['showRewarded','mostrarPremiado','showRewardedAd']}[tipo]||[];
+    var fn=null;
+    for(var i=0;i<metodos.length;i++){ if(typeof ponte[metodos[i]]==='function'){ fn=ponte[metodos[i]]; break; } }
+    if(!fn){ resolve(null); return; }
+    var id='ad'+(++_anuncioCallbackSeq)+'_'+Date.now();
+    var feito=false, limite=null;
+    function terminar(v){ if(feito) return; feito=true; if(limite) clearTimeout(limite); delete _anuncioCallbacks[id]; resolve(v); }
+    _anuncioCallbacks[id]=function(ok){ terminar(!!ok); };
+    try{
+      var r=fn.call(ponte,idBlocoAnuncio(tipo),local||tipo,id);
+      if(r && typeof r.then==='function'){ r.then(function(v){ terminar(v===false?null:!!v); },function(){ terminar(null); }); }
+      else if(r===true){
+        /* Assumiu: espera o callback. Se ele nunca vier, não sobrepõe
+           reserva por cima do anúncio nativo. */
+        limite=setTimeout(function(){ terminar(tipo==='premiado'?false:true); },120000);
+      }
+      else terminar(null);
+    }catch(e){ terminar(null); }
+  });
+}
+function esconderBannerNativo(){
+  var ponte=ponteAnuncios();
+  try{ if(ponte && typeof ponte.hideBanner==='function') ponte.hideBanner(); }catch(e){}
+  try{ if(ponte && typeof ponte.esconderBanner==='function') ponte.esconderBanner(); }catch(e){}
+}
+/* Pede o banner de verdade nos espaços visíveis; sem ponte, o espaço
+   reservado continua como está. */
+function ativarBannersAnuncio(){
+  if(!anunciosAtivos()){ esconderBannerNativo(); return; }
+  if(!ponteAnuncios()) return;
+  var visivel=false;
+  document.querySelectorAll('.ad-slot').forEach(function(el){
+    if(el.style.display==='none' || el.offsetParent===null) return;
+    visivel=true;
+    if(el.dataset.anuncioSolicitado) return;
+    el.dataset.anuncioSolicitado='1';
+    chamarAnuncioNativo('banner',el.getAttribute('data-anuncio')||'banner').then(function(r){
+      if(r===true) el.classList.add('ad-native');
+      else delete el.dataset.anuncioSolicitado;
+    });
+  });
+  if(!visivel) esconderBannerNativo();
+}
+var _ativarBannersTimer=null;
+function agendarAtivarBanners(){
+  clearTimeout(_ativarBannersTimer);
+  _ativarBannersTimer=setTimeout(function(){ try{ ativarBannersAnuncio(); }catch(e){} },250);
+}
+try{
+  new MutationObserver(agendarAtivarBanners).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+}catch(e){}
 function anuncioHTML(local){
   if(!APP_CONFIG.ANUNCIOS || isPremium()) return '';
-  return '<div class="ad-slot inline" data-anuncio="'+local+'" role="button" aria-label="Espaço de anúncio — assine o Premium para tirar os anúncios" style="display:flex;flex-direction:column" onclick="navigate(\'screen-premium\')">📢 Espaço de anúncio<small>Assine o Premium por '+escapeHtml(APP_CONFIG.PREMIUM.preco)+escapeHtml(APP_CONFIG.PREMIUM.periodo)+' e tire os anúncios 👑</small></div>';
+  return '<div class="ad-slot inline" data-anuncio="'+local+'" data-ad-unit-id="'+APP_CONFIG.ADMOB_BANNER_ID+'" role="button" aria-label="Espaço de anúncio — assine o Premium para tirar os anúncios" style="display:flex;flex-direction:column" onclick="navigate(\'screen-premium\')">📢 Espaço de anúncio<small>Assine o Premium por '+escapeHtml(APP_CONFIG.PREMIUM.preco)+escapeHtml(APP_CONFIG.PREMIUM.periodo)+' e tire os anúncios 👑</small></div>';
 }
 function atualizarAnuncios(){
   var mostrar=APP_CONFIG.ANUNCIOS && !isPremium();
@@ -7425,6 +7530,7 @@ function atualizarAnuncios(){
   if(typeof atualizarAnuncioCronograma==='function') atualizarAnuncioCronograma();
   var idiAd=document.getElementById('idiomaAnuncio'); if(idiAd) idiAd.innerHTML=anuncioHTML('idiomas');
   if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
+  agendarAtivarBanners();
 }
 function mostrarAnuncioQuestao(origem){
   var el=document.getElementById('qgAnuncio'); if(!el) return;
@@ -7501,12 +7607,17 @@ function atualizarAnuncioCronograma(){
   if(DB.anuncioCronogramaPendente){ el.innerHTML=anuncioHTML('cronograma'); DB.anuncioCronogramaPendente=false; _anuncioCronoMostrado=true; salvar(); return; }
   if(!_anuncioCronoMostrado) el.innerHTML='';
 }
-/* Anúncio premiado: PONTO ÚNICO (placeholder).
-   Ainda NÃO há rede real conectada: mostra contagem clara de 5s só para
-   demonstrar o fluxo, sem fingir receita. Quando conectar o AdMob rewarded
-   (APP_CONFIG.ADMOB_REWARDED_ID), trocar só o miolo desta função e resolver
-   true apenas quando a recompensa for concedida de verdade. */
+/* Anúncio premiado: PONTO ÚNICO.
+   Com ponte nativa, mostra o premiado de verdade e só libera quando a
+   recompensa for concedida. Sem ponte (web/TWA puro), fica a contagem
+   clara de 5s de sempre, sem fingir receita. */
 function mostrarAnuncioPremiado(local){
+  if(!anunciosAtivos()) return Promise.resolve(true);
+  return chamarAnuncioNativo('premiado',local||'premiado').then(function(r){
+    return (r===null) ? mostrarAnuncioPremiadoReserva(local) : !!r;
+  }).catch(function(){ return mostrarAnuncioPremiadoReserva(local); });
+}
+function mostrarAnuncioPremiadoReserva(local){
   return new Promise(function(resolve){
     if(!anunciosAtivos()){ resolve(true); return; }
     var antigo=document.getElementById('anuncioPremiadoOverlay'); if(antigo) antigo.remove();
