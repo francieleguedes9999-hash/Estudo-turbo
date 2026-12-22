@@ -5463,6 +5463,8 @@ function qAtualizarSecoes(){
 function qAbrirSecao(id,rolar){
   qSecaoAberta=id;
   qAtualizarSecoes();
+  if(id==='prova'&&typeof pcCarregarOpcoes==='function') pcCarregarOpcoes();
+  if(id==='banco'&&typeof qbCarregarOpcoes==='function') qbCarregarOpcoes();
   if(id==='ia'&&typeof qgPopularEdital==='function') qgPopularEdital();
   /* Rodada do banco real esconde o formulário da IA; ao abrir a IA de novo, ele volta. */
   if(id==='ia'&&typeof qgSecaoRodada!=='undefined'&&qgSecaoRodada!=='ia'){ var qgForm=document.getElementById('qgTelaForm'); if(qgForm) qgForm.style.display='block'; }
@@ -5726,6 +5728,13 @@ function qbNormTxt(s){ return String(s||'').trim().toLowerCase().normalize('NFD'
    para ninguém responder no escuro; ela continua guardada no banco. */
 var QB_TEXTOS_BASE=window.QB_TEXTOS_BASE||{};
 var QB_MATERIA_CORRIGIDA=window.QB_MATERIA_CORRIGIDA||{};
+/* Auditoria PM-SE Soldado 2025 (Selecon, prova A) contra o gabarito oficial/definitivo:
+   23 gabaritos gravados errados na coleta e 2 questões anuladas (24 e 42) que não
+   podem ser exibidas. O app corrige na exibição; o SQL supabase-pmse-correcao.sql
+   corrige no banco. Nada é apagado. */
+var QB_GABARITO_CORRIGIDO={"19704": {"gabarito": "A", "explicacao": "No Excel, células separadas são somadas com ponto e vírgula (A2;A7) e o intervalo contínuo usa dois-pontos (A2:A7) para a média."}, "19705": {"gabarito": "B", "explicacao": "Backup é a cópia de segurança dos dados e firewall é a barreira que controla o tráfego entre a rede interna e a internet."}, "19706": {"gabarito": "D", "explicacao": "A tecla F11 ativa a tela cheia nos navegadores e a caixa padrão de entrada do Thunderbird é a caixa de Entrada."}, "19707": {"gabarito": "A", "explicacao": "O texto aponta o racismo, a violência de gênero e a privatização do espaço público como elementos que segregam no espaço urbano."}, "19708": {"gabarito": "D", "explicacao": "Um dos pontos do debate sobre regular as apostas é a forte arrecadação fiscal que o setor pode gerar para o governo."}, "19709": {"gabarito": "C", "explicacao": "Hoje o grafite também ganhou destaque como arte comercial, inserido numa lógica de mercado."}, "19710": {"gabarito": "B", "explicacao": "A COP30 em Belém solidifica o papel do Brasil na diplomacia ambiental global e discute o desenvolvimento sustentável da Amazônia."}, "19711": {"gabarito": "A", "explicacao": "A energia hídrica é criticada, entre outros impactos, pela expulsão de moradores para a construção de barragens."}, "19712": {"gabarito": "C", "explicacao": "Entre os impactos da inteligência artificial está a propagação de fake news e deepfakes."}, "19714": {"gabarito": "B", "explicacao": "A Convenção Americana protege o direito à vida pela lei e, em geral, desde o momento da concepção."}, "19715": {"gabarito": "C", "explicacao": "A Declaração Universal assegura a todo ser humano o direito à vida, à liberdade e à segurança pessoal."}, "19716": {"gabarito": "D", "explicacao": "Pelo art. 144 da Constituição, às polícias militares cabem o policiamento ostensivo e a preservação da ordem pública."}, "19717": {"gabarito": "A", "explicacao": "É competência exclusiva do Congresso Nacional escolher dois terços dos membros do Tribunal de Contas da União."}, "19718": {"gabarito": "C", "explicacao": "Garantir o desenvolvimento nacional e construir uma sociedade livre, justa e solidária são objetivos fundamentais da República (art. 3º da CF)."}, "19721": {"gabarito": "D", "explicacao": "O Estado responde objetivamente pelo dano causado por seu agente, com direito de regresso se houver dolo ou culpa."}, "19722": {"gabarito": "C", "explicacao": "Distribuir e escalonar funções e ordenar a atuação dos agentes subordinados é manifestação do poder hierárquico."}, "19723": {"gabarito": "A", "explicacao": "No período colonial, Sergipe foi subordinado à capitania da Bahia."}, "19724": {"gabarito": "B", "explicacao": "Entre o início e meados do século XIX, a principal atividade econômica de Sergipe era a açucareira."}, "19725": {"gabarito": "C", "explicacao": "Nos anos 2000, a maioria dos estudantes sergipanos do Ensino Médio estava matriculada na rede estadual."}, "19726": {"gabarito": "D", "explicacao": "Os grupos indígenas que ocupavam o território sergipano eram, em sua maioria, do tronco linguístico tupi."}, "19727": {"gabarito": "A", "explicacao": "O litoral sergipano é mais úmido no outono e no inverno, enquanto o interior tem uma estação seca prolongada."}, "19728": {"gabarito": "D", "explicacao": "Promover a educação de jovens e adultos (EJA) é um fator positivo para o setor educacional sergipano."}, "19729": {"gabarito": "B", "explicacao": "O relevo de Sergipe é predominantemente plano, com altitudes em sua maioria inferiores a 300 metros."}};
+var QB_ANULADAS={19703:1,19719:1};
+var QB_NUMERO_CORRIGIDO={19686:3,19687:4,19688:6,19689:7,19690:8,19691:9,19692:12,19693:13,19694:14,19695:15,19696:16,19697:17,19698:18,19699:19,19700:20,19701:21,19702:22,19703:24,19704:25,19705:26,19706:28,19707:29,19708:30,19709:31,19710:32,19711:33,19712:34,19713:35,19714:36,19715:37,19716:38,19717:39,19718:40,19719:42,19720:43,19721:44,19722:45,19723:46,19724:47,19725:48,19726:49,19727:50,19728:51,19729:52,19730:53,19731:54,19732:55,19733:56,19734:57,19735:58,19736:60};
 function qbTextoBaseDe(q){
   if(!q) return '';
   var t=String(q.texto_base||q.textoBase||'').trim();
@@ -5845,6 +5854,8 @@ function qbMetaNormalizar(q,origem){
   if(q.id!=null&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
   var m={id:(q.id!=null?q.id:null),origem:origem,banca:qbCanonBanca(q.banca),orgao:oc.orgao,cargo:oc.cargo,
     materia:ma.materia,assunto:ma.assunto,ano:(q.ano?String(q.ano):''),tipo:tipo,
+    area:String(q.area||'').trim(),regiao:String(q.regiao||'').trim(),
+    numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),
     pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null),
     textoBase:qbTextoBaseDe(q),tipoProva:qbTipoProvaDe(q)};
   m.precisaTexto=qbPrecisaTexto(m.pergunta,m.materia,m.assunto);
@@ -5857,6 +5868,7 @@ function qbMetaLocais(){
 function qbMesclarMeta(onlineRows){
   var vistos={},meta=[];
   (onlineRows||[]).forEach(function(q){
+    if(q.id!=null&&typeof QB_ANULADAS!=='undefined'&&QB_ANULADAS[q.id]) return;
     var m=qbMetaNormalizar(q,'online'),chave=qbNormTxt(m.pergunta);
     if(m.precisaTexto&&!m.textoBase) return;
     if(chave&&vistos[chave]) return;
@@ -5970,7 +5982,7 @@ async function qbCarregarOpcoes(forcar){
   qbMetaCarregando=(async function(){
     try{
       var rows;
-      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel,texto_base&order=id.asc'); }
+      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel,texto_base,area,regiao,numero&order=id.asc'); }
       catch(e0){ try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel&order=id.asc'); }
       catch(e1){ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado&order=id.asc'); } }
       qbMetaOnlineOk=true;
@@ -6055,9 +6067,10 @@ async function qbBuscar(){
     var oc=qbSepararOrgaoCargo(q.orgao,q.cargo);
     var ops=q.alternativas||{};
     if(q.tipo==='certo_errado'&&!ops.Certo) ops={Certo:'Certo',Errado:'Errado'};
-    var correta=q.gabarito;
+    var correta=q.gabarito,explicacaoQ=q.explicacao||'';
+    if(q.id!=null&&typeof QB_GABARITO_CORRIGIDO!=='undefined'&&QB_GABARITO_CORRIGIDO[q.id]){correta=QB_GABARITO_CORRIGIDO[q.id].gabarito;explicacaoQ=QB_GABARITO_CORRIGIDO[q.id].explicacao;}
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
-    escolhidas.push({materia:m.materia||q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:q.explicacao||'',
+    escolhidas.push({materia:m.materia||q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:explicacaoQ,
       textoBase:qbTextoBaseDe(q)||m.textoBase||'',
       fonte:[q.banca,oc.orgao,oc.cargo,q.ano].filter(Boolean).join(' · ')});
   });
@@ -6083,7 +6096,11 @@ function pcNormQ(x){return String(x||'').trim().toLowerCase().normalize('NFD').r
 function pcNormalizar(q,origem){
   var ops=q.alternativas||q.ops||{};
   var correta=q.gabarito||q.correta||'';
-  if(q.tipo==='certo_errado'||correta==='C'||correta==='E'){
+  var explicacaoPc=q.explicacao||'';
+  if(q.id!=null&&typeof QB_GABARITO_CORRIGIDO!=='undefined'&&QB_GABARITO_CORRIGIDO[q.id]){correta=QB_GABARITO_CORRIGIDO[q.id].gabarito;explicacaoPc=QB_GABARITO_CORRIGIDO[q.id].explicacao;}
+  /* Só é certo/errado quando o tipo diz isso (ou só existem as opções C/E):
+     múltipla escolha com gabarito C ou E continua múltipla escolha. */
+  if(q.tipo==='certo_errado'||(ops.C&&ops.E&&!ops.A)){
     if(!ops.Certo&&!ops.Errado) ops={Certo:'Certo',Errado:'Errado'};
     correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
   }
@@ -6091,7 +6108,7 @@ function pcNormalizar(q,origem){
   var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
   var ma2=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia||'',assunto:q.assunto||''};
   if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma2={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma2.assunto};
-  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:explicacaoPc,textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
 }
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
 function pcExtrairArea(cargo){
@@ -6109,51 +6126,81 @@ function pcLocaisReais(){
     return pcNormalizar({materia:q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao,banca:banca,orgao:m?m[1]:meio,cargo:m?m[2]:meio,ano:ano,numero:num?parseInt(num[0],10):null,fonte:q.fonte},'local');
   });
 }
-async function pcCarregarOpcoes(forcar){
-  var sel=document.getElementById('pcProva'); if(!sel||pcCarregando) return;
-  if(pcProvas.length&&!forcar){pcAtualizarInfo();return;}
-  pcCarregando=true;
-  var info=document.getElementById('pcInfo'); if(info) info.textContent='Buscando provas reais…';
-  var online=[];
-  try{
-    var rows=await qbFetchTudo('select=*&order=id.asc');
-    online=(rows||[]).map(function(q){return pcNormalizar(q,'online');});
-  }catch(e){ online=[]; }
-  var mapa={};
-  online.concat(((typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).concat(typeof QB_MILITAR_QUESTOES!=='undefined'?QB_MILITAR_QUESTOES:[])).map(function(q){return pcNormalizar(q,'enem');}))
-    .concat(pcLocaisReais()).forEach(function(q){
-    if(!q.pergunta||!q.correta) return;
-    if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.pergunta,q.materia,q.assunto)&&!q.textoBase) return;
-    var k=pcNormQ(q.pergunta);
-    if(!mapa[k]) mapa[k]=q;
-    else if(!mapa[k].numero&&q.numero) mapa[k].numero=q.numero;
-  });
+var pcCarregandoPromise=null;
+function pcOrgaoNorm(orgao){
+  /* O mesmo órgão aparece gravado de jeitos diferentes nas coletas
+     ("Polícia Militar do Estado de São Paulo", "Polícia Militar de
+     São Paulo (PM-SP)"): sem juntar, a mesma prova virava duas
+     metades e nenhuma parecia inteira. */
+  return pcNormQ(orgao).replace(/\([^)]*\)/g,'').replace(/\bdo estado\b/g,'').replace(/\bde estado\b/g,'').replace(/\s+/g,' ').trim();
+}
+function pcMaisFrequente(valores){
+  var cont={},melhor='',n=0;
+  (valores||[]).forEach(function(v){ v=String(v||'').trim(); if(!v) return; cont[v]=(cont[v]||0)+1; if(cont[v]>n){n=cont[v];melhor=v;} });
+  return melhor;
+}
+function pcMontarProvas(){
+  /* A lista de provas é montada dos dados leves que o banco de questões
+     já carregou (qbMeta: já sem repetidas e sem questão de interpretação
+     sem o texto). Antes, abrir o simulado baixava o banco INTEIRO com
+     alternativas e explicações (dezenas de MB) só para montar a lista —
+     no celular ele nunca terminava de abrir. As questões completas só
+     são buscadas ao começar, e só as da prova escolhida. */
   var grupos={};
-  Object.keys(mapa).forEach(function(k){
-    var q=mapa[k];
-    var chave=[q.banca||'Banca não informada',q.concurso||q.orgao||'Concurso não informado',q.cargo||'Cargo não informado',q.ano||'ano não informado',q.nivel||'',q.area||'',q.regiao||''].join('|');
-    if(!grupos[chave]) grupos[chave]={chave:chave,banca:q.banca,orgao:q.orgao,concurso:q.concurso||q.orgao,cargo:q.cargo,ano:q.ano,nivel:q.nivel||'',area:q.area||'',regiao:q.regiao||'',questoes:[]};
-    if(!grupos[chave].nivel&&q.nivel) grupos[chave].nivel=q.nivel;
-    if(!grupos[chave].area&&q.area) grupos[chave].area=q.area;
-    if(!grupos[chave].regiao&&q.regiao) grupos[chave].regiao=q.regiao;
-    grupos[chave].questoes.push(q);
+  (typeof qbMeta!=='undefined'?qbMeta:[]).forEach(function(m){
+    if(!m.pergunta) return;
+    /* Área só separa prova quando é caderno/dia (ENEM); nível, área e
+       região gravados diferentes na mesma prova não podem parti-la. */
+    var areaChave=/caderno|dia/i.test(m.area||'')?pcNormQ(m.area):'';
+    var chave=[pcNormQ(m.banca),pcOrgaoNorm(m.orgao),pcNormQ(m.cargo),m.ano||'',areaChave].join('|');
+    if(!grupos[chave]) grupos[chave]={chave:chave,questoes:[]};
+    grupos[chave].questoes.push(m);
   });
   /* Só prova inteira na lista de simulados: sem metadado do total oficial,
      só entram grupos com tamanho compatível com uma prova real completa
      (40+ questões aproveitáveis, já fora anuladas/imagem/texto-base longo).
      Grupo parcial continua no banco de questões soltas, só não vira prova. */
-  pcProvas=Object.keys(grupos).map(function(k){return grupos[k];}).filter(function(p){return p.questoes.length>=40;});
-  pcProvas.forEach(function(p){
-    p.questoes.sort(function(a,b){
+  pcProvas=Object.keys(grupos).map(function(k){
+    var g=grupos[k],qs=g.questoes;
+    qs.sort(function(a,b){
       if(a.numero&&b.numero) return a.numero-b.numero;
       if(a.numero) return -1; if(b.numero) return 1;
-      return (a.ordem||0)-(b.ordem||0);
+      return (a.id||0)-(b.id||0);
     });
-  });
+    return {chave:k,
+      banca:pcMaisFrequente(qs.map(function(q){return q.banca;})),
+      orgao:pcMaisFrequente(qs.map(function(q){return q.orgao;})),
+      concurso:pcMaisFrequente(qs.map(function(q){return q.orgao;})),
+      cargo:pcMaisFrequente(qs.map(function(q){return q.cargo;})),
+      ano:pcMaisFrequente(qs.map(function(q){return q.ano;})),
+      nivel:pcMaisFrequente(qs.map(function(q){return q.nivel;})),
+      area:pcMaisFrequente(qs.map(function(q){return q.area;})),
+      regiao:pcMaisFrequente(qs.map(function(q){return q.regiao;})),
+      questoes:qs};
+  }).filter(function(p){return p.questoes.length>=40;});
   pcProvas.sort(function(a,b){return String(a.cargo||'').localeCompare(String(b.cargo||''),'pt-BR')||(Number(b.ano)||0)-(Number(a.ano)||0)||String(a.banca||'').localeCompare(String(b.banca||''),'pt-BR')||String(a.orgao||'').localeCompare(String(b.orgao||''),'pt-BR');});
-  pcRenderOpcoesProvas();
-  pcCarregando=false;
-  pcAtualizarInfo(online.length?'':'Mostrando as provas salvas neste aparelho. ');
+}
+async function pcCarregarOpcoes(forcar){
+  var sel=document.getElementById('pcProva'); if(!sel) return;
+  if(pcCarregandoPromise) return pcCarregandoPromise;
+  if(pcProvas.length&&!forcar){pcAtualizarInfo();return;}
+  pcCarregando=true;
+  var info=document.getElementById('pcInfo'); if(info) info.textContent='Buscando provas reais…';
+  pcCarregandoPromise=(async function(){
+    try{
+      if(typeof qbCarregarOpcoes==='function') await qbCarregarOpcoes(!!forcar);
+      pcMontarProvas();
+      pcRenderOpcoesProvas();
+      pcAtualizarInfo((typeof qbMetaOnlineOk!=='undefined'&&qbMetaOnlineOk)?'':'Mostrando as provas salvas neste aparelho. ');
+    }catch(e){
+      try{ pcMontarProvas(); pcRenderOpcoesProvas(); }catch(e2){}
+      pcAtualizarInfo('Mostrando as provas salvas neste aparelho. ');
+    }finally{
+      pcCarregando=false;
+      pcCarregandoPromise=null;
+    }
+  })();
+  return pcCarregandoPromise;
 }
 function pcRotuloProva(p){
   var partes=[p.banca,p.concurso||p.orgao,p.cargo,p.ano];
@@ -6222,12 +6269,42 @@ function pcAtualizarInfo(prefixo){
     (n<10?' <b>Atenção:</b> são poucas questões desta prova por enquanto — fazemos só com as que existem, sem inventar questão.':'');
 }
 function pcFmt(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+async function pcBuscarQuestoesDaProva(p){
+  /* Só as questões desta prova, completas (alternativas e gabarito).
+     As salvas no aparelho (ENEM/militar/amostra) já estão aqui. */
+  var ids=p.questoes.filter(function(m){return m.origem==='online'&&m.id!=null;}).map(function(m){return m.id;});
+  var porId={};
+  for(var i=0;i<ids.length;i+=100){
+    var rows=await qbFetch('select=*&id=in.('+ids.slice(i,i+100).join(',')+')');
+    (rows||[]).forEach(function(q){porId[q.id]=q;});
+  }
+  var completas=[];
+  p.questoes.forEach(function(m){
+    var q=null;
+    if(m.origem==='online'&&m.id!=null&&porId[m.id]) q=pcNormalizar(porId[m.id],'online');
+    else if(m.local) q=pcNormalizar({materia:m.materia,assunto:m.assunto,cargo:m.cargo,banca:m.banca,orgao:m.orgao,ano:m.ano,nivel:m.nivel,area:m.area,regiao:m.regiao,pergunta:m.local.pergunta||m.pergunta,ops:m.local.ops,correta:m.local.correta,explicacao:m.local.explicacao||'',textoBase:m.textoBase,numero:m.numero},m.origem);
+    if(q&&q.pergunta&&q.correta) completas.push(q);
+  });
+  return completas;
+}
 async function pcIniciar(){
-  if(!pcProvas.length) await pcCarregarOpcoes(true);
+  if(!pcProvas.length) await pcCarregarOpcoes();
   var p=pcSelecionada();
   if(!p||!p.questoes.length){toast('Escolha uma prova com questões 📝');return;}
-  pcAtual=p;pcIdx=0;pcRespostas={};pcPausado=false;pcEnviadoPosicao=false;pcResultado=null;
-  pcRestante=p.questoes.length*180;
+  var info=document.getElementById('pcInfo');
+  if(info) info.textContent='Carregando a prova inteira…';
+  var completas;
+  try{ completas=await pcBuscarQuestoesDaProva(p); }
+  catch(e){ completas=[]; }
+  if(completas.length<p.questoes.length){
+    /* Nunca começar prova pela metade sem avisar. */
+    if(info) pcAtualizarInfo();
+    toast('Não consegui carregar a prova inteira agora. Confira a internet e tente de novo 📝');
+    return;
+  }
+  pcAtual=Object.assign({},p,{questoes:completas});
+  pcIdx=0;pcRespostas={};pcPausado=false;pcEnviadoPosicao=false;pcResultado=null;
+  pcRestante=completas.length*180;
   document.getElementById('pcCard').style.display='none';
   document.getElementById('pcTelaResult').style.display='none';
   document.getElementById('pcTelaProva').style.display='block';
