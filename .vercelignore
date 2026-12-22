@@ -3,6 +3,7 @@
 sql-*/
 *.sql
 *.json
+!.well-known/assetlinks.json
 *.py
 *.zip
 *.aab
