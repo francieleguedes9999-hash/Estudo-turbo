@@ -179,6 +179,10 @@ textarea.field{min-height:88px;resize:vertical}
 .qg-badge{background:var(--surface2);padding:7px 12px;border-radius:999px;font-size:11.5px;font-weight:800;color:var(--ink-dim)}
 .qg-timer{background:var(--surface3);color:var(--gold);padding:7px 12px;border-radius:999px;font-size:11.5px;font-weight:800}
 .qg-pergunta{font-size:14.5px;font-weight:700;line-height:1.4;margin:14px 0}
+.qg-textobase{border:1px solid var(--line);border-radius:14px;background:var(--surface2);margin:12px 0;overflow:hidden}
+.qg-textobase summary{cursor:pointer;padding:12px 14px;font-weight:800;font-size:13.5px;list-style:none}
+.qg-textobase summary::-webkit-details-marker{display:none}
+.qg-textobase .tb-corpo{padding:0 14px 14px;font-size:13.5px;font-weight:400;line-height:1.65;white-space:pre-wrap}
 .qg-opt{display:flex;gap:10px;padding:13px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:9px;cursor:pointer;background:var(--surface2)}
 .qg-opt.sel{border-color:var(--coral);background:var(--coral-dim)}
 .qg-opt.certa{border-color:var(--teal);background:var(--teal-dim)}
@@ -561,6 +565,9 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="editais-facil.js"></script>
+<script src="enem-questoes.js"></script>
+<script src="textos-base.js"></script>
+<script src="materias-corrigidas.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0E0F13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -916,16 +923,13 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         </div>
         <div class="field-label">Assunto</div>
         <select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled><option value="">Escolha uma matéria primeiro</option></select>
-        <div class="row" style="margin-top:10px">
-          <button type="button" class="btn ghost" id="qbMaisBtn" aria-expanded="false" aria-controls="qbMaisFiltros" onclick="qbAlternarMaisFiltros()">⚙️ Mais filtros ⌄</button>
-          <button type="button" class="btn ghost" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
+        <div class="row">
+          <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso" selected>Concurso</option><option value="enem">ENEM</option><option value="todas">Todas as provas</option></select></div>
+          <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todas</option><option value="certo_errado">Certo ou errado</option><option value="multipla">Múltipla escolha</option></select></div>
         </div>
-        <div id="qbMaisFiltros" style="display:none">
-          <div class="row">
-            <div><div class="field-label">Ano</div><select class="field" id="qbAno" onchange="qbFiltroMudou()"><option value="">Todos os anos</option></select></div>
-            <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todos os tipos</option><option value="multipla">Múltipla escolha</option><option value="certo_errado">Certo ou errado</option></select></div>
-          </div>
-        </div>
+        <div class="field-label">Ano</div>
+        <select class="field" id="qbAno" onchange="qbFiltroMudou()"><option value="">Todos os anos</option></select>
+        <button type="button" class="btn ghost" style="margin-top:10px" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
         <div class="field-label">Quais questões</div>
         <select class="field" id="qbOrigem"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
         <div class="field-label">Quantidade na rodada</div>
@@ -5589,7 +5593,7 @@ async function qbFetchTudo(params){
     todas=todas.concat(rows);
     if(rows.length<1000) break;
     offset+=1000;
-    if(offset>20000) break;
+    if(offset>200000) break;
   }
   return todas;
 }
@@ -5599,6 +5603,50 @@ function qbCanonBanca(b){
   return b;
 }
 function qbNormTxt(s){ return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' '); }
+/* Texto-base das questões de interpretação: vem da coluna texto_base do
+   banco (quando existir) ou do mapa QB_TEXTOS_BASE (id -> texto oficial
+   da prova). Questão que depende do texto e está sem ele não é exibida,
+   para ninguém responder no escuro; ela continua guardada no banco. */
+var QB_TEXTOS_BASE=window.QB_TEXTOS_BASE||{};
+var QB_MATERIA_CORRIGIDA=window.QB_MATERIA_CORRIGIDA||{};
+function qbTextoBaseDe(q){
+  if(!q) return '';
+  var t=String(q.texto_base||q.textoBase||'').trim();
+  if(t) return t;
+  if(q.id!=null&&QB_TEXTOS_BASE[q.id]) return QB_TEXTOS_BASE[q.id];
+  return '';
+}
+function qbPrecisaTexto(pergunta,materia,assunto){
+  var e=String(pergunta||''),el=e.toLowerCase();
+  var mat=String(materia||'').toLowerCase(),ass=String(assunto||'').toLowerCase();
+  if(ass.indexOf('redação oficial')>=0||ass.indexOf('redacao oficial')>=0) return false;
+  var lingua=/portugu|ingl[eê]s|espanhol|l[ií]ngua/.test(mat);
+  var interp=/interpreta|compreens/.test(ass);
+  if(!lingua&&!interp) return false;
+  if(e.length>450&&!/sublinhad/.test(el)) return false;
+  var quotes=e.match(/[“"][^“”"]{30,}[”"]/g)||[];
+  var qlen=0; quotes.forEach(function(x){ if(x.length>qlen) qlen=x.length; });
+  if(/sublinhad/.test(el)) return true;
+  if(/(palavra|express[aã]o|termo|voc[aá]bulo|trecho|frase|ora[cç][aã]o|pronome|verbo) (em )?destacad|destacad[oa] (no|na|em)/.test(el)&&e.indexOf('**')<0&&qlen<30) return true;
+  var textoRef=/(\b(no|do|ao|pelo|segundo o|de acordo com o|conforme o|a partir do|com base no|nesse|desse|neste|deste)\s+texto\b|primeiro par[aá]grafo|segundo par[aá]grafo|terceiro par[aá]grafo|quarto par[aá]grafo|quinto par[aá]grafo|[uú]ltimo par[aá]grafo|par[aá]grafo \d|linha \d+|texto lido|texto acima|autor do texto|t[ií]tulo do texto|ideias (veiculadas )?no texto|texto (precedente|anterior|a seguir|base)|texto[- ]base|texto \d|texto (i|ii|iii)\b|o texto (sugere|afirma|apresenta|discute|organiza|defende|relata|menciona|informa|caracteriza))/.test(el);
+  if(textoRef&&qlen<90) return true;
+  if(/\b(no|do|ao|desse|nesse|seguinte)\s+(trecho|excerto|fragmento)\b/.test(el)&&qlen<30) return true;
+  return false;
+}
+function qbTipoProvaDe(q){
+  var direto=String((q&&(q.tipo_prova||q.tipoProva))||'').toLowerCase();
+  if(direto==='enem') return 'enem';
+  if(direto==='militar'||direto==='concurso') return 'concurso';
+  var t=[q&&q.orgao,q&&q.cargo,q&&q.banca,q&&q.area].filter(Boolean).join(' ').toLowerCase();
+  if(/\benem\b|exame nacional do ensino m[eé]dio/.test(t)) return 'enem';
+  /* Militar/PM fica dentro de Concurso (pedido da Fran). */
+  return 'concurso';
+}
+function qbTextoBaseHTML(q){
+  var t=q&&q.textoBase?String(q.textoBase).trim():'';
+  if(!t) return '';
+  return '<details class="qg-textobase"><summary>📄 Texto da questão — toque para ler ⌄</summary><div class="tb-corpo">'+escapeHtml(t)+'</div></details>';
+}
 function qbSepararOrgaoCargo(orgao,cargo){
   orgao=String(orgao||'').trim(); cargo=String(cargo||'').trim();
   if(orgao&&cargo&&qbNormTxt(orgao)===qbNormTxt(cargo)){
@@ -5677,9 +5725,12 @@ function qbMetaNormalizar(q,origem){
   else if(tipo) tipo='multipla';
   else tipo=(q.ops&&q.ops.Certo&&q.ops.Errado)?'certo_errado':'multipla';
   var ma=qbNormalizarMateriaAssunto(q.materia,q.assunto);
+  if(q.id!=null&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
   var m={id:(q.id!=null?q.id:null),origem:origem,banca:qbCanonBanca(q.banca),orgao:oc.orgao,cargo:oc.cargo,
     materia:ma.materia,assunto:ma.assunto,ano:(q.ano?String(q.ano):''),tipo:tipo,
-    pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null)};
+    pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null),
+    textoBase:qbTextoBaseDe(q),tipoProva:qbTipoProvaDe(q)};
+  m.precisaTexto=qbPrecisaTexto(m.pergunta,m.materia,m.assunto);
   m.nivel=qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:m.cargo,orgao:m.orgao,ano:m.ano});
   return m;
 }
@@ -5690,11 +5741,21 @@ function qbMesclarMeta(onlineRows){
   var vistos={},meta=[];
   (onlineRows||[]).forEach(function(q){
     var m=qbMetaNormalizar(q,'online'),chave=qbNormTxt(m.pergunta);
+    if(m.precisaTexto&&!m.textoBase) return;
     if(chave&&vistos[chave]) return;
     if(chave) vistos[chave]=1;
     meta.push(m);
   });
+  (typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).forEach(function(q){
+    var m=qbMetaNormalizar(q,'enem'),chave=qbNormTxt(m.pergunta);
+    if(m.precisaTexto&&!m.textoBase) return;
+    if(chave&&vistos[chave]) return;
+    if(chave) vistos[chave]=1;
+    m.local={pergunta:q.enunciado,ops:q.alternativas,correta:q.gabarito,explicacao:q.explicacao||'',materia:m.materia,textoBase:m.textoBase};
+    meta.push(m);
+  });
   qbMetaLocais().forEach(function(m){
+    if(m.precisaTexto&&!m.textoBase) return;
     var chave=qbNormTxt(m.pergunta);
     if(chave&&vistos[chave]) return;
     if(chave) vistos[chave]=1;
@@ -5702,21 +5763,24 @@ function qbMesclarMeta(onlineRows){
   });
   qbMeta=meta;
 }
-var QB_CAMPOS=[['banca','qbBanca','Todas as bancas'],['orgao','qbOrgao','Todos os concursos/órgãos'],['cargo','qbCargo','Todos os cargos'],['nivel','qbNivel','Todos os níveis'],['materia','qbMateria','Todas as matérias'],['assunto','qbAssunto','Todos os assuntos'],['ano','qbAno','Todos os anos'],['tipo','qbTipo','Todos os tipos']];
+var QB_CAMPOS=[['tipoProva','qbTipoProva','Concurso'],['banca','qbBanca','Todas as bancas'],['orgao','qbOrgao','Todos os concursos/órgãos'],['cargo','qbCargo','Todos os cargos'],['nivel','qbNivel','Todos os níveis'],['materia','qbMateria','Todas as matérias'],['assunto','qbAssunto','Todos os assuntos'],['ano','qbAno','Todos os anos'],['tipo','qbTipo','Todas']];
 function qbFiltrosAtuais(){
   var f={};
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); f[par[0]]=el?el.value:''; });
+  if(!f.tipoProva) f.tipoProva='concurso';
   return f;
 }
 function qbBate(m,f,ignorar){
   return QB_CAMPOS.every(function(par){
     var campo=par[0];
+    if(campo==='tipoProva') return campo===ignorar||!f[campo]||f[campo]==='todas'||String(m.tipoProva||'concurso')===String(f[campo]);
     return campo===ignorar||!f[campo]||String(m[campo]||'')===String(f[campo]);
   });
 }
 function qbRotuloValor(campo,v){
   if(campo==='nivel') return {fundamental:'Fundamental',medio:'Médio',superior:'Superior'}[v]||v;
   if(campo==='tipo') return v==='certo_errado'?'Certo ou errado':'Múltipla escolha';
+  if(campo==='tipoProva') return {concurso:'Concurso',enem:'ENEM',militar:'Militar / Polícia Militar',todas:'Todas as provas'}[v]||v;
   return v;
 }
 function qbAtualizarFiltros(){
@@ -5746,7 +5810,8 @@ function qbAtualizarFiltros(){
     base.forEach(function(m){ var v=String(m[campo]||''); if(v) cont[v]=(cont[v]||0)+1; });
     var valores;
     if(campo==='nivel') valores=['fundamental','medio','superior'];
-    else if(campo==='tipo') valores=['multipla','certo_errado'];
+    else if(campo==='tipo') valores=['certo_errado','multipla'];
+    else if(campo==='tipoProva') valores=['concurso','enem','todas'];
     else{
       valores=Object.keys(cont);
       if(campo==='ano') valores.sort(function(a,b){return Number(b)-Number(a);});
@@ -5762,6 +5827,8 @@ function qbAtualizarFiltros(){
     }else if(campo==='materia'){
       sel.innerHTML='<option value="">'+escapeHtml(par[2])+'</option>'+
         valores.map(function(v){var n=cont[v]||0;return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+' — '+n.toLocaleString('pt-BR')+(n===1?' questão':' questões')+'</option>';}).join('');
+    }else if(campo==='tipoProva'){
+      sel.innerHTML=valores.map(function(v){return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+'</option>';}).join('');
     }else{
       sel.innerHTML='<option value="">'+escapeHtml(par[2])+'</option>'+
         valores.map(function(v){return '<option value="'+escapeHtml(v)+'">'+escapeHtml(qbRotuloValor(campo,v))+'</option>';}).join('');
@@ -5772,23 +5839,11 @@ function qbAtualizarFiltros(){
   var total=qbMeta.filter(function(m){return qbBate(m,f);}).length;
   var el=document.getElementById('qbContagem');
   if(el) el.innerHTML='🔎 <b>'+total.toLocaleString('pt-BR')+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
-  var ativos=(f.ano?1:0)+(f.tipo?1:0);
-  var btn=document.getElementById('qbMaisBtn'),caixa=document.getElementById('qbMaisFiltros');
-  if(btn){
-    var aberto=!!(caixa&&caixa.style.display!=='none');
-    btn.textContent='⚙️ Mais filtros'+(ativos?' ('+ativos+' ativo'+(ativos>1?'s':'')+')':'')+(aberto?' ⌃':' ⌄');
-    btn.setAttribute('aria-expanded',aberto?'true':'false');
-  }
   return total;
 }
 function qbFiltroMudou(){ qbAtualizarFiltros(); }
-function qbAlternarMaisFiltros(){
-  var d=document.getElementById('qbMaisFiltros');
-  if(d) d.style.display=(d.style.display==='none'?'block':'none');
-  qbAtualizarFiltros();
-}
 function qbLimparFiltros(){
-  QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=''; });
+  QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
   qbAtualizarFiltros();
 }
 async function qbCarregarOpcoes(forcar){
@@ -5798,8 +5853,9 @@ async function qbCarregarOpcoes(forcar){
   qbMetaCarregando=(async function(){
     try{
       var rows;
-      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel&order=id.asc'); }
-      catch(e1){ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado&order=id.asc'); }
+      try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel,texto_base&order=id.asc'); }
+      catch(e0){ try{ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel&order=id.asc'); }
+      catch(e1){ rows=await qbFetchTudo('select=id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado&order=id.asc'); } }
       qbMetaOnlineOk=true;
       qbMetaOnlineTotal=(rows||[]).length;
       qbMesclarMeta(rows||[]);
@@ -5821,6 +5877,7 @@ async function qbCarregarOpcoes(forcar){
 function qbQuestaoLocal(m){
   var q=m.local;
   return {materia:m.materia||q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao||'',
+    textoBase:m.textoBase||qbTextoBaseDe(q),
     fonte:[m.banca,m.orgao,m.cargo,m.ano].filter(Boolean).join(' · ')};
 }
 function qbQtdMudou(){ var sel=document.getElementById('qbQtd'),inp=document.getElementById('qbQtdCustom'); if(inp) inp.style.display=(sel&&sel.value==='custom')?'block':'none'; }
@@ -5875,7 +5932,7 @@ async function qbBuscar(){
   }
   var escolhidas=[];
   candidatas.forEach(function(m){
-    if(m.origem==='local'&&m.local){ escolhidas.push(qbQuestaoLocal(m)); return; }
+    if((m.origem==='local'||m.origem==='enem')&&m.local){ escolhidas.push(qbQuestaoLocal(m)); return; }
     var q=onlinePorId[m.id];
     if(!q) return;
     var oc=qbSepararOrgaoCargo(q.orgao,q.cargo);
@@ -5884,6 +5941,7 @@ async function qbBuscar(){
     var correta=q.gabarito;
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
     escolhidas.push({materia:m.materia||q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:q.explicacao||'',
+      textoBase:qbTextoBaseDe(q)||m.textoBase||'',
       fonte:[q.banca,oc.orgao,oc.cargo,q.ano].filter(Boolean).join(' · ')});
   });
   if(!escolhidas.length){
@@ -5915,7 +5973,8 @@ function pcNormalizar(q,origem){
   var oc=qbSepararOrgaoCargo(q.orgao||'',q.cargo||'');
   var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
   var ma2=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia||'',assunto:q.assunto||''};
-  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+  if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma2={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma2.assunto};
+  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:q.explicacao||'',textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),numero:q.numero||null,ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
 }
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
 function pcExtrairArea(cargo){
@@ -5944,8 +6003,10 @@ async function pcCarregarOpcoes(forcar){
     online=(rows||[]).map(function(q){return pcNormalizar(q,'online');});
   }catch(e){ online=[]; }
   var mapa={};
-  online.concat(pcLocaisReais()).forEach(function(q){
+  online.concat((typeof QB_ENEM_QUESTOES!=='undefined'?QB_ENEM_QUESTOES:[]).map(function(q){return pcNormalizar(q,'enem');}))
+    .concat(pcLocaisReais()).forEach(function(q){
     if(!q.pergunta||!q.correta) return;
+    if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.pergunta,q.materia,q.assunto)&&!q.textoBase) return;
     var k=pcNormQ(q.pergunta);
     if(!mapa[k]) mapa[k]=q;
     else if(!mapa[k].numero&&q.numero) mapa[k].numero=q.numero;
@@ -6096,7 +6157,7 @@ function pcRenderQuestao(){
     '<div style="display:flex;gap:8px;align-items:center"><div class="qg-timer" id="pcTimer">⏱️ '+pcFmt(pcRestante)+'</div>'+
     '<button class="btn ghost sm" style="width:auto;padding:0 12px" onclick="pcPausar()">'+(pcPausado?'Continuar':'Pausar')+'</button></div></div>'+
     '<div class="muted" style="margin:6px 0">📝 '+escapeHtml(pcTitulo(pcAtual))+(q.numero?' · questão '+q.numero:'')+(q.materia?' · '+escapeHtml(q.materia):'')+' · '+respondidas+' respondida(s), '+(qs.length-respondidas)+' em branco</div>'+
-    '<div class="qg-pergunta">'+escapeHtml(q.pergunta)+'</div><div>'+ops+'</div>'+
+    '<div class="qg-pergunta">'+(typeof qbTextoBaseHTML==='function'?qbTextoBaseHTML(q):'')+escapeHtml(q.pergunta)+'</div><div>'+ops+'</div>'+
     '<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="pcIr('+(pcIdx-1)+')" '+(pcIdx===0?'disabled':'')+'>← Anterior</button>'+
     '<button class="btn ghost" onclick="pcBranco()">⚪ Deixar em branco</button>'+
     (pcIdx<qs.length-1?'<button class="btn" onclick="pcIr('+(pcIdx+1)+')">Próxima →</button>':'<button class="btn" onclick="pcRevisar()">🔍 Revisar e entregar</button>')+'</div>'+
@@ -6227,7 +6288,9 @@ function qgRenderQuestao(){
   var q=qgBanco[qgIdx], r=qgRespostas[qgIdx];
   var mostrando=!!(r&&r.confirmada) && qgModo!=='simulado';
   document.getElementById('qgBadgeProgress').textContent='Q '+(qgIdx+1)+'/'+qgBanco.length;
-  document.getElementById('qgPergunta').textContent=(q.fonte?'📌 Questão real · '+q.fonte+'\n':'')+q.pergunta;
+  document.getElementById('qgPergunta').innerHTML=(q.fonte?'<div style="font-size:12.5px;color:var(--ink-faint);margin-bottom:6px">📌 Questão real · '+escapeHtml(q.fonte)+'</div>':'')
+    +(typeof qbTextoBaseHTML==='function'?qbTextoBaseHTML(q):'')
+    +'<div>'+escapeHtml(q.pergunta)+'</div>';
   var html='';
   for(var k in q.ops){
     var sel=r&&r.escolhida===k;
@@ -9922,9 +9985,8 @@ function rkNivelHTML(pontos){
 
 
 
-/* ===== Comentários nas questões (alunos + IA) =====
-   Sem material comentado de cursinho: só a questão. Quem quiser comentário
-   pede o da IA, e os alunos podem deixar os comentários deles.
+/* ===== Comentários nas questões (alunos) =====
+   Sem material comentado de cursinho: só a questão e os comentários dos alunos.
    Online: tabela comentarios_questoes no Supabase (ver supabase-comentarios.sql).
    Se a tabela ainda não existir, guarda neste aparelho e avisa, sem travar. */
 function qcChave(q){
@@ -9937,8 +9999,7 @@ function qcAutor(){ return (DB.user&&DB.user.nome)?DB.user.nome:'Aluno'; }
 function qcLocais(chave){ garantirColecoes(); return Array.isArray(DB.comentariosQuestoes[chave])?DB.comentariosQuestoes[chave]:[]; }
 function qcBotoesHTML(idx,area){
   return '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
-    +'<button class="btn ghost sm" style="flex:1;min-width:140px" onclick="qcToggle('+idx+',\''+area+'\')">💬 Comentários</button>'
-    +'<button class="btn ghost sm" style="flex:1;min-width:170px" onclick="qcPedirIA('+idx+',\''+area+'\')">🤖 Pedir comentário da IA</button></div>'
+    +'<button class="btn ghost sm" style="flex:1;min-width:140px" onclick="qcToggle('+idx+',\''+area+'\')">💬 Comentários</button></div>'
     +'<div id="qcArea-'+area+'" style="display:none;margin-top:10px"></div>';
 }
 function qcAreaEl(area){ return document.getElementById('qcArea-'+area); }
@@ -10003,38 +10064,6 @@ async function qcEnviar(idx,area){
     qcRender(idx,area,qcListaHTML(qcLocais(chave)),'Seu comentário ficou salvo neste aparelho por enquanto.');
   }
 }
-async function qcPedirIA(idx,area){
-  var q=qgBanco[idx]; if(!q) return;
-  var el=qcAreaEl(area); if(!el) return;
-  el.style.display='block'; el.dataset.aberto='ia';
-  var r=qgRespostas[idx];
-  if(!(typeof IA!=='undefined'&&IA.logado&&IA.logado())){
-    el.innerHTML='<div style="border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface2)">🤖 Para pedir o comentário da IA precisa estar logado na conta. Entre e tente de novo.</div>';
-    return;
-  }
-  el.innerHTML='<div class="muted">🤖 A IA está comentando esta questão…</div>';
-  var ops=Object.keys(q.ops||{}).map(function(k){return k+') '+q.ops[k];}).join('\n');
-  var contexto='Questão'+(q.fonte?' ('+q.fonte+')':'')+':\n'+q.pergunta+'\n\nAlternativas:\n'+ops+'\n\nAlternativa correta: '+q.correta+(r&&r.escolhida?'\nA pessoa marcou: '+r.escolhida:'');
-  var payload={acao:'comentar_questao',contexto:contexto,questao:q.pergunta,alternativas:q.ops,correta:q.correta,marcada:(r&&r.escolhida)||'',materia:q.materia||'',
-    instrucao:'Comente esta questão de concurso para o aluno: explique por que a alternativa correta é a certa, por que as outras estão erradas e qual é a pegadinha ou o ponto que a banca cobra. Seja claro e direto, em português do Brasil. Responda em JSON com o campo comentario.'};
-  var resp=null,erro=null;
-  try{ resp=await IA.chamar('ia-gerar-questoes',payload); }
-  catch(e){ erro=e;
-    try{ resp=await IA.chamar('ia-analisar-gabarito',payload); }catch(e2){ erro=e2; }
-  }
-  if(!resp){
-    var msg=(erro&&erro.message==='LOGIN_NECESSARIO')?'Para pedir o comentário da IA precisa estar logado na conta. Entre e tente de novo.':'A IA não respondeu agora. Confira a internet e tente de novo em instantes.';
-    el.innerHTML='<div style="border:1px solid var(--danger);border-radius:14px;padding:12px">⚠️ '+escapeHtml(msg)+'</div>';
-    return;
-  }
-  var d=(resp&&typeof resp==='object')?(resp.resultado||resp.correcao||resp):{};
-  var texto=String(d.comentario||d.explicacao||d.explanation||d.analise||d.texto||resp.comentario||resp.explicacao||resp.texto||'').trim();
-  if(!texto) texto='A IA respondeu sem comentário desta vez. Tente de novo.';
-  el.innerHTML='<div style="border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface2)">'
-    +'<div style="font-weight:800;margin-bottom:6px">🤖 Comentário da IA</div>'
-    +'<div style="font-size:13.5px;line-height:1.6;white-space:pre-wrap">'+escapeHtml(texto)+'</div></div>';
-}
-
 /* ===== Corrigir questão por foto ===== */
 var _qfFotoData=null,_qfMarcada='',_qfUltima=null;
 function qfMarcar(v,el){_qfMarcada=v;document.querySelectorAll('#qfMarcadaRow .pill').forEach(function(x){x.classList.toggle('on',x===el);});}
@@ -12063,7 +12092,7 @@ function l3NivelCargo(cargo){
 }
 function l3QbFiltros(){
   function v(id){ var e=document.getElementById(id); return e?e.value:''; }
-  return {cargo:v('qbCargo'),materia:v('qbMateria'),assunto:v('qbAssunto'),banca:v('qbBanca'),concurso:v('qbOrgao'),nivel:v('qbNivel'),ano:v('qbAno'),tipo:v('qbTipo')};
+  return {cargo:v('qbCargo'),materia:v('qbMateria'),assunto:v('qbAssunto'),banca:v('qbBanca'),concurso:v('qbOrgao'),nivel:v('qbNivel'),ano:v('qbAno'),tipo:v('qbTipo'),tipoProva:v('qbTipoProva')||'concurso'};
 }
 function l3QbMapear(rows,qtd){
   return rows.slice(0,qtd).map(function(q,i){
@@ -12072,13 +12101,17 @@ function l3QbMapear(rows,qtd){
     var correta=q.gabarito||q.correta;
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
     var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia};
-    return {id:i,materia:ma.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',
+    if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
+    return {id:i,materia:ma.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),
       fonte:q.fonte&&String(q.fonte).indexOf('http')!==0?q.fonte:[q.banca,q.orgao,q.cargo,q.ano].filter(Boolean).join(' · ')};
   });
 }
 function l3QbFiltrarLocal(rows,f){
   return (rows||[]).filter(function(q){
     var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia,assunto:q.assunto};
+    if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
+    if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.enunciado||q.pergunta,ma.materia,ma.assunto)&&!(typeof qbTextoBaseDe==='function'&&qbTextoBaseDe(q))) return false;
+    if(f.tipoProva&&f.tipoProva!=='todas'&&typeof qbTipoProvaDe==='function'&&qbTipoProvaDe(q)!==f.tipoProva) return false;
     if(f.cargo&&q.cargo!==f.cargo) return false;
     if(f.materia&&ma.materia!==f.materia) return false;
     if(f.assunto&&ma.assunto!==f.assunto) return false;
@@ -12086,7 +12119,7 @@ function l3QbFiltrarLocal(rows,f){
     if(f.concurso&&q.orgao!==f.concurso) return false;
     if(f.nivel&&l3NivelCargo(q.cargo)!==f.nivel) return false;
     if(f.ano&&String(q.ano||'')!==String(f.ano)) return false;
-    if(f.tipo&&String(q.tipo||'multipla')!==f.tipo) return false;
+    if(f.tipo){ var _t=String(q.tipo||'multipla'); _t=_t.indexOf('certo')>=0?'certo_errado':'multipla'; if(_t!==f.tipo) return false; }
     return true;
   });
 }
