@@ -1,0 +1,71 @@
+insert into public.questoes_banco (materia,assunto,cargo,banca,orgao,ano,enunciado,alternativas,gabarito,explicacao,tipo,fonte,nivel,area,regiao,texto_base,tipo_prova) values
+('Educação Física','Esporte e cultura corporal','ENEM','INEP','ENEM',2016,'A inserção da personagem Maggie na prática corporal do boxe indica a possibilidade da construção de uma feminilidade marcada pela','{"A": "adequação da mulher a uma modalidade esportiva alinhada a seu gênero.", "B": "valorização de comportamentos e atitudes normalmente associados à mulher.", "C": "transposição de limites impostos à mulher num espaço de predomínio masculino.", "D": "aceitação de padrões sociais acerca da participação da mulher nas lutas corporais.", "E": "naturalização de barreiras socioculturais responsáveis pela exclusão da mulher no boxe."}'::jsonb,'C','Gabarito oficial do INEP: alternativa C — “transposição de limites impostos à mulher num espaço de predomínio masculino.”. Relacione a prática corporal descrita aos seus objetivos, regras e efeitos sobre o corpo e a saúde.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 128): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','O filme Menina de ouro conta a história de Maggie Fitzgerald, uma garçonete de 31 anos que vive sozinha em condições humildes e sonha em se tornar uma boxeadora profissional treinada por Frankie Dunn.
+
+Em uma cena, assim que o treinador atravessa a porta do corredor onde ela se encontra, Maggie o aborda e, a caminho da saída, pergunta a ele se está interessado em treiná-la. Frankie responde: “Eu não treino garotas”. Após essa fala, ele vira as costas e vai embora. Aqui, percebemos, em Frankie, um comportamento ancorado na representação de que boxe é esporte de homem e, em Maggie, a superação da concepção de que os ringues são tradicionalmente masculinos.
+
+Historicamente construída, a feminilidade dominante atribui a submissão, a fragilidade e a passividade a uma “natureza feminina”. Numa concepção hegemônica dos gêneros, feminilidades e masculinidades encontram-se em extremidades opostas.
+
+No entanto, algumas mulheres, indiferentes às convenções sociais, sentem-se seduzidas e desafiadas a aderirem à prática das modalidades consideradas masculinas. É o que observamos em Maggie, que se mostra determinada e insiste em seu objetivo de ser treinada por Frankie.
+
+FERNANDES, V.; MOURÃO, L. Menina de ouro e a representação de feminilidades plurais.
+
+Movimento, n. 4, out.-dez. 2014 (adaptado).','enem'),
+('Educação Física','Esporte e cultura corporal','ENEM','INEP','ENEM',2016,'O texto permite relacionar uma prática corporal com uma visão ampliada de saúde. O fator que possibilita identificar essa perspectiva é o(a)','{"A": "aspecto nutricional.", "B": "condição financeira.", "C": "prevenção de lesões.", "D": "treinamento esportivo.", "E": "acompanhamento psicológico."}'::jsonb,'B','Gabarito oficial do INEP: alternativa B — “condição financeira.”. Relacione a prática corporal descrita aos seus objetivos, regras e efeitos sobre o corpo e a saúde.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 129): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','Entrevista com Terezinha Guilhermina Terezinha Guilhermina é uma das atletas mais premiadas da história paraolímpica do Brasil e um dos principais nomes do atletismo mundial. Está no Guinness Book de 2013/2014 como a “cega” mais rápida do mundo.
+
+Observatório: Quais os desafios você teve que superar para se consagrar como atleta profissional?
+
+Terezinha Guilhermina: Considero a ausência de recursos financeiros, nos três primeiros anos da minha carreira, como meu principal desafio. A falta de um atletaguia, para me auxiliar nos treinamentos, me obrigava a treinar sozinha e, por não enxergar bem, acabava sofrendo alguns acidentes como trombadas e quedas.
+
+Observatório: Como está a preparação para os Jogos Paraolímpicos de 2016?
+
+Terezinha
+Guilhermina:
+Estou
+trabalhando
+intensamente, com vistas a chegar lá bem melhor do que
+estive em Londres. E, por isso, posso me dedicar a treinos
+diários, trabalhos preventivos de lesões e acompanhamento
+psicológico e nutricional da melhor qualidade.
+
+Revista do Observatório Brasil de Igualdade de Gênero, n. 6, dez. 2014 (adaptado).','enem'),
+('Educação Física','Esporte e cultura corporal','ENEM','INEP','ENEM',2016,'Considerando os princípios expostos no texto, o drible no handebol caracteriza o princípio de','{"A": "recuperação da bola.", "B": "progressão da equipe.", "C": "finalização da jogada.", "D": "proteção do próprio alvo.", "E": "impedimento do avanço adversário."}'::jsonb,'B','Gabarito oficial do INEP: alternativa B — “progressão da equipe.”. Relacione a prática corporal descrita aos seus objetivos, regras e efeitos sobre o corpo e a saúde.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 130): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','É possível considerar as modalidades esportivas coletivas dentro de uma mesma lógica, pois possuem uma estrutura comum: seis princípios operacionais divididos em dois grupos, o ataque e a defesa. Os três princípios operacionais de ataque são: conservação individual e coletiva da bola, progressão da equipe com a posse da bola em direção ao alvo adversário e finalização da jogada, visando a obtenção de ponto. Os três princípios operacionais da defesa são: recuperação da bola, impedimento do avanço da equipe contrária com a posse da bola e proteção do alvo para impedir a finalização da equipe adversária.
+
+DAOLIO, J. Jogos esportivos coletivos: dos princípios operacionais aos gestos técnicos —
+
+modelo pendular a partir das ideias de Claude Bayer. Revista Brasileira
+
+de Ciência e Movimento, out. 2002 (adaptado).','enem'),
+('Português','Tecnologias da comunicação','ENEM','INEP','ENEM',2016,'O jornal impresso é parte integrante do que hoje se compreende por tecnologias de informação e comunicação. Nesse texto, o jornal é reconhecido como','{"A": "objeto de devoção pessoal.", "B": "elemento de afirmação da cultura.", "C": "instrumento de reconstrução da memória.", "D": "ferramenta de investigação do ser humano.", "E": "veículo de produção de fatos da realidade."}'::jsonb,'C','Gabarito oficial do INEP: alternativa C — “instrumento de reconstrução da memória.”. Volte ao texto-base e confira a ideia central e as marcas de linguagem antes de eliminar as demais alternativas.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 131): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','BONS DIAS! 14 de junho de 1889
+
+Ó doce, ó longa, ó inexprimível melancolia dos jornais velhos! Conhece-se um homem diante de um deles. Pessoa que não sentir alguma coisa ao ler folhas de meio século, bem pode crer que não terá nunca uma das mais profundas sensações da vida, — igual ou quase igual à que dá a vista das ruínas de uma civilização. Não é a saudade piegas, mas a recomposição do extinto, a revivescência do passado.
+
+ASSIS, M. Bons dias! (Crônicas 1888-1889). Campinas: Editora da Unicamp;
+
+São Paulo: Hucitec, 1990.','enem'),
+('Literatura','Romance, conto e crônica','ENEM','INEP','ENEM',2016,'Nesse trecho, o que caracteriza Lições de motim como texto teatral?','{"A": "O tom melancólico presente na cena.", "B": "As perguntas retóricas da personagem.", "C": "A interferência do narrador no desfecho da cena.", "D": "O uso de rubricas para construir a ação dramática.", "E": "As analogias sobre a solidão feitas pela personagem."}'::jsonb,'D','Gabarito oficial do INEP: alternativa D — “O uso de rubricas para construir a ação dramática.”. Relacione o trecho ao tema, à voz do texto e ao contexto da obra antes de escolher a alternativa.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 133): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','Lições de motim DONA COTINHA — É claro! Só gosta de solidão quem nasceu pra ser solitário. Só o solitário gosta de solidão. Quem vive só e não gosta da solidão não é um solitário, é só um desacompanhado. (A reflexão escorrega lá pro fundo da alma.) Solidão é vocação, besta de quem pensa que é sina. Por isso, tem de ser valorizada. E não é qualquer um que pode ser solitário, não. Ah, mas não é mesmo! É preciso ter competência pra isso. (De súbito, pedagógica, volta-se para o homem.) É como poesia, sabe, moço? Tem de ser recitada em voz alta, que é pra gente sentir o gosto. (FAZ UMA PAUSA.) Você gosta de poesia? (O HOMEM TORNA A SE DEBATER. A VELHA INTERROMPE O DISCURSO E VOLTA A LHE DAR AS COSTAS, COMO SEMPRE, IMPASSÍVEL. O HOMEM,
+
+MAIS UMA VEZ, CANSADO, DESISTE.) Bem, como eu ia dizendo, pra viver bem com a solidão temos de ser proprietários dela e não inquilinos, me entende? Quem é inquilino da solidão não passa de um abandonado. É isso aí.
+
+ZORZETTI, H. Lições de motim. Goiânia: Kelps, 2010 (adaptado).','enem'),
+('Artes','Arte e cultura','ENEM','INEP','ENEM',2016,'O texto é um trecho da crítica musical sobre a obra de Túlio Piva. Para enfatizar a qualidade do artista, usou-se como recurso argumentativo o(a)','{"A": "contraste entre o local de nascimento e a escolha pelo gênero samba.", "B": "exemplo de temáticas gaúchas abordadas nas letras de sambas.", "C": "alusão a gêneros musicais brasileiros e argentinos.", "D": "comparação entre sambistas de diferentes regiões.", "E": "aproximação entre a cultura brasileira e a argentina."}'::jsonb,'A','Gabarito oficial do INEP: alternativa A — “contraste entre o local de nascimento e a escolha pelo gênero samba.”. Observe a linguagem artística descrita e o contexto cultural da obra para eliminar as alternativas que não combinam com ela.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 134): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','A obra de Túlio Piva poderia ser objeto de estudo nos bancos escolares, ao lado de Noel, Ataulfo e Lupicínio. Se o criador optou por permanecer em sua querência — Santiago, e depois Porto Alegre, a obra alçou voos mais altos, com passagens na Rússia, Estados Unidos e Venezuela. Tem que ter mulata, seu samba maior, é coisa de craque. Um retrato feito de ritmo e poesia, uma ode ao gênero que amou desde sempre. E o paradoxo: misto de gaúcho e italiano, nascido na fronteira com a Argentina, falando de samba, morro e mulata, com categoria. E que categoria! Uma batida de violão que fez história. O tango transmudado em samba.
+
+RAMIREZ, H.; PIVA, R. (Org.). Túlio Piva: pra ser samba brasileiro.
+
+Porto Alegre: Programa Petrobras Cultural, 2005 (adaptado).','enem'),
+('Literatura','Romance, conto e crônica','ENEM','INEP','ENEM',2016,'Os sinais de pontuação são elementos com importantes funções para a progressão temática. Nesse miniconto, as reticências foram utilizadas para indicar','{"A": "uma fala hesitante.", "B": "uma informação implícita.", "C": "uma situação incoerente.", "D": "a eliminação de uma ideia.", "E": "a interrupção de uma ação. MATEMÁTICA E SUAS TECNOLOGIAS"}'::jsonb,'B','Gabarito oficial do INEP: alternativa B — “uma informação implícita.”. Relacione o trecho ao tema, à voz do texto e ao contexto da obra antes de escolher a alternativa.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 135): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','L.J.C.
+— 5 tiros?
+— É.
+— Brincando de pegador?
+— É. O PM pensou que…
+— Hoje?
+— Cedinho.
+
+COELHO, M. In: FREIRE, M. (Org.). Os cem menores contos brasileiros do século.
+
+São Paulo: Ateliê Editorial, 2004.','enem'),
+('Matemática','Geometria e medidas','ENEM','INEP','ENEM',2016,'Qual é a vazão, em litro por hora, da bomba que foi ligada no início da segunda hora?','{"A": "1 000", "B": "1 250", "C": "1 500", "D": "2 000", "E": "2 500"}'::jsonb,'C','Gabarito oficial do INEP: alternativa C — “1 500”. Monte a relação matemática com os dados do enunciado, resolva passo a passo e confira o resultado com as alternativas.','multipla','Prova oficial INEP (ENEM 2016, aplicação regular, 2º dia, questão 139): https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf | Gabarito oficial INEP: https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf','medio','ENEM 2016 - aplicação regular - 2º dia','Nacional','Uma cisterna de 6 000 L foi esvaziada em um período de 3 h. Na primeira hora foi utilizada apenas uma bomba, mas nas duas horas seguintes, a fim de reduzir o tempo de esvaziamento, outra bomba foi ligada junto com a primeira. O gráfico, formado por dois segmentos de reta, mostra o volume de água presente na cisterna, em função do tempo.
+
+Volume (L)
+
+1 0 Tempo (h)','enem')
+on conflict (enunciado) do nothing;
