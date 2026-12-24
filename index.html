@@ -5897,7 +5897,7 @@ function qbLimparTextoBase(tb){
      antes do texto de verdade (ou só com instruções, sem texto nenhum).
      Corta a frente e fica só com o texto; se não sobrar texto, devolve
      vazio para a questão não aparecer sem o texto que ela pede. */
-  var frente=/(gabarito|candidato deve escrever|folha de respostas|cart[aã]o de respostas|fiscal de sala|boa sorte|quest[oõ]es objetivas|marque, para cada uma|instru[cç][oõ]es que seguem|organizadora:|concurso p[uú]blico|qr code)/i;
+  var frente=/(gabarito|candidato deve escrever|folha de respostas|cart[aã]o de respostas|fiscal de sala|boa sorte! você dispõe|quest[oõ]es objetivas|marque, para cada uma|instru[cç][oõ]es que seguem|organizadora:|concurso p[uú]blico|qr code)/i;
   if(frente.test(t.slice(0,900))){
     var corte=-1,m;
     var reSep=/_{20,}\s*/g;
@@ -5972,6 +5972,12 @@ function qbTextoBaseHTML(q){
       texto longo (isso cortava o texto e deixava o resto na pergunta). */
 function qbSepararTextoBase(pergunta,textoBase){
   var p=String(pergunta||'').replace(/\s+/g,' ').trim();
+  /* Instruções do caderno coladas no começo do enunciado, antes do
+     separador da prova: fora, o que vale é o que vem depois. */
+  if(/(marque, para cada uma|folha de respostas|caderno de prova)/i.test(p.slice(0,700))){
+    var sepProva=p.match(/--\s*[^--]{3,70}--\s*/);
+    if(sepProva&&sepProva.index<900) p=p.slice(sepProva.index+sepProva[0].length).trim();
+  }
   var tb=qbLimparTextoBase(textoBase);
   if(!p) return {pergunta:p,textoBase:tb};
   if(tb){
@@ -5989,14 +5995,14 @@ function qbSepararTextoBase(pergunta,textoBase){
     var cit=corpo.match(/^[“"]([^“”"]{80,})[”"]\s*(.*)$/);
     if(cit&&cit[2].length<700){
       var cmdCit=qbLimparComando(cit[2]);
-      return {pergunta:cmdCit.length>=15?cmdCit:'Leia o texto acima e responda à questão.',textoBase:cit[1].trim()};
+      return {pergunta:cmdCit.length>=15?cmdCit:'Leia o texto acima e responda à questão.',textoBase:qbLimparTextoBase(cit[1])};
     }
     var corte=qbCorteComando(corpo);
     if(corte>180){
-      return {pergunta:corpo.slice(corte).trim(),textoBase:corpo.slice(0,corte).trim()};
+      return {pergunta:corpo.slice(corte).trim(),textoBase:qbLimparTextoBase(corpo.slice(0,corte))};
     }
     if(corpo.length>650){
-      return {pergunta:'Leia o texto acima e responda à questão.',textoBase:corpo};
+      return {pergunta:'Leia o texto acima e responda à questão.',textoBase:qbLimparTextoBase(corpo)};
     }
   }
   var re=/[“"]([^“”"]{80,})[”"]/g,m,melhor=null;
@@ -6012,13 +6018,13 @@ function qbSepararTextoBase(pergunta,textoBase){
       if(antes&&!comando&&depois.length<25&&cobre<0.6) return {pergunta:p,textoBase:''};
       var nova=qbLimparComando((antes.replace(/[:：]\s*$/,'')+(depois?' '+depois:'')).trim());
       if(nova.length<15) nova='Leia o texto acima e responda à questão.';
-      return {pergunta:nova,textoBase:melhor[1].trim()};
+      return {pergunta:nova,textoBase:qbLimparTextoBase(melhor[1])};
     }
     /* Texto longo com citações internas e comando no fim: separa pelo
        comando, mantendo o texto inteiro na abinha. */
     if(p.length>750){
       var corte2=qbCorteComando(p);
-      if(corte2>300) return {pergunta:p.slice(corte2).trim(),textoBase:p.slice(0,corte2).trim()};
+      if(corte2>300) return {pergunta:p.slice(corte2).trim(),textoBase:qbLimparTextoBase(p.slice(0,corte2))};
     }
   }
   return {pergunta:p,textoBase:''};
@@ -6436,7 +6442,7 @@ function qbMateriaPorConteudo(materia,assunto,enunciado){
     ['Matemática',[/\b(probabilidade|analise combinatoria|arranjo|permutacao|combinacao|equacao|inequacao|funcao quadratica|funcao afim|progressao (aritmetica|geometrica)|logaritmo|matriz|determinante|geometria|triangulo|circunferencia|perimetro|porcentagem|juros (simples|compostos)|regra de tres|conjunto numerico|intersecao|uniao de conjuntos)\b/,/\b(calcule|quantidade de|quantos|quantas)\b[^.]{0,80}\b(processos|setores|alunos|pessoas|objetos|numeros|possibilidades|formas|maneiras)\b/,/\b\d+\s*(processos|alunos|pessoas|objetos)\b[^.]{0,240}\b(setor|distribuid|escolh)/]],
     ['Raciocínio Lógico',[/\b(proposicao|tabela[- ]verdade|silogismo|argumento logico|negacao da proposicao|equivalencia logica|sequencia logica|problemas logicos|raciocinio logico)\b/]],
     ['Informática',[/\b(unidade central de processamento|central processing unit|windows|linux|microsoft (word|excel|powerpoint)|planilha eletronica|editor de texto|navegador de internet|protocolo (tcp|udp|http|ftp)|endereco ip|malware|phishing|backup|banco de dados|algoritmo|hardware|software|memoria ram|disco rigido|atalho de teclado|formula do excel|sistema operacional)\b/]],
-    ['Direito Constitucional',[/\b(constituicao federal|constituicao da republica|direitos e garantias fundamentais|poder constituinte|supremacia da constituicao|controle de constitucionalidade|emenda constitucional|clausula petrea|habeas corpus|habeas data|mandado de seguranca|mandado de injuncao|acao direta de inconstitucionalidade)\b/]],
+    ['Direito Constitucional',[/\b(constituicao federal|constituicao da republica|direitos e garantias fundamentais|poder constituinte|supremacia da constituicao|controle de constitucionalidade|emenda constitucional|clausula petrea|habeas corpus|habeas data|mandado de seguranca|mandado de injuncao|acao direta de inconstitucionalidade|texto constitucional|acumulacao (remunerada )?de cargos)\b/]],
     ['Direito Administrativo',[/\b(ato administrativo|poder de policia|licitacao|contrato administrativo|improbidade administrativa|processo administrativo disciplinar|servidor publico|agente publico|administracao publica (direta|indireta)|autarquia|fundacao publica|empresa publica|sociedade de economia mista|concessao de servico publico|consorcio publico|lei n\.?\s*14\.133|lei n\.?\s*8\.666|lei n\.?\s*9\.784|lei n\.?\s*8\.429|lei n\.?\s*8\.112)\b/]],
     ['Direito Tributário',[/\b(impostos? (sobre|de|dos|das)|fato gerador|credito tributario|obrigacao tributaria|reparticao das receitas tributarias|icms|issqn|iptu|ipva|itbi|imposto de renda|simples nacional|codigo tributario nacional)\b/]],
     ['Direito Penal',[/\b(codigo penal|crime de|pena de (reclusao|detencao)|homicidio|furto|roubo|estelionato|lesao corporal|tipicidade|ilicitude|culpabilidade|legitima defesa|estado de necessidade)\b/]],
