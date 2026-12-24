@@ -208,6 +208,12 @@ const cleanUser=s=>s.toLowerCase().trim().replace(/[^a-z0-9_]/g,'').slice(0,30);
 async function ensureProfile(user){
  let {data:p,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
  if(error)throw error;
+ if(p&&$('username').value.trim()&&$('birth').value){
+  const {error:e}=await db.rpc('kaleo_rpc_complete_signup',{p_username:cleanUser($('username').value),p_display_name:$('displayName').value.trim()||cleanUser($('username').value),p_birth_date:$('birth').value,p_native_language:$('nativeLang').value,p_learning_language:$('learningLang').value,p_current_level:'iniciante',p_interface_language:'pt-BR'});
+  if(e&&!/username_already_exists/.test(e.message))throw e;
+  if(!e){await db.rpc('kaleo_rpc_save_profile',{p_country_code:$('country').value.trim().toUpperCase()||null});
+   const r=await db.from('profiles').select('*').eq('id',user.id).single();if(!r.error)p=r.data;}
+ }
  if(!p){
   let username=cleanUser($('username').value); if(username.length<3)username='user'+user.id.slice(0,8);
   const {data:np,error:e}=await db.from('profiles').insert({id:user.id,username,display_name:$('displayName').value.trim()||username,country_code:$('country').value.trim().toUpperCase()||null,birth_date:$('birth').value||null,native_language:$('nativeLang').value,learning_language:$('learningLang').value,interface_language:'pt-BR'}).select().single();
@@ -235,20 +241,36 @@ function fillProfile(){
  $('editLevel').value=['iniciante','intermediário','avançado','fluente'].includes(p.current_level)?p.current_level:'iniciante';
  $('editInterests').value=(p.interests||[]).join(', ');$('aiLang').value=p.learning_language||'en';
 }
+function authError(e){const m=(e?.message||'').toLowerCase();
+ if(m.includes('invalid login'))return'E-mail ou senha incorretos. Se ainda não tem conta, toque em Criar conta grátis.';
+ if(m.includes('already registered')||m.includes('already exists'))return'Esse e-mail já tem conta. Toque em Entrar com a sua senha.';
+ if(m.includes('email not confirmed'))return'Confirme seu e-mail e depois toque em Entrar.';
+ if(m.includes('username_already_exists'))return'Esse nome de usuário já existe. Escolha outro e tente de novo.';
+ if(m.includes('minimum_age'))return'Você precisa ter pelo menos 13 anos.';
+ if(m.includes('invalid_birth'))return'Confira a data de nascimento.';
+ if(m.includes('failed to fetch')||m.includes('network'))return'Sem conexão agora. Confira a internet e tente de novo.';
+ return e?.message||'Não foi possível entrar.'}
 async function authAction(mode){
  const email=$('email').value.trim(),password=$('password').value;
  if(!email||password.length<8){notice('authMsg','Informe e-mail e senha com pelo menos 8 caracteres.',true);return}
+ if(mode==='signup'&&cleanUser($('username').value).length<3){notice('authMsg','Escolha um nome de usuário com pelo menos 3 letras ou números.',true);return}
+ $('signup').disabled=$('login').disabled=true;
+ notice('authMsg',mode==='signup'?'Criando sua conta…':'Entrando…');
  try{
   if(mode==='signup'){
-   const {data,error}=await db.auth.signUp({email,password});if(error)throw error;
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{username:cleanUser($('username').value),display_name:$('displayName').value.trim()||cleanUser($('username').value)}}});if(error)throw error;
    if(data.session)await showApp(data.user);
-   else notice('authMsg','Conta criada! Confira seu e-mail para confirmar e depois toque em Entrar.');
+   else{const r=await db.auth.signInWithPassword({email,password});
+    if(r.error)notice('authMsg','Conta criada! Agora toque em Entrar.');
+    else await showApp(r.data.user);}
   }else{
    const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
    await showApp(data.user);
   }
- }catch(e){notice('authMsg',e.message||'Não foi possível entrar.',true)}
+ }catch(e){notice('authMsg',authError(e),true)}
+ finally{$('signup').disabled=$('login').disabled=false}
 }
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')authAction('login')});
 $('signup').onclick=()=>authAction('signup');$('login').onclick=()=>authAction('login');
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
 $('saveProfile').onclick=async()=>{
