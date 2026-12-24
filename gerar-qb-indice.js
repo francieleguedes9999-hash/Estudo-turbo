@@ -48,6 +48,7 @@ vm.runInContext([
   extrair('var QB_ASSUNTO_SINONIMO='),
   extrair('function qbAssuntoClassificar'),
   extrair('function qbLimparAssunto'),
+  extrair('var QB_ASSUNTO_MATERIA_CANONICA='),
   extrair('function qbMateriaDoAssuntoEstranho'),
   extrair('function qbNormalizarMateriaAssunto'),
   'this.qbMateriaDoAssuntoEstranho=qbMateriaDoAssuntoEstranho;this.qbHashTxt=qbHashTxt;this.qbNormTxt=qbNormTxt;this.qbPrecisaTexto=qbPrecisaTexto;this.qbNormalizarMateriaAssunto=qbNormalizarMateriaAssunto;'+'this.qbCanonBanca=qbCanonBanca;this.qbSepararOrgaoCargo=qbSepararOrgaoCargo;this.qbNivelDe=qbNivelDe;this.qbTipoProvaDe=qbTipoProvaDe;'
@@ -107,7 +108,7 @@ async function fetchPaginaApos(lastId) {
   const out = rows.map(q => {
     if (q.id > maxId) maxId = q.id;
     const ma = qbNormalizarMateriaAssunto(q.materia, q.assunto);
-    const materiaFinal = qbMateriaDoAssuntoEstranho('Português', ma.assunto) ? ma.materia : (MATERIA_CORRIGIDA[q.id] || ma.materia);
+    const materiaFinal = (MATERIA_CORRIGIDA[q.id] && !qbMateriaDoAssuntoEstranho(MATERIA_CORRIGIDA[q.id], ma.assunto)) ? MATERIA_CORRIGIDA[q.id] : ma.materia;
     const precisa = qbPrecisaTexto(String(q.enunciado || '').trim(), materiaFinal, ma.assunto);
     const temTexto = !!(String(q.texto_base || '').trim() || TEXTOS_BASE[q.id]);
     if (precisa && !temTexto) semTexto++;
