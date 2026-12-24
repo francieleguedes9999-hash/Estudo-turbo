@@ -992,7 +992,10 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
           <div><div class="field-label">Matéria</div><select class="field" id="qbMateria" onchange="qbFiltroMudou()"><option value="">Todas as matérias</option></select></div>
         </div>
         <div class="field-label">Assunto</div>
-        <select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled><option value="">Escolha uma matéria primeiro</option></select>
+        <select class="field" id="qbAssunto" onchange="qbFiltroMudou();qbMostrarVerQuestoes()" disabled><option value="">Escolha uma matéria primeiro</option></select>
+        <div class="muted" id="qbContagemTopo" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
+        <button type="button" class="btn" id="qbVerQuestoes" style="margin-top:8px" onclick="qbBuscar()">👀 Ver questões</button>
+        <div class="muted" id="qbStatus" aria-live="polite" style="margin-top:8px"></div>
         <div class="row">
           <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso" selected>Concurso</option><option value="enem">ENEM</option><option value="todas">Todas as provas</option></select></div>
           <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todas</option><option value="certo_errado">Certo ou errado</option><option value="multipla">Múltipla escolha</option></select></div>
@@ -1006,13 +1009,13 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas que baterem no filtro</option></select>
         <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75" style="display:none;margin-top:8px">
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
-        <button class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
+        <button class="btn" style="margin-top:12px" onclick="qbBuscar()">👀 Ver questões</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar questões sem internet</button>
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📴 Treinar sem internet</button>
         </div>
         <div class="muted" id="l3QbOfflineInfo" style="margin-top:8px"></div>
-        <div class="muted" id="qbStatus" style="margin-top:8px"></div><div id="qbAnuncio" style="margin-top:8px"></div>
+        <div id="qbAnuncio" style="margin-top:8px"></div>
         <div class="muted" style="margin-top:6px;font-size:11.5px">O nível é identificado pelo cargo quando dá para saber. Questão sem nível identificado aparece só em “Todos os níveis”.</div>
         </div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('banco')">Fechar</button>
@@ -5986,16 +5989,155 @@ var QB_MATERIA_MAE={
 var QB_ASSUNTO_PREFIXO={'Redação Oficial':1,'Probabilidade':1,'Logística':1,'Legislação do Órgão':1,'Legislação Municipal':1,
   'Legislação Federal':1,'Legislação Estadual':1,'Legislação Institucional':1,'Legislação da EBSERH':1,'Lei Orgânica da PCMG':1,
   'Legislação do SUS':1,'Organização do Ministério Público':1,'Sustentabilidade':1,'Contabilidade Pública':1,'Direito Financeiro':1};
+/* Variantes do mesmo assunto que só mudam caixa/acento, agrupadas na
+   forma mais usada no banco (gerado do índice em 2026-12-23). */
+var QB_ASSUNTO_CANONICO={"abordagem sistemica":"Abordagem sistêmica","acao de improbidade administrativa":"Ação de improbidade administrativa","accountability e transparencia":"Accountability e transparência","acentuacao grafica":"Acentuação gráfica","acesso a informacao":"Acesso à informação","acordo de leniencia":"Acordo de Leniência","acordo de nao persecucao penal":"Acordo de não persecução penal","acumulacao de cargos publicos":"Acumulação de cargos públicos","adicional de periculosidade":"Adicional de periculosidade","administracao cientifica":"Administração científica","administracao direta":"Administração Direta","administracao direta e indireta":"Administração Direta e Indireta","administracao financeira e orcamentaria":"Administração Financeira e Orçamentária","administracao geral":"Administração geral","administracao indireta":"Administração indireta","administracao por objetivos":"Administração por objetivos","administracao publica":"Administração Pública","administracao publica - art. 37 da cf":"Administração Pública - art. 37 da CF","administracao publica e atos administrativos":"Administração Pública e atos administrativos","administracao publica na constituicao":"Administração Pública na Constituição","agencias reguladoras":"Agências reguladoras","agentes publicos":"Agentes públicos","alavancagem operacional":"Alavancagem operacional","amostragem em auditoria":"Amostragem em auditoria","analise combinatoria":"Análise combinatória","analise combinatoria e probabilidade":"Análise combinatória e probabilidade","analise sintatica":"Análise Sintática","antiguidade classica":"Antiguidade clássica","aplicabilidade das normas constitucionais":"Aplicabilidade das normas constitucionais","aplicacao da lei penal":"Aplicação da lei penal","aposentadoria do professor":"Aposentadoria do professor","aposentadoria especial":"Aposentadoria especial","aposentadoria programada":"Aposentadoria Programada","aprendizado de maquina":"Aprendizado de Máquina","aprendizagem organizacional":"Aprendizagem Organizacional","areas de preservacao permanente":"Áreas de Preservação Permanente","arquitetura e urbanismo":"Arquitetura e Urbanismo","assistente de acusacao":"Assistente de acusação","atencao basica e esf":"Atenção básica e ESF","atencao primaria a saude":"Atenção primária à saúde","ativo nao circulante mantido para venda":"Ativo não circulante mantido para venda","ato administrativo":"Ato administrativo","atos administrativos":"Atos administrativos","auditoria governamental":"Auditoria governamental","auxilio-acidente":"Auxílio-Acidente","auxilio-reclusao":"Auxílio-reclusão","avaliacao de desempenho":"Avaliação de desempenho","avaliacao de politicas publicas":"Avaliação de políticas públicas","avaliacao educacional":"Avaliação educacional","avaliacao formativa":"Avaliação Formativa","aviso previo":"Aviso prévio","bacias hidrograficas":"Bacias hidrográficas","balanced scorecard":"Balanced Scorecard","balanco patrimonial":"Balanço patrimonial","banco de dados":"Banco de dados","beneficios por incapacidade":"Benefícios por incapacidade","bens publicos":"Bens públicos","biomas brasileiros":"Biomas brasileiros","brasil colonial":"Brasil colonial","busca na internet":"Busca na internet","business intelligence":"Business Intelligence","cadeia de suprimentos":"Cadeia de suprimentos","caracteristicas qualitativas da informacao contabil":"Características qualitativas da informação contábil","cessao de credito":"Cessão de crédito","ciencias da natureza":"Ciências da natureza","cinco forcas de porter":"Cinco forças de Porter","classe de palavras":"Classe de palavras","classificacao das constituicoes":"Classificação das constituições","classificacao de materiais":"Classificação de materiais","classificacao orcamentaria":"Classificação Orçamentária","clausulas petreas":"Cláusulas pétreas","codigo de etica":"Código de Ética","codigo de etica do servidor":"Código de Ética do servidor","codigo de etica do servidor publico":"Código de Ética do servidor público","codigo de etica e conduta":"Código de ética e conduta","codigo de etica profissional":"Código de Ética Profissional","coesao e referenciacao":"Coesão e referenciação","coesao e sentido":"Coesão e sentido","coesao referencial":"Coesão referencial","coesao textual":"Coesão textual","colocacao pronominal":"Colocação pronominal","comercio exterior":"Comércio Exterior","comissao de etica":"Comissão de Ética","comissoes de etica":"Comissões de ética","competencias legislativas":"Competências legislativas","comportamento organizacional":"Comportamento Organizacional","compreensao de texto":"Compreensão de texto","computacao em nuvem":"Computação em nuvem","comunicacao publica":"Comunicação Pública","comunicacao social":"Comunicação Social","concessao de servicos publicos":"Concessão de serviços públicos","concordancia verbal":"Concordância verbal","concurso publico":"Concurso público","conflito de interesses":"Conflito de interesses","conhecimentos bancarios":"Conhecimentos bancários","conhecimentos especificos":"Conhecimentos Específicos","conhecimentos gerais":"Conhecimentos gerais","conjuncoes e conectivos":"Conjunções e conectivos","conjuntos numericos":"Conjuntos numéricos","consciencia fonologica":"Consciência fonológica","consorcios publicos":"Consórcios públicos","constituicao estadual":"Constituição estadual","construcao civil":"Construção Civil","contabilidade de custos":"Contabilidade de custos","contabilidade geral":"Contabilidade geral","contabilidade publica":"Contabilidade Pública","contabilidade publica — contabilidade aplicada ao setor publico":"Contabilidade Pública — Contabilidade aplicada ao setor público","contratos administrativos":"Contratos administrativos","controle da administracao":"Controle da Administração","controle da administracao publica":"Controle da Administração Pública","controle de constitucionalidade":"Controle de constitucionalidade","controle de processos":"Controle de Processos","controle externo":"Controle externo","controle interno":"Controle Interno","controle organizacional":"Controle organizacional","controle parlamentar":"Controle parlamentar","controle social":"Controle social","controles internos":"Controles internos","coordenadas geograficas":"Coordenadas geográficas","creditos adicionais":"Créditos adicionais","crimes contra a administracao publica":"Crimes contra a administração pública","crimes contra o patrimonio":"Crimes contra o patrimônio","crimes militares":"Crimes militares","cultura organizacional":"Cultura organizacional","cumprimento de sentenca":"Cumprimento de sentença","defeitos do negocio juridico":"Defeitos do negócio jurídico","departamentalizacao por projetos":"Departamentalização por projetos","desconsideracao da personalidade juridica":"Desconsideração da personalidade jurídica","desconto comercial simples":"Desconto comercial simples","design thinking":"Design Thinking","despesa publica":"Despesa pública","desvio padrao":"Desvio padrão","deveres do servidor publico":"Deveres do servidor público","direito administrativo":"Direito Administrativo","direito ambiental":"Direito ambiental","direito civil":"Direito Civil","direito civil aplicado":"Direito Civil aplicado","direito constitucional":"Direito Constitucional","direito das sucessoes":"Direito das sucessões","direito de familia":"Direito de família","direito digital":"Direito digital","direito do consumidor":"Direito do Consumidor","direito do trabalho":"Direito do Trabalho","direito empresarial":"Direito Empresarial","direito financeiro":"Direito financeiro","direito financeiro — orcamento publico":"Direito Financeiro — Orçamento público","direito financeiro — transferencias voluntarias":"Direito Financeiro — Transferências voluntárias","direito penal":"Direito Penal","direito previdenciario":"Direito Previdenciário","direito processual penal":"Direito Processual Penal","direito tributario":"Direito Tributário","direitos dos povos indigenas":"Direitos dos Povos Indígenas","direitos e garantias fundamentais":"Direitos e garantias fundamentais","direitos fundamentais":"Direitos fundamentais","direitos humanos":"Direitos humanos","direitos politicos":"Direitos políticos","direitos politicos e inelegibilidade":"Direitos políticos e inelegibilidade","direitos reais":"Direitos reais","direitos sociais":"Direitos sociais","dispensa de licitacao":"Dispensa de licitação","diversidade e inclusao":"Diversidade e inclusão","dizimas periodicas":"Dízimas periódicas","economia brasileira":"Economia brasileira","educacao a distancia":"Educação a distância","educacao ambiental":"Educação Ambiental","educacao corporativa":"Educação corporativa","educacao especial":"Educação especial","educacao fisica":"Educação Física","educacao fisica e esporte":"Educação física e esporte","educacao fisica escolar":"Educação física escolar","educacao inclusiva":"Educação inclusiva","eficacia das normas constitucionais":"Eficácia das normas constitucionais","eficiencia e eficacia":"Eficiência e eficácia","empreendedorismo governamental":"Empreendedorismo governamental","empresas publicas":"Empresas públicas","empresas publicas e sociedades de economia mista":"Empresas públicas e sociedades de economia mista","energia eolica no brasil":"Energia eólica no Brasil","engenharia civil":"Engenharia Civil","engenharia de requisitos":"Engenharia de requisitos","engenharia de software":"Engenharia de Software","engenharia eletrica":"Engenharia elétrica","engenharia mecanica":"Engenharia mecânica","equacoes do 1º grau":"Equações do 1º grau","equipes de trabalho":"Equipes de trabalho","equivalencia logica":"Equivalência lógica","escala cartografica":"Escala cartográfica","escravidao no brasil colonial":"Escravidão no Brasil colonial","estabilidade da gestante":"Estabilidade da gestante","estado de defesa":"Estado de defesa","estado de necessidade":"Estado de necessidade","estatistica descritiva":"Estatística descritiva","estilos de aprendizagem":"Estilos de aprendizagem","estilos de lideranca":"Estilos de liderança","estrategia organizacional":"Estratégia organizacional","estrutura organizacional":"Estrutura organizacional","estruturas organizacionais":"Estruturas organizacionais","etica e cidadania":"Ética e cidadania","etica na administracao publica":"Ética Na Administração Pública","etica no servico publico":"Ética no serviço público","evidencias de auditoria":"Evidências de auditoria","evolucao da administracao publica":"Evolução da Administração Pública","evolucao da gestao de pessoas":"Evolução da gestão de pessoas","execucao fiscal":"Execução fiscal","execucao orcamentaria":"Execução Orçamentária","execucao penal":"Execução penal","expressoes numericas":"Expressões numéricas","ferramentas de busca":"Ferramentas de Busca","ferramentas de gestao":"Ferramentas de gestão","figuras de linguagem":"Figuras de linguagem","financas publicas":"Finanças públicas","financiamento da seguridade social":"Financiamento da seguridade social","fonetica e fonologia":"Fonética e fonologia","fontes do direito administrativo":"Fontes do direito administrativo","funcoes essenciais a justica":"Funções essenciais à justiça","funcoes essenciais a justica - ministerio publico":"Funções essenciais à justiça - Ministério Público","fundacoes publicas":"Fundações públicas","fundamentos de enfermagem":"Fundamentos de enfermagem","fundamentos do servico social":"Fundamentos do Serviço Social","fundamentos e pratica do servico social":"Fundamentos e prática do Serviço Social","generos textuais":"Gêneros textuais","geografia agraria":"Geografia agrária","geografia geral":"Geografia Geral","geografia urbana":"Geografia urbana","geometria analitica":"Geometria analítica","geometria espacial":"Geometria espacial","geometria plana":"Geometria plana","geomorfologia urbana":"Geomorfologia Urbana","geopolitica mundial":"Geopolítica Mundial","gerenciamento de projetos":"Gerenciamento de Projetos","gestao da qualidade":"Gestão da qualidade","gestao de conflitos":"Gestão de conflitos","gestao de desempenho":"Gestão de Desempenho","gestao de documentos":"Gestão de documentos","gestao de estoques":"Gestão de estoques","gestao de mudancas":"Gestão de mudanças","gestao de pessoas":"Gestão de pessoas","gestao de processos":"Gestão de processos","gestao de projetos":"Gestão de projetos","gestao de residuos solidos":"Gestão de resíduos sólidos","gestao de resultados":"Gestão de resultados","gestao de riscos":"Gestão de riscos","gestao do conhecimento":"Gestão do conhecimento","gestao escolar":"Gestão escolar","gestao estrategica":"Gestão estratégica","gestao para resultados":"Gestão para resultados","gestao patrimonial":"Gestão patrimonial","gestao por competencias":"Gestão por competências","gestao por processos":"Gestão por processos","gestao por resultados":"Gestão por resultados","gestao publica participativa":"Gestão pública participativa","giro de estoque":"Giro de Estoque","governanca corporativa":"Governança corporativa","governanca corporativa e compliance":"Governança corporativa e compliance","governanca e gestao de riscos":"Governança e gestão de riscos","governanca publica":"Governança pública","governo digital":"Governo digital","governo eletronico":"Governo Eletrônico","grandezas e medidas":"Grandezas e medidas","hardware e software":"Hardware e software","historia e geografia do brasil":"História e geografia do Brasil","historia geral":"História geral","historiografia e ensino de historia":"Historiografia e ensino de história","imposto de renda":"Imposto de renda","improbidade administrativa":"Improbidade administrativa","improbidade administrativa (lei 8.429/1992)":"Improbidade administrativa (Lei 8.429/1992)","indicadores de desempenho":"Indicadores de desempenho","inexigibilidade de licitacao":"Inexigibilidade de licitação","informacao privilegiada":"Informação privilegiada","informatica basica":"Informática básica","inovacao social":"Inovação Social","instalacoes eletricas":"Instalações elétricas","integridade corporativa":"Integridade Corporativa","intermediacao de interesses":"Intermediação de Interesses","interpretacao de texto":"Interpretação de texto","intervencao estadual em municipio":"Intervenção estadual em município","inviolabilidade de domicilio":"Inviolabilidade de Domicílio","juros compostos":"Juros compostos","juros simples":"Juros simples","lancamento tributario":"Lançamento tributário","legislacao aplicada":"Legislação aplicada","legislacao do orgao":"Legislação do órgão","legislacao do sus — direitos dos usuarios":"Legislação do SUS — Direitos dos Usuários","legislacao do sus — redes de atencao a saude":"Legislação do SUS — Redes de atenção à saúde","legislacao do sus — vigilancia sanitaria":"Legislação do SUS — Vigilância sanitária","legislacao educacional":"Legislação educacional","legislacao especial":"Legislação Especial","legislacao especifica":"Legislação específica","legislacao estadual e municipal":"Legislação Estadual e Municipal","legislacao institucional":"Legislação Institucional","legislacao militar":"Legislação Militar","legislacao municipal":"Legislação municipal","legislacao tributaria":"Legislação Tributária","lei de abuso de autoridade":"Lei de Abuso de Autoridade","lei de diretrizes orcamentarias":"Lei de Diretrizes Orçamentárias","lei de licitacoes e contratos":"Lei de Licitações e Contratos","letramento matematico":"Letramento Matemático","licenciamento ambiental":"Licenciamento ambiental","licitacoes - dialogo competitivo":"Licitações - diálogo competitivo","licitacoes e contratos":"Licitações e contratos","lideranca situacional":"Liderança situacional","lingua inglesa":"Língua inglesa","lingua portuguesa":"Língua portuguesa","literatura brasileira":"Literatura brasileira","logica proposicional":"Lógica proposicional","logica sentencial":"Lógica sentencial","mandado de seguranca":"Mandado de segurança","mandado de seguranca coletivo":"Mandado de segurança coletivo","manejo integrado do fogo":"Manejo integrado do fogo","mapeamento de processos":"Mapeamento de processos","marketing digital":"Marketing digital","matematica financeira":"Matemática financeira","maximo divisor comum":"Máximo divisor comum","media aritmetica":"Média aritmética","medicina do trabalho":"Medicina do Trabalho","medicina legal":"Medicina legal","medida cautelar fiscal":"Medida cautelar fiscal","medidas de tempo":"Medidas de tempo","medidas provisorias":"Medidas provisórias","meio ambiente":"Meio Ambiente","mercosul":"MERCOSUL","minimo multiplo comum":"Mínimo múltiplo comum","modelo burocratico":"Modelo burocrático","modelos de administracao publica":"Modelos de administração pública","modelos de gestao de pessoas":"Modelos de gestão de pessoas","modulo iii - conhecimentos especificos avancados":"Módulo III - Conhecimentos Específicos Avançados","mudancas climaticas":"Mudanças climáticas","nacionalidade e condicoes de elegibilidade":"Nacionalidade e condições de elegibilidade","negociacao coletiva":"Negociação coletiva","negocio juridico":"Negócio jurídico","nocoes de direito administrativo":"Noções de Direito Administrativo","nocoes de direito constitucional":"Noções de Direito Constitucional","nocoes de informatica":"Noções de informática","normas constitucionais":"Normas constitucionais","normas regulamentadoras":"Normas Regulamentadoras","nova gestao publica":"Nova gestão pública","nova governanca publica":"Nova governança pública","numeros irracionais":"Números Irracionais","numeros primos":"Números primos","orcamento base-zero":"Orçamento base-zero","orcamento participativo":"Orçamento participativo","orcamento publico":"Orçamento público","orcamento-programa":"Orçamento-programa","organizacao administrativa":"Organização administrativa","orgaos publicos":"Órgãos públicos","ortografia e hifen":"Ortografia e hífen","parcelamento do solo urbano":"Parcelamento do solo urbano","parceria publico-privada":"Parceria público-privada","parcerias publico-privadas":"Parcerias público-privadas","partidos politicos":"Partidos políticos","patrimonio imobiliario":"Patrimônio imobiliário","pensao por morte":"Pensão por morte","people analytics":"People analytics","periodo composto":"Período composto","pesquisa na web":"Pesquisa na web","pessoas juridicas":"Pessoas jurídicas","planejamento de ensino":"Planejamento de ensino","planejamento estrategico":"Planejamento estratégico","planejamento financeiro":"Planejamento Financeiro","planejamento governamental":"Planejamento Governamental","planejamento organizacional":"Planejamento organizacional","planejamento participativo":"Planejamento participativo","planejamento tatico":"Planejamento tático","poder constituinte":"Poder constituinte","poder de policia":"Poder de polícia","poder executivo":"Poder Executivo","poder judiciario":"Poder Judiciário","poder judiciario e funcoes essenciais a justica":"Poder Judiciário e funções essenciais à Justiça","poder regulamentar":"Poder regulamentar","poderes administrativos":"Poderes administrativos","politica fiscal":"Política fiscal","politicas publicas":"Políticas públicas","povos indigenas":"Povos indígenas","pregao eletronico":"Pregão eletrônico","prescricao e decadencia":"Prescrição e decadência","previdencia complementar":"Previdência complementar","primeiros socorros":"Primeiros socorros","principio da universalidade":"Princípio da universalidade","principios da administracao publica":"Princípios da Administração Pública","principios da administracao publica (art. 37 da cf)":"Princípios da Administração Pública (art. 37 da CF)","principios fundamentais":"Princípios fundamentais","principios orcamentarios":"Princípios orçamentários","prisao em flagrante":"Prisão em flagrante","prisao preventiva":"Prisão preventiva","processo administrativo":"Processo administrativo","processo administrativo disciplinar":"Processo administrativo disciplinar","processo administrativo federal":"Processo administrativo federal","processo decisorio":"Processo Decisório","processo legislativo":"Processo legislativo","processo organizacional":"Processo Organizacional","processo penal":"Processo penal","processo penal militar":"Processo Penal Militar","projecoes cartograficas":"Projeções Cartográficas","projeto politico-pedagogico":"Projeto Político-Pedagógico","pronome se":"Pronome SE","pronomes relativos":"Pronomes relativos","protecao de dados":"Proteção de dados","protecao de dados (lgpd)":"Proteção de dados (LGPD)","protecao radiologica":"Proteção Radiológica","psicologia da aprendizagem":"Psicologia da aprendizagem","qualidade de segurado":"Qualidade de segurado","qualidade de vida no trabalho":"Qualidade de vida no trabalho","raciocinio logico":"Raciocínio lógico","raciocinio logico e matematico":"Raciocínio Lógico e Matemático","raciocinio logico matematico":"Raciocínio lógico matemático","raciocinio logico-matematico":"Raciocínio lógico-matemático","razao e proporcao":"Razão e proporção","reabilitacao profissional":"Reabilitação profissional","receita publica":"Receita pública","receitas de capital":"Receitas de capital","receitas publicas":"Receitas públicas","recrutamento e selecao":"Recrutamento e seleção","redacao oficial":"Redação oficial","redacao oficial — atributos":"Redação Oficial — Atributos","redacao oficial — atributos da redacao oficial":"Redação Oficial — Atributos da redação oficial","redacao oficial — coesao e coerencia":"Redação Oficial — Coesão e coerência","redacao oficial — e-mail oficial":"Redação Oficial — E-mail oficial","redacao oficial — identificacao do signatario":"Redação Oficial — Identificação do signatário","redacao oficial — impessoalidade":"Redação oficial — impessoalidade","redacao oficial — padrao oficio":"Redação Oficial — Padrão ofício","redacao oficial — pronomes de tratamento":"Redação Oficial — Pronomes de tratamento","redacao oficial — vocativo":"Redação Oficial — Vocativo","redes de computadores":"Redes de computadores","redes e internet":"Redes e internet","redes organizacionais":"Redes Organizacionais","redes sociais":"Redes sociais","reescrita de frases":"Reescrita de frases","regencia nominal":"Regência nominal","regencia verbal":"Regência verbal","regime disciplinar":"Regime disciplinar","regime geral de previdencia social":"Regime Geral de Previdência Social","regime juridico administrativo":"Regime jurídico administrativo","regime juridico dos servidores publicos":"Regime Jurídico dos Servidores Públicos","regime proprio de previdencia social":"Regime próprio de previdência social","regimes de previdencia":"Regimes de previdência","registro patrimonial":"Registro patrimonial","regra de tres composta":"Regra de três composta","regulacao de servicos publicos":"Regulação de serviços públicos","regulamento disciplinar militar":"Regulamento Disciplinar Militar","relacoes internacionais":"Relações internacionais","remedios constitucionais":"Remédios constitucionais","repeticao do indebito":"Repetição do indébito","repouso semanal remunerado":"Repouso semanal remunerado","rescisao indireta":"Rescisão indireta","resolucao de problemas":"Resolução de Problemas","responsabilidade civil do estado":"Responsabilidade civil do Estado","restos a pagar":"Restos a pagar","restos a pagar e despesas de exercicios anteriores":"Restos a pagar e despesas de exercícios anteriores","revogacao de atos administrativos":"Revogação de atos administrativos","rotinas administrativas":"Rotinas administrativas","salario-familia":"Salário-família","sancoes administrativas":"Sanções administrativas","saneamento basico":"Saneamento básico","saude do trabalhador":"Saúde do trabalhador","saude e seguranca no trabalho":"Saúde E Segurança No Trabalho","saude publica":"Saúde pública","segurado com deficiencia":"Segurado com deficiência","seguranca da informacao":"Segurança da informação","seguranca publica":"Segurança Pública","seguridade social":"Seguridade social","selecao de pessoas":"Seleção de pessoas","sensoriamento remoto":"Sensoriamento Remoto","sentido figurado":"Sentido figurado","sequencias numericas":"Sequências numéricas","servico social":"Serviço Social","servico social e politicas sociais":"Serviço Social e políticas sociais","servicos publicos":"Serviços públicos","servidores publicos":"Servidores públicos","sistema de equacoes":"Sistema de equações","sistema de registro de precos":"Sistema de Registro de Preços","sistema financeiro nacional":"Sistema financeiro nacional","sistema operacional windows":"Sistema operacional Windows","sistema tributario nacional":"Sistema tributário nacional","sistemas administrativos":"Sistemas administrativos","sistemas de informacao":"Sistemas de informação","sistemas lineares":"Sistemas lineares","sistemas operacionais":"Sistemas operacionais","sociologia da educacao":"Sociologia da educação","suprimento de fundos":"Suprimento de fundos","taxa interna de retorno":"Taxa interna de retorno","taxas de juros":"Taxas de Juros","taxas equivalentes":"Taxas equivalentes","tecnologia da informacao":"Tecnologia da informação","tecnologia e sociedade":"Tecnologia e sociedade","tecnologias na educacao":"Tecnologias na educação","tempo de contribuicao":"Tempo de Contribuição","tempos e modos verbais":"Tempos e modos verbais","teoria classica da administracao":"Teoria Clássica da Administração","teoria das relacoes humanas":"Teoria das Relações Humanas","teoria das tres idades":"Teoria das três idades","teoria dos conjuntos":"Teoria dos conjuntos","teoria dos sistemas":"Teoria dos sistemas","teoria keynesiana":"Teoria keynesiana","teorias da administracao":"Teorias da administração","teorias da aprendizagem":"Teorias da aprendizagem","teorias da motivacao":"Teorias da motivação","teorias de localizacao espacial":"Teorias de Localização Espacial","terapia ocupacional":"Terapia Ocupacional","terra e universo":"Terra e Universo","tipologia textual":"Tipologia textual","tipos de estoque":"Tipos de estoque","trabalho conjunto":"Trabalho conjunto","transparencia publica":"Transparência Pública","tratados internacionais de direitos humanos":"Tratados internacionais de direitos humanos","treinamento e desenvolvimento":"Treinamento e desenvolvimento","tribunais de contas":"Tribunais de Contas","unidades de conservacao":"Unidades de conservação","unidades de medida":"Unidades de medida","vigilancia sanitaria":"Vigilância Sanitária","visualizacao de dados":"Visualização de Dados"};
+/* Assunto limpo para a lista do filtro: nas coletas, parte das questões
+   entrou com o enunciado cortado gravado como "assunto" (ex.: "1 Atualmente,
+   o risco ambiental é, conforme se entende do texto, o principal efeito da
+   mai"), além de sinônimos e variantes só de caixa/acento do mesmo assunto.
+   Aqui o assunto sujo vira um assunto de verdade (classificado pelas
+   palavras do próprio texto) e os sinônimos/variantes são agrupados.
+   Só muda a exibição/filtro; nenhuma questão é apagada nem alterada. */
+var QB_ASSUNTO_SINONIMO={
+  'lingua portuguesa':'Português geral','portugues':'Português geral',
+  'conhecimentos da lingua portuguesa':'Português geral',
+  'conhecimentos de lingua portuguesa':'Português geral',
+  'lingua portuguesa - questoes da prova':'Português geral',
+  'portugues - questoes da prova':'Português geral',
+  'portugues – questoes da prova':'Português geral',
+  'conhecimentos especificos - portugues':'Português geral',
+  'conhecimentos especificos – portugues':'Português geral',
+  'conhecimentos especificos de lingua portuguesa':'Português geral',
+  'conteudo programatico da disciplina':'Português geral',
+  'interpretacao e gramatica':'Gramática e interpretação',
+  'interpretacao de texto e gramatica':'Gramática e interpretação',
+  'gramatica e interpretacao de texto':'Gramática e interpretação',
+  'gramatica e interpretacao da lingua portuguesa':'Gramática e interpretação',
+  'interpretacao e gramatica textual':'Gramática e interpretação',
+  'interpretacao e gramatica aplicada ao texto':'Gramática e interpretação',
+  'gramatica aplicada e interpretacao':'Gramática e interpretação',
+  'lingua portuguesa e interpretacao':'Gramática e interpretação',
+  'interpretacao e gramatica da lingua portuguesa':'Gramática e interpretação',
+  'compreensao e interpretacao de texto':'Interpretação de texto',
+  'compreensao de texto':'Interpretação de texto',
+  'generos e tipos textuais':'Tipos e gêneros textuais',
+  'tipologia e genero textual':'Tipos e gêneros textuais',
+  'coesao textual':'Coesão e coerência',
+  'coesao e coerencia textual':'Coesão e coerência',
+  'reescritura de frases':'Reescrita de frases',
+  'reescritura':'Reescrita de frases',
+  'classes gramaticais':'Classes de palavras',
+  'classe de palavras':'Classes de palavras',
+  'conjuncoes':'Conjunções e conectivos',
+  'verbos: tempos e modos':'Verbos: tempos e modos',
+  'tempos e modos verbais':'Verbos: tempos e modos',
+  'conhecimentos especificos':'Conhecimentos específicos do cargo',
+  'conhecimentos especificos do cargo':'Conhecimentos específicos do cargo'
+};
+function qbAssuntoClassificar(materia,texto){
+  var n=qbNormTxt(texto), mat=qbNormTxt(materia);
+  function tem(re){ return re.test(n); }
+  if(mat==='portugues'||mat==='lingua portuguesa'||mat==='redacao oficial'){
+    if(tem(/\bcrase\b/)) return 'Crase';
+    if(tem(/redacao oficial|vocativo|oficio|memorando|manual de redacao|formas de tratamento/)) return 'Redação oficial';
+    if(tem(/pontuacao|virgula|ponto e virgula|dois-pontos|travessao|aspas|parenteses/)) return 'Pontuação';
+    if(tem(/concordancia/)) return 'Concordância verbal e nominal';
+    if(tem(/regencia/)) return 'Regência verbal e nominal';
+    if(tem(/colocacao pronominal|proclise|enclise|mesoclise/)) return 'Colocação pronominal';
+    if(tem(/\bporques?\b/)) return 'Uso dos porquês';
+    if(tem(/acentuacao|acento|tonica|oxitona|paroxitona|proparoxitona/)) return 'Acentuação gráfica';
+    if(tem(/ortografia|grafia|hifen|escrita correta/)) return 'Ortografia';
+    if(tem(/figura de linguagem|metafora|comparacao|ironia|eufemismo|hiperbole|personificacao|prosopopeia|antitese|paradoxo/)) return 'Figuras de linguagem';
+    if(tem(/formacao de palavras|prefixo|sufixo|derivacao|composicao|radical/)) return 'Formação de palavras';
+    if(tem(/variacao linguistica|variedade linguistica|norma culta|coloquial/)) return 'Variação linguística';
+    if(tem(/tipologia|genero textual|tipo textual|generos textuais|tipos textuais/)) return 'Tipologia textual';
+    if(tem(/coesao|coerencia|conectivo|referenciacao|retoma|retomada/)) return 'Coesão e coerência';
+    if(tem(/reescrit|reescrev|correcao gramatical|reescritura/)) return 'Reescrita de frases';
+    if(tem(/pronome/)) return 'Pronomes';
+    if(tem(/\bverbo|tempos verbais|modo verbal|conjugacao|gerundio|participio|infinitivo/)) return 'Verbos';
+    if(tem(/sintaxe|termos da oracao|sujeito|predicado|objeto direto|objeto indireto|adjunto|aposto|vocativo|oracao subordinada|oracao coordenada|periodo composto|analise sintatica/)) return 'Sintaxe';
+    if(tem(/semantica|significado|sinonimo|antonimo|vocabulario|sentido (da|do|de)|polissemia|ambiguidade/)) return 'Semântica';
+    if(tem(/classe de palavras|classes de palavras|substantivo|adjetivo|adverbio|preposicao|artigo definido|artigo indefinido|numeral|interjeicao/)) return 'Classes de palavras';
+    if(tem(/conjuncao/)) return 'Conjunções e conectivos';
+    if(tem(/estrutura linguistica|aspectos linguisticos|aspectos gramaticais|gramatica/)) return 'Gramática e interpretação';
+    if(tem(/texto|trecho|paragrafo|leitura|autor|ideias|infere|depreende|conclui|interpret|compreens|narrador|personagem/)) return 'Interpretação de texto';
+    return 'Português geral';
+  }
+  if(tem(/pessoa com deficiencia|estatuto da pessoa|inclusao da pessoa/)) return 'Direito das Pessoas com Deficiência';
+  if(tem(/google chrome|navegador|windows|microsoft|excel|word|powerpoint|rede de computadores|seguranca da informacao|virus|malware|phishing|sistema operacional|hardware|software|internet|correio eletronico|e-mail/)) return 'Informática básica';
+  if(tem(/licitacao|contrato administrativo|improbidade|ato administrativo|servidor publico|poder (hierarquico|disciplinar|de policia|regulamentar)|administracao publica|agente publico/)) return 'Direito Administrativo';
+  if(tem(/constituicao federal|direitos fundamentais|direitos e garantias|art\. 5|controle de constitucionalidade/)) return 'Direito Constitucional';
+  if(tem(/aposentadoria|beneficio previdenciario|segurado|previdencia social|inss|salario-maternidade|pensao por morte/)) return 'Direito Previdenciário';
+  if(tem(/porcentagem|juros|equacao|geometria|probabilidade|funcao|progressao|regra de tres|fracao|numero inteiro|area do|perimetro/)) return 'Matemática básica';
+  if(tem(/proposicao|tabela-verdade|silogismo|raciocinio logico|sequencia logica/)) return 'Lógica proposicional';
+  if(tem(/clima|relevo|urbanizacao|populacao|migracao|hidrografia|vegetacao|geografia/)) return 'Geografia do Brasil';
+  if(tem(/historia do brasil|colonial|imperio|republica velha|ditadura|segunda guerra/)) return 'História do Brasil';
+  return 'Conhecimentos específicos do cargo';
+}
+function qbLimparAssunto(materia,assunto){
+  var a=String(assunto||'').trim().replace(/\s+/g,' ').replace(/^[-–—\s]+/,'');
+  var mat=String(materia||'').trim();
+  if(!a) return {assunto:qbAssuntoClassificar(mat,''),sujo:true};
+  a=a.replace(/(\s[A-ZÀ-Ú]){2,}$/,'');
+  if(/\s[A-ZÀ-Ú]$/.test(a)&&!/\se\s[A-ZÀ-Ú]$/.test(a)&&a.length>6) a=a.replace(/\s[A-ZÀ-Ú]$/,'');
+  var n=qbNormTxt(a);
+  if(QB_ASSUNTO_SINONIMO[n]) return {assunto:QB_ASSUNTO_SINONIMO[n],sujo:false};
+  /* Fragmento, genérico de edital, cargo/turno, nome de órgão ou nome de
+     outra matéria dentro de Português: não é assunto, classifica. */
+  var fragmento=a.length<3||/^\d+\/\d+/.test(a)||/^[^A-Za-zÀ-ÿ0-9]+$/.test(a)
+    ||/^(modulo\b|conhecimentos (gerais|basicos)\b|conhecimentos especificos\s*[-–—]|conhecimentos e? ?specificos)/.test(n)
+    ||/questoes da prova/.test(n)
+    ||/^(a esse respeito|a partir dess|a respeito dess|com base ness|com relacao a esse|nessa situacao|diante dess|nesse contexto|nesse sentido|desse modo|dessa forma)/.test(n)
+    ||/[-–—]\s*(tarde|manha|manhã|noite)\s*$/i.test(a)
+    ||/^(assembleia legislativa|camara municipal|camara dos deputados|prefeitura|tribunal de|ministerio|secretaria|universidade|instituto federal)\b/.test(n)
+    ||((qbNormTxt(mat)==='portugues'||qbNormTxt(mat)==='lingua portuguesa')
+       &&/^(direito|matematica|informatica|historia|geografia|contabilidade|administracao|economia|etica)\b/.test(n)&&a.length<=32);
+  if(fragmento) return {assunto:qbAssuntoClassificar(mat,a),sujo:true};
+  /* Comando de questão ("A respeito de...", "Acerca de..."): se o resto é
+     um tópico curto, o tópico é o assunto; se é frase, classifica. */
+  var mComando=a.match(/^(a respeito d[aeo]s?|acerca d[aeo]s?|em relação [àa]o?s?|no que se refere [àa]o?s?|à luz d[aeo]s?|com base n[aeo]s?|de acordo com|conforme|segundo)\s+(.+)$/i);
+  if(mComando){
+    var resto=mComando[2].replace(/[.:;]+$/,'').trim();
+    if(resto.length<=55&&!/texto|trecho|parágrafo|legislação vigente|disposições|entendimento|situação hipotética|caso hipotético/i.test(resto)){
+      resto=resto.charAt(0).toUpperCase()+resto.slice(1);
+      var nr=qbNormTxt(resto);
+      return {assunto:QB_ASSUNTO_SINONIMO[nr]||QB_ASSUNTO_CANONICO[nr]||resto,sujo:false};
+    }
+    return {assunto:qbAssuntoClassificar(mat,a),sujo:true};
+  }
+  var sujo=(/^\d{1,3}\s+[A-ZÀ-Ú“"]/.test(a)&&a.length>28)
+    ||(/^\d{1,3}\s*[–—-]\s/.test(a)&&a.length>20)
+    ||/[A-Z]{3,}\d{3,}\//.test(a)
+    ||(/^[a-zà-ÿ]/.test(a)&&a.length>30)
+    ||a.length===90
+    ||(a.length>82&&!/^[^—]{3,45}—/.test(a))
+    ||(a.length>35&&/\b(depreende-se|infere-se|conclui-se|assinale|julgue|considere|considerando|de acordo com|conforme o texto|no texto|do texto|trecho|paragrafo|a respeito d|em relacao a|com base n|segundo o texto|o texto (apresenta|sugere|afirma|discute|defende|relata|menciona|informa|caracteriza)|estrutura linguistica|aspectos linguisticos|correcao gramatical do texto|tipologia textual,|genero textual,|situacao hipotetica|caso hipotetico|tendo como referencia|a partir das informacoes|a partir dessa|nessa situacao|dessa contextualizacao|esse respeito)\b/.test(n))
+    ||(a.length>50&&/\s(de|da|do|das|dos|e|a|o|em|para|com|que|se|à|ao|na|no|um|uma)$/i.test(a));
+  if(sujo) return {assunto:qbAssuntoClassificar(mat,a),sujo:true};
+  if(QB_ASSUNTO_CANONICO[n]) return {assunto:QB_ASSUNTO_CANONICO[n],sujo:false};
+  /* Assunto todo em caixa alta ("NOÇÕES DE DIREITO CONSTITUCIONAL") vira
+     frase normal, para não duplicar a lista. */
+  if(a===a.toUpperCase()&&/[A-ZÀ-Ú]{3,}/.test(a)&&a.split(' ').length>=2){
+    var frase=a.toLowerCase();
+    frase=frase.charAt(0).toUpperCase()+frase.slice(1);
+    return {assunto:QB_ASSUNTO_CANONICO[qbNormTxt(frase)]||frase,sujo:false};
+  }
+  return {assunto:a,sujo:false};
+}
 function qbNormalizarMateriaAssunto(materia,assunto){
   var mat=String(materia||'').trim().replace(/\s+/g,' ');
-  var ass=String(assunto||'').trim().replace(/\s+/g,' ');
+  var limpo=qbLimparAssunto(mat,assunto);
+  var ass=limpo.assunto;
   var mae=QB_MATERIA_MAE[mat];
   if(mae){
-    if(QB_ASSUNTO_PREFIXO[mat]&&ass&&ass.toLowerCase().indexOf(mat.toLowerCase())!==0) ass=mat+' — '+ass;
-    else if(QB_ASSUNTO_PREFIXO[mat]&&!ass) ass=mat;
+    if(QB_ASSUNTO_PREFIXO[mat]&&!limpo.sujo&&ass&&ass.toLowerCase().indexOf(mat.toLowerCase())!==0){
+      ass=mat+' — '+ass;
+      ass=QB_ASSUNTO_CANONICO[qbNormTxt(ass)]||ass;
+    }
     mat=mae;
   }
-  return {materia:mat,assunto:ass};
+  return {materia:mat,assunto:ass,assuntoSujo:!!limpo.sujo};
 }
 function qbMetaNormalizar(q,origem){
   if(q._pronto){
@@ -6023,6 +6165,7 @@ function qbMetaNormalizar(q,origem){
     textoBase:qbTextoBaseDe(q),tipoProva:qbTipoProvaDe(q),provaCompleta:!!q.prova_completa};
   m.temTexto=!!(m.textoBase||q._temTexto);
   m.precisaTexto=(q._precisaTexto!=null)?!!q._precisaTexto:qbPrecisaTexto(m.pergunta,m.materia,m.assunto);
+  m._assuntoSujo=!!ma.assuntoSujo;
   m.chaveHash=q._hash||(m.pergunta?qbHashTxt(qbNormTxt(m.pergunta)):'');
   m.nivel=qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:m.cargo,orgao:m.orgao,ano:m.ano});
   return m;
@@ -6051,6 +6194,19 @@ function qbEmbarcadasNormalizadas(){
 }
 function qbMesclarMeta(onlineRows){
   var vistos={},meta=[],emb=qbEmbarcadasNormalizadas();
+  var bancoPorHash={};
+  (onlineRows||[]).forEach(function(q){
+    var m=q&&q._pronto?{materia:q.materia,assunto:q.assunto,chaveHash:q._hash}:null;
+    if(!m&&q&&(q.enunciado||q.pergunta)){
+      var ma=qbNormalizarMateriaAssunto(q.materia,q.assunto);
+      m={materia:ma.materia,assunto:ma.assunto,chaveHash:qbHashTxt(qbNormTxt(q.enunciado||q.pergunta))};
+    }
+    if(m&&m.chaveHash&&!bancoPorHash[m.chaveHash]) bancoPorHash[m.chaveHash]=m;
+  });
+  emb.extra.forEach(function(m){
+    var b=m._assuntoSujo&&m.chaveHash?bancoPorHash[m.chaveHash]:null;
+    if(b&&b.assunto){ m.materia=b.materia||m.materia; m.assunto=b.assunto; }
+  });
   function empurrar(m){
     if(m.precisaTexto&&!m.temTexto) return;
     var chave=m.chaveHash;
@@ -6102,6 +6258,8 @@ function qbAtualizarFiltros(){
     });
     var elC=document.getElementById('qbContagem');
     if(elC) elC.innerHTML='🔎 Carregando questões...';
+    var elCT=document.getElementById('qbContagemTopo');
+    if(elCT) elCT.innerHTML='🔎 Carregando questões...';
     return 0;
   }
   if(!qbMeta.length) qbMesclarMeta([]);
@@ -6167,10 +6325,17 @@ function qbAtualizarFiltros(){
     sel.value=f[campo]||'';
   });
   var el=document.getElementById('qbContagem');
-  if(el) el.innerHTML='🔎 <b>'+total.toLocaleString('pt-BR')+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
+  var txtContagem='🔎 <b>'+total.toLocaleString('pt-BR')+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
+  if(el) el.innerHTML=txtContagem;
+  var elTopo=document.getElementById('qbContagemTopo');
+  if(elTopo) elTopo.innerHTML=txtContagem;
   return total;
 }
 function qbFiltroMudou(){ qbAtualizarFiltros(); }
+function qbMostrarVerQuestoes(){
+  var btn=document.getElementById('qbVerQuestoes');
+  if(btn) setTimeout(function(){ btn.scrollIntoView({behavior:'smooth',block:'center'}); },60);
+}
 function qbLimparFiltros(){
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
   qbAtualizarFiltros();
@@ -12692,6 +12857,12 @@ qbCarregarOpcoes=async function(forcar){
 var _qbBuscarOriginal=qbBuscar;
 qbBuscar=async function(){
   await _qbBuscarOriginal();
+  /* Se nao abriu a rodada, o aviso fica na vista (antes ele ficava
+     escondido no fim do formulario e parecia que nada aconteceu). */
+  var _st=document.getElementById('qbStatus');
+  var _abriu=document.getElementById('screen-quest-responder');
+  if(_st&&_st.textContent&&!(_abriu&&_abriu.classList.contains('active')))
+    setTimeout(function(){ _st.scrollIntoView({behavior:'smooth',block:'center'}); },60);
   /* Reserva: se nao achou nada online nem no app, tenta o pacote offline baixado. */
   var st=document.getElementById('qbStatus');
   if(st&&/Não consegui buscar agora/.test(st.textContent||'')){
