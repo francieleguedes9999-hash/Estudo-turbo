@@ -8656,9 +8656,11 @@ function chamarAnuncioNativo(tipo,local){
       var r=fn.call(ponte,idBlocoAnuncio(tipo),local||tipo,id);
       if(r && typeof r.then==='function'){ r.then(function(v){ terminar(v===false?null:!!v); },function(){ terminar(null); }); }
       else if(r===true){
-        /* Assumiu: espera o callback. Se ele nunca vier, não sobrepõe
-           reserva por cima do anúncio nativo. */
-        limite=setTimeout(function(){ terminar(tipo==='premiado'?'indisponivel':true); },120000);
+        /* Assumiu: espera o callback, mas nunca trava a pessoa: se em
+           8s o anúncio não abriu/respondeu (sem anúncio para mostrar,
+           consentimento pendente ou ponte antiga), considera
+           indisponível e quem chamou libera o acesso mesmo assim. */
+        limite=setTimeout(function(){ terminar(tipo==='premiado'?'indisponivel':true); },8000);
       }
       else terminar(null);
     }catch(e){ terminar(null); }
@@ -8914,10 +8916,16 @@ function atualizarAcessosAnuncio(){
     if(typeof rkAba==='function') rkAba(tabRank&&tabRank.classList.contains('on')?'ranking':'posicao');
   }
 }
+var _liberandoQuestoes=false;
 async function liberarQuestoesComAnuncio(){
   if(!anunciosAtivos()){ atualizarAcessosAnuncio(); return true; }
-  var btn=document.getElementById('questAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio…'; }
-  var ok=await mostrarAnuncioPremiado('liberar-questoes');
+  if(_liberandoQuestoes) return false;
+  _liberandoQuestoes=true;
+  var btn=document.getElementById('questAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio… se não abrir, libera sozinho'; }
+  var ok=false;
+  try{ ok=await mostrarAnuncioPremiado('liberar-questoes'); }
+  catch(e){ ok=true; _premiadoIndisponivel=true; }
+  _liberandoQuestoes=false;
   if(ok){
     liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar();
     toast(_premiadoIndisponivel?'Anúncio indisponível agora — questões liberadas por 2 horas':'✅ Questões liberadas por 2 horas');
@@ -8927,10 +8935,11 @@ async function liberarQuestoesComAnuncio(){
 }
 function garantirAcessoQuestoes(){
   if(questoesLiberadas()) return true;
-  toast('📺 Assista a um anúncio para liberar as questões');
+  /* Tocar numa questão já começa a liberação (e libera mesmo sem
+     anúncio), em vez de só avisar e deixar a pessoa travada. */
   var card=document.getElementById('questAcessoCard');
   if(card) setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'start'}); },30);
-  atualizarAcessosAnuncio();
+  liberarQuestoesComAnuncio();
   return false;
 }
 async function liberarRankingComAnuncio(){
