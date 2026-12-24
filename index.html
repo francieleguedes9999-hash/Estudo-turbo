@@ -1614,7 +1614,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
         <button type="button" class="musica-btn" aria-label="Próxima música" onclick="musicaProxima()">⏭️</button>
         <button type="button" class="musica-btn" aria-label="Parar a música" onclick="musicaParar()">⏹️</button>
       </div>
-      <div class="musica-volume"><span aria-hidden="true">🔈</span><input type="range" id="musicaVolume" min="0" max="100" value="55" aria-label="Volume da música" oninput="musicaVolume(this.value)"><span aria-hidden="true">🔊</span></div>
+      <div class="musica-volume"><span aria-hidden="true">🔈</span><input type="range" id="musicaVolume" min="0" max="100" value="75" aria-label="Volume da música" oninput="musicaVolume(this.value)"><span aria-hidden="true">🔊</span></div>
       <div class="field-label" style="text-align:left;margin-top:12px">⏰ Desligar sozinha depois de</div>
       <div class="pillrow" id="musicaTimerPills" style="justify-content:center">
         <span class="pill on" data-min="0" onclick="musicaTimer(0,this)">Não desligar</span>
@@ -14045,9 +14045,12 @@ document.addEventListener('DOMContentLoaded',function(){
 (function(){
 "use strict";
 var LS='estudoturbo_musica';
-var pref={volume:55, faixa:'canon', timerMin:0};
+var pref={volume:75, faixa:'canon', timerMin:0};
 try{ var _p=JSON.parse(localStorage.getItem(LS)||'null'); if(_p) pref=Object.assign(pref,_p); }catch(e){}
 function salvarPref(){ try{ localStorage.setItem(LS,JSON.stringify(pref)); }catch(e){} }
+/* som mais alto a pedido dela: quem estava no volume antigo sobe uma vez */
+if(!pref.volumeV2){ if((pref.volume==null?75:pref.volume)<=55) pref.volume=75; pref.volumeV2=1; salvarPref(); }
+function ganhoVolume(){ return Math.pow(Math.max(0,Math.min(100,pref.volume==null?75:pref.volume))/100,1.35)*0.95; }
 
 function ev(lista,t,midi,dur,vel,tipo){ lista.push({t:t,midi:midi,dur:dur||1,vel:vel==null?0.8:vel,tipo:tipo||'piano'}); }
 function acorde(lista,t,midis,dur,vel,tipo){ midis.forEach(function(m){ ev(lista,t,m,dur,vel,tipo); }); }
@@ -14279,31 +14282,18 @@ function garantirCtx(){
   if(!AC) return null;
   var ctx=new AC(); M.ctx=ctx;
   var comp=ctx.createDynamicsCompressor();
-  comp.threshold.value=-24; comp.knee.value=24; comp.ratio.value=3;
-  comp.attack.value=0.012; comp.release.value=0.28;
+  comp.threshold.value=-16; comp.knee.value=18; comp.ratio.value=5;
+  comp.attack.value=0.008; comp.release.value=0.24;
   comp.connect(ctx.destination);
-  /* filtro suave tira o chiado/brilho áspero do som gerado */
+  /* filtro fecha o chiado/brilho aspero do som gerado, sem abafar a melodia */
   var suave=ctx.createBiquadFilter(); suave.type='lowpass';
-  suave.frequency.value=6800; suave.Q.value=0.35;
+  suave.frequency.value=5200; suave.Q.value=0.2;
   suave.connect(comp);
   M.master=ctx.createGain();
-  M.master.gain.value=Math.pow((pref.volume==null?55:pref.volume)/100,1.6)*0.55;
+  M.master.gain.value=ganhoVolume();
   M.master.connect(suave);
-  /* ecozinho de sala de concerto */
-  try{
-    var verb=ctx.createConvolver();
-    var len=Math.floor(ctx.sampleRate*1.35), buf=ctx.createBuffer(2,len,ctx.sampleRate);
-    for(var c=0;c<2;c++){ var d=buf.getChannelData(c); var ultimo=0;
-      for(var i=0;i<len;i++){
-        /* ruído bem filtrado: eco de sala, sem chiado */
-        ultimo=ultimo*0.86+(Math.random()*2-1)*0.14;
-        d[i]=ultimo*Math.pow(1-i/len,2.4)*1.6;
-      } }
-    verb.buffer=buf;
-    var vg=ctx.createGain(); vg.gain.value=0.16;
-    verb.connect(vg); vg.connect(M.master);
-    M.verb=verb;
-  }catch(e){ M.verb=null; }
+  /* sem eco gerado com ruido: era uma das fontes do chiado */
+  M.verb=null;
   return ctx;
 }
 function freq(midi){ return 440*Math.pow(2,(midi-69)/12); }
@@ -14311,13 +14301,12 @@ function freq(midi){ return 440*Math.pow(2,(midi-69)/12); }
 function notaPiano(midi,t,dur,vel,brilho){
   var ctx=M.ctx, f=freq(midi);
   var g=ctx.createGain(); g.connect(M.faixaGain);
-  if(M.verb){ var send=ctx.createGain(); send.gain.value=0.12; g.connect(send); send.connect(M.verb); }
-  var pico=vel*0.17, fim=t+Math.max(dur,0.35);
+  var pico=vel*0.26, fim=t+Math.max(dur,0.35);
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(pico,t+0.028);
+  g.gain.linearRampToValueAtTime(pico,t+0.045);
   g.gain.exponentialRampToValueAtTime(Math.max(pico*0.28,0.0008),t+Math.min(0.45,dur));
   g.gain.exponentialRampToValueAtTime(0.0008,fim+0.7);
-  [[1,'sine',1],[2,'sine',0.26],[3,'sine',brilho?0.09:0.05]].forEach(function(h){
+  [[1,'sine',1],[2,'sine',brilho?0.14:0.08]].forEach(function(h){
     var o=ctx.createOscillator(); o.type=h[1]; o.frequency.value=f*h[0];
     var og=ctx.createGain(); og.gain.value=h[2];
     o.connect(og); og.connect(g); o.start(t); o.stop(fim+0.85);
@@ -14326,13 +14315,12 @@ function notaPiano(midi,t,dur,vel,brilho){
 function notaPad(midi,t,dur,vel){
   var ctx=M.ctx, f=freq(midi);
   var g=ctx.createGain(); g.connect(M.faixaGain);
-  if(M.verb){ var send=ctx.createGain(); send.gain.value=0.18; g.connect(send); send.connect(M.verb); }
-  var pico=vel*0.1;
+  var pico=vel*0.14;
   g.gain.setValueAtTime(0,t);
   g.gain.linearRampToValueAtTime(pico,t+Math.min(1.4,dur*0.35));
   g.gain.setValueAtTime(pico,Math.max(t,t+dur-1.2));
   g.gain.linearRampToValueAtTime(0,t+dur+0.6);
-  [-5,4].forEach(function(det){
+  [-2,2].forEach(function(det){
     var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f; o.detune.value=det;
     o.connect(g); o.start(t); o.stop(t+dur+0.8);
   });
@@ -14340,15 +14328,13 @@ function notaPad(midi,t,dur,vel){
 function notaBaixo(midi,t,dur,vel){
   var ctx=M.ctx, f=freq(midi);
   var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f;
-  var o2=ctx.createOscillator(); o2.type='triangle'; o2.frequency.value=f*2;
   var g=ctx.createGain(); g.connect(M.faixaGain);
-  var g2=ctx.createGain(); g2.gain.value=0.18;
-  var pico=vel*0.2;
+  var pico=vel*0.3;
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(pico,t+0.02);
+  g.gain.linearRampToValueAtTime(pico,t+0.04);
   g.gain.exponentialRampToValueAtTime(0.0008,t+Math.max(dur,0.4)+0.3);
-  o.connect(g); o2.connect(g2); g2.connect(g);
-  o.start(t); o2.start(t); o.stop(t+dur+0.5); o2.stop(t+dur+0.5);
+  o.connect(g);
+  o.start(t); o.stop(t+dur+0.5);
 }
 function ruidoBuffer(){
   /* ruído rosado e com as pontas emendadas: chuva/mar sem chiado nem estalo no loop */
@@ -14358,7 +14344,7 @@ function ruidoBuffer(){
   for(var i=0;i<len;i++){
     var branco=Math.random()*2-1;
     b0=0.997*b0+0.029*branco; b1=0.985*b1+0.032*branco; b2=0.95*b2+0.048*branco;
-    d[i]=(b0+b1+b2+branco*0.05)*2.4;
+    d[i]=(b0+b1+b2)*3.2;
   }
   var emenda=Math.floor(ctx.sampleRate*0.4);
   for(var j=0;j<emenda;j++){
@@ -14378,12 +14364,12 @@ function batida(t,vel,tipo){
     g.gain.exponentialRampToValueAtTime(0.0008,t+0.22);
     o.connect(g); o.start(t); o.stop(t+0.26);
   }else{
-    var src=ctx.createBufferSource(); src.buffer=ruidoBuffer();
-    var f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=6500;
+    var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=6600;
     var g=ctx.createGain(); g.connect(M.faixaGain);
-    g.gain.setValueAtTime(vel*0.5,t);
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vel*0.05,t+0.008);
     g.gain.exponentialRampToValueAtTime(0.0008,t+0.05);
-    src.connect(f); f.connect(g); src.start(t); src.stop(t+0.08);
+    o.connect(g); o.start(t); o.stop(t+0.08);
   }
 }
 function tocarEvento(e,t){
@@ -14408,21 +14394,21 @@ function iniciarAmbiente(tipo){
   var ctx=M.ctx;
   if(tipo==='chuva'){
     var src=ctx.createBufferSource(); src.buffer=ruidoBuffer(); src.loop=true;
-    var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=850;
-    var f2=ctx.createBiquadFilter(); f2.type='highpass'; f2.frequency.value=250;
-    var g=ctx.createGain(); g.gain.value=0.075;
+    var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=480;
+    var f2=ctx.createBiquadFilter(); f2.type='highpass'; f2.frequency.value=120;
+    var g=ctx.createGain(); g.gain.value=0.11;
     var lfo=ctx.createOscillator(); lfo.frequency.value=0.07;
-    var lfoG=ctx.createGain(); lfoG.gain.value=0.018;
+    var lfoG=ctx.createGain(); lfoG.gain.value=0.02;
     lfo.connect(lfoG); lfoG.connect(g.gain);
     src.connect(f); f.connect(f2); f2.connect(g); g.connect(M.faixaGain);
     src.start(); lfo.start();
     M.nosAmbiente.push(src,lfo);
   }else if(tipo==='mar'||tipo==='rio'){
     var src2=ctx.createBufferSource(); src2.buffer=ruidoBuffer(); src2.loop=true;
-    var fm=ctx.createBiquadFilter(); fm.type='lowpass'; fm.frequency.value=tipo==='mar'?420:680;
-    var gm=ctx.createGain(); gm.gain.value=tipo==='mar'?0.085:0.055;
+    var fm=ctx.createBiquadFilter(); fm.type='lowpass'; fm.frequency.value=tipo==='mar'?260:400;
+    var gm=ctx.createGain(); gm.gain.value=tipo==='mar'?0.13:0.085;
     var lfo2=ctx.createOscillator(); lfo2.frequency.value=tipo==='mar'?0.09:0.23;
-    var lfoG2=ctx.createGain(); lfoG2.gain.value=tipo==='mar'?0.035:0.012;
+    var lfoG2=ctx.createGain(); lfoG2.gain.value=tipo==='mar'?0.045:0.015;
     lfo2.connect(lfoG2); lfoG2.connect(gm.gain);
     src2.connect(fm); fm.connect(gm); gm.connect(M.faixaGain);
     src2.start(); lfo2.start();
@@ -14431,7 +14417,7 @@ function iniciarAmbiente(tipo){
     var dif=parseFloat(tipo.split(':')[1])||10;
     [[200,-1],[200+dif,1]].forEach(function(par){
       var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=par[0];
-      var g=ctx.createGain(); g.gain.value=0.016;
+      var g=ctx.createGain(); g.gain.value=0.022;
       var destino=g;
       if(ctx.createStereoPanner){ var pan=ctx.createStereoPanner(); pan.pan.value=par[1]; g.connect(pan); destino=pan; }
       o.connect(g); destino.connect(M.faixaGain); o.start();
@@ -14441,9 +14427,22 @@ function iniciarAmbiente(tipo){
 }
 function pararInterno(){
   if(M.timer){ clearInterval(M.timer); M.timer=null; }
-  M.nosAmbiente.forEach(function(n){ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} });
-  M.nosAmbiente=[];
-  if(M.faixaGain){ try{ M.faixaGain.disconnect(); }catch(e){} M.faixaGain=null; }
+  var nos=M.nosAmbiente; M.nosAmbiente=[];
+  var fg=M.faixaGain; M.faixaGain=null;
+  if(fg&&M.ctx){
+    var agora=M.ctx.currentTime;
+    try{
+      fg.gain.cancelScheduledValues(agora);
+      fg.gain.setValueAtTime(fg.gain.value,agora);
+      fg.gain.linearRampToValueAtTime(0,agora+0.22);
+    }catch(e){}
+    setTimeout(function(){
+      nos.forEach(function(n){ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} });
+      try{ fg.disconnect(); }catch(e){}
+    },300);
+  }else{
+    nos.forEach(function(n){ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} });
+  }
   M.eventos=[]; M.idx=0;
 }
 function iniciarFaixa(faixa){
@@ -14526,8 +14525,8 @@ window.musicaParar=function(){
 };
 window.musicaVolume=function(v){
   pref.volume=Math.max(0,Math.min(100,Number(v)||0)); salvarPref();
-  if(M.master&&M.ctx) M.master.gain.setTargetAtTime(Math.pow(pref.volume/100,1.6)*0.55,M.ctx.currentTime,0.05);
-  if(M.audio) M.audio.volume=Math.pow(pref.volume/100,1.3);
+  if(M.master&&M.ctx) M.master.gain.setTargetAtTime(ganhoVolume(),M.ctx.currentTime,0.05);
+  if(M.audio) M.audio.volume=Math.pow(pref.volume/100,1.1);
 };
 window.musicaTimer=function(min,el){
   pref.timerMin=Number(min)||0; salvarPref();
@@ -14583,7 +14582,7 @@ function atualizarUI(){
   var bp=document.getElementById('musicaBtnPrincipal');
   if(bp) bp.textContent=tocando?'⏸️':'▶️';
   var vol=document.getElementById('musicaVolume');
-  if(vol&&document.activeElement!==vol) vol.value=pref.volume==null?55:pref.volume;
+  if(vol&&document.activeElement!==vol) vol.value=pref.volume==null?75:pref.volume;
   var mini=document.getElementById('miniPlayer');
   if(mini) mini.classList.toggle('visivel',!!M.tocando);
   document.documentElement.classList.toggle('musica-on',!!M.tocando);
@@ -14714,7 +14713,7 @@ window.musicaTocarImportada=function(id){
     var a=garantirAudio();
     M.urlImportada=URL.createObjectURL(registro.blob);
     a.src=M.urlImportada;
-    a.volume=Math.pow((pref.volume==null?55:pref.volume)/100,1.3);
+    a.volume=Math.pow((pref.volume==null?75:pref.volume)/100,1.1);
     M.importada={id:registro.id,nome:registro.nome};
     M.atual=null; M.tocando=true; M.pausado=false;
     var pr=a.play();
