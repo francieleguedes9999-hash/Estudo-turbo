@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v162";
+const CACHE = "estudo-turbo-v163";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,4 +52,36 @@ self.addEventListener("fetch", event => {
       return res;
     }).catch(() => caches.match(req).then(cached => cached || caches.match("./index.html")))
   );
+});
+
+// Alerta de estudar: toque na notificacao abre o app.
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "./";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+      for (const c of list) { if ("focus" in c) return c.focus(); }
+      return clients.openWindow(url);
+    })
+  );
+});
+
+// Push (app fechado): mostra a figurinha do tema + a mensagem quando vierem no aviso.
+self.addEventListener("push", event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : "" }; }
+  const figurinha = d.figurinha || d.image || d.icon || null;
+  const titulo = d.titulo || d.title || "📚 Hora de estudar!";
+  const opts = {
+    body: d.corpo || d.body || d.mensagem || "Um tópico já conta! 💪",
+    tag: "streak-reminder",
+    icon: figurinha || "icon-192.png",
+    badge: "icon-192.png",
+    renotify: true,
+    vibrate: [120, 60, 120],
+    data: { url: d.url || "./" },
+    actions: [{ action: "estudar", title: "📚 Estudar agora" }]
+  };
+  if (figurinha) opts.image = figurinha;
+  event.waitUntil(self.registration.showNotification(titulo, opts));
 });

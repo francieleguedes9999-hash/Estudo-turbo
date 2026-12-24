@@ -1550,7 +1550,8 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
     </div>
     <div id="seqAnuncio" style="margin:0 16px"></div>
 <div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔔</span><span class="q-acc-txt"><b>Lembrete</b><span>Aviso diário para manter a sequência</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="lembreteCard"><h4>🔔 Lembrete para manter a sequência</h4>
-      <div class="muted">Um aviso por dia, só se você ainda não tiver estudado.</div>
+      <div class="muted">Um aviso por dia, com a figurinha do seu tema e uma mensagem, só se você ainda não tiver estudado.</div>
+      <div id="lembretePrevia" style="margin-top:12px"></div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
         <span class="pill" id="lembreteToggle" onclick="toggleLembrete()" style="flex:1;text-align:center">🔕 Desativado</span>
         <input type="time" class="field" id="lembreteHora" value="20:00" style="width:120px;margin:0" onchange="setLembreteHora(this.value)">
@@ -8722,7 +8723,7 @@ function aplicarTema(id, silencioso){
   root.style.setProperty('--deco-img', (tema.deco&&tema.deco.length) ? 'url("'+decoImg(tema.deco)+'")' : 'none');
   DB.tema=id; salvar(); aplicarModoClaro();
   var am=document.querySelector('.appmark'); if(am) am.textContent=tema.mascote;
-  renderTemas(); renderToolGrid(); if(DB.user) renderHome();
+  renderTemas(); renderToolGrid(); if(DB.user) renderHome(); if(typeof renderLembrete==='function') renderLembrete();
   if(!silencioso) toast(tema.mascote+' Tema "'+tema.nome+'" aplicado!');
 }
 
@@ -9237,31 +9238,51 @@ async function assinarPremium(){
 /* =================== LEMBRETE DIÁRIO (manter a sequência) =================== */
 function estudouHoje(){ return !!studiedDatesSet()[todayISO()]; }
 function notifSuportada(){ return ('Notification' in window); }
-async function mostrarNotificacao(titulo, corpo){
-  var opts={body:corpo, tag:'streak-reminder', icon:'icon-192.png'};
+async function mostrarNotificacao(titulo, corpo, figurinha){
+  /* Alerta de estudar: figurinha do tema como icone e imagem grande da notificacao. */
+  var opts={body:corpo, tag:'streak-reminder', icon:figurinha||'icon-192.png', badge:'icon-192.png', renotify:true, vibrate:[120,60,120], data:{url:'./'}};
+  if(figurinha) opts.image=figurinha;
   try{
     if('serviceWorker' in navigator){
       var reg=await navigator.serviceWorker.getRegistration();
-      if(reg){ await reg.showNotification(titulo, opts); return true; }
+      if(reg){ opts.actions=[{action:'estudar', title:'📚 Estudar agora'}]; await reg.showNotification(titulo, opts); return true; }
     }
-  }catch(e){ console.error(e); }
+  }catch(e){ console.error(e); delete opts.actions; }
   try{ new Notification(titulo, opts); return true; }catch(e2){ console.error(e2); return false; }
 }
 function fraseMotivacionalDoDia(){
   var d=new Date(), frases=frasesAtuais();
   return frases[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%frases.length];
 }
+function figurinhaTema(tm){ return (tm&&tm.img)||'icon-192.png'; } /* figurinha do tema (imagem embutida) */
 function textoLembrete(){
   var s=streakAtual(), tm=temaAtual();
-  return {titulo:tm.mascote+' Estudo Turbo — hora de estudar! 📚',
-    corpo: fraseMotivacionalDoDia()+(s>0?' 🔥 Não perca sua sequência de '+s+' dia(s)!':' 💪 Um tópico já conta!')};
+  var simbolo=(tm.simbolo||tm.emoji||tm.mascote||'📚');
+  var mensagem=(tm.frase||fraseMotivacionalDoDia());
+  return {titulo:simbolo+' Hora de estudar! 📚',
+    corpo: mensagem+(s>0?' 🔥 Não perca sua sequência de '+s+' dia(s)!':' 💪 Um tópico já conta!'),
+    mensagem:mensagem, figurinha:figurinhaTema(tm), figurinhaLocal:(tm.img||figurinhaTema(tm))};
 }
 function mostrarFraseDestaque(){
-  var t=textoLembrete();
+  var t=textoLembrete(), tm=temaAtual();
+  var antigo=document.getElementById('fraseDestaque'); if(antigo) antigo.remove();
   var ov=document.createElement('div');
   ov.id='fraseDestaque';
-  ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px';
-  ov.innerHTML='<div class="card" style="max-width:380px;text-align:center"><div style="font-size:44px">🔔</div><h3>'+escapeHtml(t.titulo)+'</h3><p style="font-size:17px;line-height:1.5">'+escapeHtml(fraseMotivacionalDoDia())+'</p><button class="btn" onclick="document.getElementById(\'fraseDestaque\').remove();navigate(\'screen-crono\')">📚 Estudar agora</button><button class="btn ghost" style="margin-top:8px" onclick="document.getElementById(\'fraseDestaque\').remove()">Depois</button></div>';
+  ov.setAttribute('role','alert');
+  ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML='<style>@keyframes alertaFofoPula{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}'
+    +'@keyframes alertaFofoEntra{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}'
+    +'#fraseDestaque .alerta-fofo-card{animation:alertaFofoEntra .35s ease both}'
+    +'#fraseDestaque .alerta-fofo-img{animation:alertaFofoPula 2.2s ease-in-out infinite}</style>'
+    +'<div class="card alerta-fofo-card" style="max-width:380px;width:100%;text-align:center;border-radius:28px;padding:22px 18px">'
+    +'<div style="font-size:15px;font-weight:800;letter-spacing:.4px">'+escapeHtml(tm.simbolo||tm.emoji||'🔔')+' ALERTA DE ESTUDAR '+escapeHtml(tm.simbolo||tm.emoji||'🔔')+'</div>'
+    +'<img class="alerta-fofo-img" src="'+t.figurinhaLocal+'" alt="" style="width:190px;height:190px;max-width:70vw;object-fit:contain;border-radius:26px;margin:14px auto 4px;display:block">'
+    +'<div style="position:relative;background:var(--surface2);border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin:14px 2px 4px">'
+    +'<div style="position:absolute;top:-11px;left:50%;transform:translateX(-50%) rotate(45deg);width:18px;height:18px;background:var(--surface2);border-left:2px solid var(--line);border-top:2px solid var(--line)"></div>'
+    +'<h3 style="margin:2px 0 6px">'+escapeHtml(t.titulo)+'</h3>'
+    +'<p style="font-size:17px;line-height:1.5;margin:0">'+escapeHtml(t.corpo)+'</p></div>'
+    +'<button class="btn" style="margin-top:14px" onclick="document.getElementById(\'fraseDestaque\').remove();navigate(\'screen-crono\')">📚 Estudar agora</button>'
+    +'<button class="btn ghost" style="margin-top:8px" onclick="document.getElementById(\'fraseDestaque\').remove()">Depois 💤</button></div>';
   document.body.appendChild(ov);
 }
 function renderLembrete(){
@@ -9269,6 +9290,13 @@ function renderLembrete(){
   var t=document.getElementById('lembreteToggle'); if(!t) return;
   t.textContent=L.ativo?'🔔 Ativado':'🔕 Desativado'; t.classList.toggle('on',!!L.ativo);
   document.getElementById('lembreteHora').value=L.hora||'20:00';
+  var pv=document.getElementById('lembretePrevia');
+  if(pv){ var lt=textoLembrete();
+    pv.innerHTML='<div style="display:flex;gap:12px;align-items:center;background:var(--surface2);border:2px solid var(--line);border-radius:22px;padding:12px;text-align:left">'
+      +'<img src="'+lt.figurinhaLocal+'" alt="" style="width:84px;height:84px;object-fit:contain;border-radius:18px;flex:0 0 auto">'
+      +'<div style="min-width:0;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px"><b>'+escapeHtml(lt.titulo)+'</b><div class="muted" style="margin-top:2px">'+escapeHtml(lt.corpo)+'</div></div></div>'
+      +'<div class="muted" style="margin-top:6px;font-size:12px">É assim que o alerta chega: figurinha do tema + mensagem juntinhas. 💜</div>';
+  }
   var st=document.getElementById('lembreteStatus');
   if(!notifSuportada()) st.textContent='Notificações não disponíveis aqui.';
   else if(!L.ativo) st.textContent='Ative para receber um aviso todo dia, só se você ainda não tiver estudado.';
@@ -9289,14 +9317,14 @@ function setLembreteHora(v){ if(!v) return; DB.lembrete.hora=v; DB.lembrete.ulti
 async function testarLembrete(){
   if(!notifSuportada()){ toast('Notificações não suportadas aqui'); return; }
   if(Notification.permission!=='granted'){ var p=await Notification.requestPermission(); if(p!=='granted'){ toast('Permita as notificações primeiro'); return; } }
-  var t=textoLembrete(); var ok=await mostrarNotificacao(t.titulo,t.corpo); toast(ok?'Notificação enviada':'Não consegui mostrar a notificação');
+  var t=textoLembrete(); var ok=await mostrarNotificacao(t.titulo,t.corpo,t.figurinha); toast(ok?'Notificação enviada':'Não consegui mostrar a notificação');
 }
 function checarLembrete(){
   var L=DB.lembrete; if(!L||!L.ativo||!DB.user) return;
   var agora=new Date(), hh=('0'+agora.getHours()).slice(-2)+':'+('0'+agora.getMinutes()).slice(-2);
   if(hh<L.hora || L.ultimo===todayISO() || estudouHoje()) return;
   L.ultimo=todayISO(); salvar();
-  var t=textoLembrete(); if(notifSuportada()&&Notification.permission==='granted') mostrarNotificacao(t.titulo,t.corpo); else mostrarFraseDestaque();
+  var t=textoLembrete(); if(notifSuportada()&&Notification.permission==='granted') mostrarNotificacao(t.titulo,t.corpo,t.figurinha); else mostrarFraseDestaque();
 }
 function urlB64ToUint8(b64){
   var pad='='.repeat((4-b64.length%4)%4), s=(b64+pad).replace(/-/g,'+').replace(/_/g,'/'), raw=atob(s), out=new Uint8Array(raw.length);
