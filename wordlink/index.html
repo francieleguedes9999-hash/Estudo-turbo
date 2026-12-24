@@ -1,49 +1,131 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a"><title>WordLink — Conecte-se com o mundo</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#070b1a;--bg2:#0d1430;--card:rgba(20,28,58,.72);--card2:rgba(28,38,76,.85);--text:#f4f6ff;--muted:#a7b2d6;--line:rgba(130,160,255,.22);--cyan:#35e6d4;--violet:#9b6bff;--pink:#ff6bd5;--danger:#ff7186;--ok:#3ee6a8;--shadow:0 18px 50px rgba(0,0,0,.45)}
-body.light{--bg:#eef2ff;--bg2:#dfe8ff;--card:rgba(255,255,255,.82);--card2:#fff;--text:#141b38;--muted:#5a6790;--line:rgba(80,100,200,.25);--shadow:0 18px 40px rgba(60,80,180,.18)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(155,107,255,.35),transparent 60%),radial-gradient(800px 500px at -10% 20%,rgba(53,230,212,.22),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh}
-button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:12px 16px;font-weight:800;background:linear-gradient(100deg,var(--cyan),var(--violet));color:#081022;transition:.15s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}button.danger{background:linear-gradient(100deg,#ff7186,#ff9a62);color:#2a0810}button:disabled{opacity:.5;cursor:not-allowed}
-input,textarea,select{width:100%;border:1px solid var(--line);background:rgba(10,16,40,.35);border-radius:13px;padding:12px 13px;outline:none;margin:5px 0 11px}body.light input,body.light textarea,body.light select{background:#fff}input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(53,230,212,.18)}textarea{resize:vertical;min-height:74px}label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.02em}
-.wrap{max-width:820px;margin:auto;padding:14px 14px 112px}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12.5px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;background:linear-gradient(180deg,var(--bg) 55%,transparent);backdrop-filter:blur(8px)}
-.logo{display:flex;align-items:center;gap:10px}.orb{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:conic-gradient(from 200deg,var(--cyan),var(--violet),var(--pink),var(--cyan));box-shadow:0 0 24px rgba(120,110,255,.55);color:#fff}
-.brand{font-size:26px;font-weight:950;letter-spacing:-.04em;line-height:1}.brand span{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}.tag{color:var(--muted);font-size:11.5px}
-.iconbtn{width:42px;height:42px;padding:0;border-radius:13px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:13px 0;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
-h1{font-size:27px;line-height:1.12;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:19px;margin:0 0 8px}h3{margin:0 0 6px}p{margin:0 0 10px}
-.hero{position:relative;overflow:hidden}.hero:before{content:"";position:absolute;inset:-40% -20% auto auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(53,230,212,.35),transparent 65%)}.hero>*{position:relative}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:12px;font-weight:700}.pill b{color:var(--cyan)}
-.notice{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:11px 13px;margin:10px 0}.notice.err{border-color:var(--danger);color:var(--danger)}.notice.ok{border-color:var(--ok)}
-.section{display:none;animation:fade .25s}.section.active{display:block}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
-.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:2px;padding:7px;border-radius:22px;background:rgba(13,19,44,.88);border:1px solid var(--line);backdrop-filter:blur(18px);box-shadow:var(--shadow);max-width:96vw;overflow-x:auto}body.light .nav{background:rgba(255,255,255,.92)}
-.nav button{background:transparent;color:var(--muted);padding:8px 10px;border-radius:15px;font-size:11px;line-height:1.25;min-width:58px}.nav button .ic{display:block;font-size:19px}.nav button.active{color:#081022;background:linear-gradient(100deg,var(--cyan),var(--violet))}
-.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-weight:950;color:#081022;background:linear-gradient(135deg,var(--cyan),var(--violet),var(--pink));overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.avatar.big{width:86px;height:86px;flex-basis:86px;font-size:32px}
-.posthead{display:flex;gap:11px;align-items:center;margin-bottom:11px}.posthead .who{flex:1;min-width:0}.postmedia{width:100%;max-height:560px;object-fit:cover;border-radius:17px;margin-top:11px;background:#000}
-.postactions{display:flex;gap:7px;margin-top:13px}.postactions button{flex:1;background:var(--card2);color:var(--text);border:1px solid var(--line);padding:10px 6px}.postactions button.liked{color:var(--pink);border-color:var(--pink)}
-.comment{display:flex;gap:8px;margin-top:10px}.comment .bubble{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 11px;flex:1}
-.chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.chip{padding:5px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:700}
+:root{--bg:#05071a;--bg2:#070a1a;--card:rgba(13,18,46,.78);--card2:rgba(22,28,64,.85);--text:#f5f7ff;--muted:#9aa7d0;--line:rgba(139,92,255,.35);--cyan:#00e5ff;--violet:#8b5cff;--pink:#ff4fd8;--danger:#ff4d6d;--ok:#2ee6a8;--grad:linear-gradient(95deg,#00e5ff,#8b5cff 55%,#ff4fd8);--shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(139,92,255,.08),0 0 34px rgba(90,60,255,.14)}
+body.light{--bg:#eef1ff;--bg2:#e2e9ff;--card:rgba(255,255,255,.88);--card2:#fff;--text:#121936;--muted:#5b6794;--line:rgba(110,80,255,.3);--shadow:0 18px 44px rgba(80,70,200,.18)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(700px 420px at 90% -5%,rgba(139,92,255,.38),transparent 62%),radial-gradient(650px 420px at -10% 18%,rgba(0,229,255,.2),transparent 60%),radial-gradient(600px 500px at 110% 85%,rgba(255,79,216,.16),transparent 60%),linear-gradient(180deg,#04061a,var(--bg2) 45%,#05071a);min-height:100vh;overflow-x:hidden}
+body.light{background:radial-gradient(700px 420px at 90% -5%,rgba(139,92,255,.25),transparent 62%),linear-gradient(180deg,#f4f6ff,#e2e9ff)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(rgba(120,140,255,.35) 1px,transparent 1.4px);background-size:22px 22px;mask-image:radial-gradient(720px 360px at 82% 4%,#000 0,transparent 70%)}
+body:after{content:"";position:fixed;left:-10%;right:-10%;bottom:-90px;height:240px;pointer-events:none;background:radial-gradient(55% 100% at 30% 100%,rgba(0,229,255,.28),transparent 65%),radial-gradient(55% 100% at 75% 100%,rgba(255,79,216,.24),transparent 65%);filter:blur(6px)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;padding:12px 18px;font-weight:800;background:var(--grad);color:#fff;box-shadow:0 8px 24px rgba(120,70,255,.4);transition:.15s}
+button:hover{filter:brightness(1.1)}button:active{transform:scale(.97)}
+button.ghost{background:rgba(24,30,70,.55);color:var(--text);border:1px solid var(--line);box-shadow:none;backdrop-filter:blur(10px)}
+body.light button.ghost{background:#fff}
+button.danger{background:linear-gradient(95deg,#ff4d6d,#ff7a59);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{width:100%;border:1px solid var(--line);background:rgba(8,12,36,.62);border-radius:16px;padding:12px 14px;outline:none;margin:5px 0 11px;color:var(--text)}
+body.light input,body.light textarea,body.light select{background:#fff;color:var(--text)}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.18),0 0 18px rgba(0,229,255,.2)}
+textarea{resize:vertical;min-height:70px}
+label{font-size:11.5px;color:var(--muted);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.wrap{position:relative;z-index:1;max-width:480px;margin:auto;padding:8px 14px 118px}
+@media(min-width:760px){.wrap{border-left:1px solid rgba(139,92,255,.25);border-right:1px solid rgba(139,92,255,.25);background:rgba(5,7,26,.45);backdrop-filter:blur(6px);min-height:100vh}body.light .wrap{background:rgba(255,255,255,.35)}}
+.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12.5px}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+/* topo estilo Instagram */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 2px 10px;background:linear-gradient(180deg,rgba(5,7,26,.94) 62%,transparent);backdrop-filter:blur(14px)}
+body.light .top{background:linear-gradient(180deg,rgba(240,243,255,.94) 62%,transparent)}
+.logo{display:flex;align-items:center;gap:9px;min-width:0}
+.orb{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;filter:drop-shadow(0 0 12px rgba(139,92,255,.75))}
+.brand{font-size:27px;font-weight:950;letter-spacing:-.045em;line-height:1;color:var(--text)}
+.brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:#b9a8ff;font-size:8.5px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;margin-top:3px;white-space:nowrap}
+.iconbtn{width:40px;height:40px;flex:0 0 40px;padding:0;border-radius:50%;background:rgba(22,28,64,.6);border:1px solid var(--line);color:var(--text);font-size:17px;box-shadow:none}
+body.light .iconbtn{background:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:17px;margin:12px 0;box-shadow:var(--shadow);backdrop-filter:blur(16px)}
+h1{font-size:25px;line-height:1.14;letter-spacing:-.025em;margin:0 0 8px}h2{font-size:18px;margin:0 0 8px}h3{margin:0 0 6px}p{margin:0 0 10px}
+.hero{position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-45% -25% auto auto;width:330px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.32),transparent 65%)}
+.hero:after{content:"";position:absolute;left:-20%;bottom:-70px;width:340px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(255,79,216,.28),transparent 65%)}
+.hero>*{position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(22,28,64,.6);font-size:11.5px;font-weight:800;color:var(--muted)}
+.pill b{color:var(--cyan)}
+.notice{border:1px solid var(--line);background:var(--card2);border-radius:16px;padding:11px 13px;margin:10px 0}
+.notice.err{border-color:var(--danger);color:#ff8fa5}.notice.ok{border-color:var(--ok)}
+.section{display:none;animation:fade .25s}.section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1}}
+/* stories estilo Instagram, bandeiras */
+.stories{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story{flex:0 0 auto;text-align:center;font-size:11px;color:var(--muted);font-weight:700}
+.story .ring{width:62px;height:62px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#00e5ff,#8b5cff,#ff4fd8,#ffb84d,#00e5ff);margin-bottom:5px;box-shadow:0 0 16px rgba(139,92,255,.45)}
+.story .ring i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#0a0f2e;font-size:27px;font-style:normal;border:2px solid #05071a}
+body.light .story .ring i{background:#fff;border-color:#eef1ff}
+/* composer estilo Facebook */
+.composer .ask{border-radius:999px;background:rgba(8,12,36,.62);border:1px solid var(--line);padding:13px 16px;color:var(--muted);margin-bottom:10px}
+body.light .composer .ask{background:#fff}
+.shortcuts{display:flex;gap:7px;margin-top:10px}
+.shortcuts span{flex:1;text-align:center;font-size:12px;font-weight:800;padding:8px 2px;border-radius:999px;border:1px solid var(--line);background:rgba(22,28,64,.5)}
+body.light .shortcuts span{background:#fff}
+/* navegação inferior estilo Instagram/Facebook */
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:1px;padding:7px 6px;border-radius:26px;background:rgba(9,12,38,.9);border:1px solid rgba(139,92,255,.45);backdrop-filter:blur(20px);box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 28px rgba(110,70,255,.3);width:min(472px,97vw)}
+body.light .nav{background:rgba(255,255,255,.94)}
+.nav button{flex:1;background:transparent;color:var(--muted);padding:6px 1px;border-radius:18px;font-size:9.5px;font-weight:800;line-height:1.3;box-shadow:none;min-width:0}
+.nav button .ic{display:block;font-size:19px;line-height:1.15}
+.nav button.active{color:#fff;background:linear-gradient(160deg,rgba(0,229,255,.28),rgba(139,92,255,.42));box-shadow:inset 0 0 0 1px rgba(0,229,255,.45),0 0 16px rgba(139,92,255,.4)}
+body.light .nav button.active{color:#2a1a7a}
+.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-weight:950;color:#fff;background:var(--grad);overflow:hidden;box-shadow:0 0 0 2px #05071a,0 0 0 4px rgba(139,92,255,.75)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.big{width:88px;height:88px;flex-basis:88px;font-size:33px}
+.posthead{display:flex;gap:11px;align-items:center;margin-bottom:11px}.posthead .who{flex:1;min-width:0}
+.postmedia{width:calc(100% + 34px);margin-left:-17px;max-height:560px;object-fit:cover;margin-top:11px;background:#000;display:block}
+.postactions{display:flex;gap:4px;margin-top:12px;border-top:1px solid rgba(139,92,255,.22);padding-top:10px}
+.postactions button{flex:1;background:transparent;color:var(--muted);border:0;padding:9px 3px;font-size:13px;box-shadow:none;border-radius:12px}
+.postactions button:hover{color:var(--text);background:rgba(139,92,255,.14)}
+.postactions button.liked{color:#ff4fd8}
+.comment{display:flex;gap:8px;margin-top:10px}.comment .bubble{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:8px 12px;flex:1}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.chip{padding:6px 11px;border-radius:999px;background:rgba(22,28,64,.55);border:1px solid var(--line);font-size:12px;font-weight:800}
+body.light .chip{background:#fff}
 .person{display:flex;gap:12px;align-items:center}.person .info{flex:1;min-width:0}
-.matchcard{text-align:center;padding:26px 18px}.matchcard .avatar{width:118px;height:118px;flex-basis:118px;font-size:46px;margin:6px auto 14px;box-shadow:0 0 0 4px var(--card2),0 0 34px rgba(155,107,255,.55)}.score{font-size:34px;font-weight:950;background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
-.chatlist button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);margin:0 0 9px;border-radius:18px}
-.msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:82%;padding:10px 13px;border-radius:18px;background:var(--card2);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}.msg.me{align-self:flex-end;background:linear-gradient(120deg,rgba(53,230,212,.9),rgba(155,107,255,.9));color:#081022;border:0}.msg .tr{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(127,140,190,.5);font-size:13px;opacity:.9}.msg button{padding:3px 9px;font-size:11px;margin-top:6px;background:rgba(127,140,190,.25);color:inherit}
-.reels{display:flex;flex-direction:column;gap:16px}.reel{position:relative;border-radius:24px;overflow:hidden;background:#000;aspect-ratio:9/14;max-height:78vh}.reel video{width:100%;height:100%;object-fit:cover}.reel .cap{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
-.videobox{position:relative;border-radius:22px;overflow:hidden;background:#05070f;aspect-ratio:4/5;max-height:68vh;margin:auto}.videobox video{width:100%;height:100%;object-fit:cover}.videobox .me{position:absolute;right:12px;bottom:12px;width:31%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.7)}.videobox .me video{width:100%;height:100%;object-fit:cover}.videobox .waiting{position:absolute;inset:0;display:grid;place-items:center;color:#cdd8ff;text-align:center;padding:20px}
-.mission{display:flex;gap:12px;align-items:center}.mission .ic{width:46px;height:46px;flex:0 0 46px;border-radius:15px;display:grid;place-items:center;font-size:21px;background:var(--card2);border:1px solid var(--line)}.mission.done{opacity:.75}.mission.done .ic{background:linear-gradient(120deg,var(--cyan),var(--ok))}
-.progress{height:10px;border-radius:99px;background:var(--card2);overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));border-radius:99px}
-.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:104px;z-index:60;background:#101a3d;color:#fff;border:1px solid var(--line);padding:12px 18px;border-radius:15px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:var(--shadow)}.toast.show{opacity:1;transform:translateX(-50%)}
-.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,18,.72);display:grid;place-items:end center;padding:12px}.modal .box{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:20px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
-@media(min-width:760px){.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px}.grid2>.card{margin:0}.videobox{aspect-ratio:16/10}}
+/* match igual conceito */
+.matchcard{text-align:center;padding:24px 18px;background:linear-gradient(170deg,rgba(0,229,255,.1),rgba(139,92,255,.14) 55%,rgba(255,79,216,.1)),var(--card)}
+.matchcard .avatar{width:124px;height:124px;flex-basis:124px;font-size:48px;margin:6px auto 14px;border-radius:30px;box-shadow:0 0 0 2px rgba(0,229,255,.6),0 0 38px rgba(139,92,255,.65)}
+.score{font-size:36px;font-weight:950;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chatlist button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);margin:0 0 9px;border-radius:20px;box-shadow:var(--shadow)}
+/* chat igual conceito: minhas bolhas gradiente */
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:6px 2px}
+.msg{max-width:83%;padding:11px 14px;border-radius:20px 20px 20px 6px;background:rgba(30,38,82,.85);border:1px solid rgba(139,92,255,.3);align-self:flex-start;overflow-wrap:anywhere;color:#eef1ff}
+body.light .msg{background:#fff;color:var(--text)}
+.msg.me{align-self:flex-end;background:linear-gradient(120deg,#a855f7,#6366f1 55%,#06b6d4);color:#fff;border:0;border-radius:20px 20px 6px 20px;box-shadow:0 8px 22px rgba(120,70,255,.4)}
+.msg .tr{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(160,170,220,.55);font-size:13px;opacity:.92}
+.msg button{padding:3px 10px;font-size:11px;margin-top:6px;background:rgba(140,150,210,.28);color:inherit;box-shadow:none}
+/* reels tela cheia estilo Instagram */
+.reels{display:flex;flex-direction:column;gap:16px}
+.reel{position:relative;border-radius:26px;overflow:hidden;background:#000;aspect-ratio:9/15;max-height:80vh;border:1px solid rgba(139,92,255,.45);box-shadow:var(--shadow)}
+.reel video{width:100%;height:100%;object-fit:cover}
+.reel .cap{position:absolute;left:0;right:0;bottom:0;padding:52px 16px 16px;color:#fff;background:linear-gradient(transparent,rgba(2,3,14,.88))}
+/* vídeo ao vivo igual conceito */
+.videobox{position:relative;border-radius:26px;overflow:hidden;background:#04061a;aspect-ratio:4/5;max-height:68vh;margin:auto;border:1px solid rgba(139,92,255,.55);box-shadow:0 0 36px rgba(110,70,255,.35)}
+.videobox:before{content:"● AO VIVO";position:absolute;top:12px;right:12px;z-index:3;background:rgba(255,45,85,.92);color:#fff;font-size:11px;font-weight:950;letter-spacing:.08em;padding:5px 11px;border-radius:999px;box-shadow:0 0 16px rgba(255,45,85,.7)}
+.videobox:after{content:"Legendas ao vivo · traduzidas";position:absolute;left:12px;bottom:12px;z-index:3;background:rgba(5,7,26,.72);color:#dbe4ff;font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid rgba(139,92,255,.45);backdrop-filter:blur(8px)}
+.videobox video{width:100%;height:100%;object-fit:cover}
+.videobox .me{position:absolute;right:12px;bottom:44px;width:30%;aspect-ratio:3/4;border-radius:18px;overflow:hidden;border:2px solid rgba(0,229,255,.75);box-shadow:0 10px 26px rgba(0,0,0,.55);z-index:2}
+.videobox .me video{width:100%;height:100%;object-fit:cover}
+.videobox .waiting{position:absolute;inset:0;display:grid;place-items:center;color:#cdd8ff;text-align:center;padding:20px;background:radial-gradient(420px 300px at 50% 32%,rgba(139,92,255,.35),transparent 65%)}
+.mission{display:flex;gap:12px;align-items:center}
+.mission .ic{width:46px;height:46px;flex:0 0 46px;border-radius:16px;display:grid;place-items:center;font-size:21px;background:var(--card2);border:1px solid var(--line)}
+.mission.done{opacity:.78}.mission.done .ic{background:var(--grad)}
+.progress{height:9px;border-radius:99px;background:rgba(40,48,100,.8);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--grad);border-radius:99px;box-shadow:0 0 12px rgba(0,229,255,.6)}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:108px;z-index:60;background:#10163d;color:#fff;border:1px solid var(--line);padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(2,4,16,.78);display:grid;place-items:end center;padding:12px;backdrop-filter:blur(6px)}
+.modal .box{background:linear-gradient(175deg,#0d1338,#070a24);border:1px solid rgba(139,92,255,.5);border-radius:26px;padding:21px;width:100%;max-width:480px;max-height:88vh;overflow:auto;box-shadow:0 0 40px rgba(110,70,255,.35)}
+body.light .modal .box{background:#fff}
+#trOut{border:1px solid rgba(0,229,255,.55);background:linear-gradient(140deg,rgba(139,92,255,.2),rgba(0,229,255,.12));box-shadow:0 0 22px rgba(0,229,255,.18)}
+@media(min-width:760px){.videobox{aspect-ratio:4/5}}
 </style></head><body>
 <div class="wrap">
-<header class="top"><div class="logo"><div class="orb">🌍</div><div><div class="brand">Word<span>Link</span></div><div class="tag">Ligação pela palavra · intercâmbio cultural</div></div></div>
+<header class="top"><div class="logo"><div class="orb"><svg width="44" height="34" viewBox="0 0 64 48" fill="none" aria-hidden="true"><defs><linearGradient id="wlg" x1="0" y1="0" x2="64" y2="48"><stop stop-color="#ff4fd8"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs><path d="M4 8 L16 40 L27 16 L36 34 L46 10 L54 30 L60 12" stroke="url(#wlg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="54" cy="8" r="4" fill="#00e5ff"/><circle cx="8" cy="42" r="3.4" fill="#ff4fd8"/></svg></div><div><div class="brand">Word<span>Link</span></div><div class="tag">Rede social de intercâmbio cultural</div></div></div>
 <div class="row" style="flex:0 0 auto"><span class="pill" id="status">Conectando…</span><button class="iconbtn" id="themeBtn" title="Modo claro/escuro">☀️</button></div></header>
 
 <section id="auth" class="card hero">
-<h1>O mundo inteiro,<br>na sua língua. ✨</h1>
+<h1>Conecte-se com pessoas de outros países, aprenda idiomas e viva novas culturas — em tempo real.</h1>
 <p class="muted">Feed, reels, matching por língua e cultura, mensagens com tradução automática, videochamada aleatória, professor de IA e tradutor — tudo num lugar só.</p>
-<div class="chips"><span class="chip">🌐 Tradução automática</span><span class="chip">🎥 Vídeo ao vivo</span><span class="chip">🎓 Professor IA</span><span class="chip">♥ Matching cultural</span></div>
+<div class="chips"><span class="chip">▦ Fotos &amp; Reels</span><span class="chip">♥ Match Cultural</span><span class="chip">⇄ Tradução em Tempo Real</span><span class="chip">✦ Aprendizado com IA</span></div>
 <div id="authMsg" class="notice hidden"></div>
 <div class="row"><div><label>Seu nome</label><input id="displayName" placeholder="Como quer ser chamado?" autocomplete="name"></div>
 <div><label>Nome de usuário</label><input id="username" placeholder="ex.: ana_mundo" autocomplete="username"></div></div>
@@ -59,44 +141,53 @@ h1{font-size:27px;line-height:1.12;letter-spacing:-.02em;margin:0 0 8px}h2{font-
 
 <main id="app" class="hidden">
 <section id="tab-feed" class="section active">
-<div class="card hero"><h1>Olá, <span id="hello">viajante</span>! ✨</h1><p class="muted">Sua próxima amizade pode estar do outro lado do mundo.</p>
+<div class="stories" aria-label="Pessoas pelo mundo">
+<div class="story"><div class="ring"><i>＋</i></div>Seus stories</div>
+<div class="story"><div class="ring"><i>🇪🇸</i></div>Sofia</div>
+<div class="story"><div class="ring"><i>🇯🇵</i></div>Kenji</div>
+<div class="story"><div class="ring"><i>🇺🇸</i></div>Emma</div>
+<div class="story"><div class="ring"><i>🇧🇷</i></div>Lucas</div>
+<div class="story"><div class="ring"><i>🇰🇷</i></div>Aisha</div>
+<div class="story"><div class="ring"><i>🇫🇷</i></div>Léa</div>
+<div class="story"><div class="ring"><i>🇮🇹</i></div>Marco</div>
+</div><div class="card hero"><h1>Olá, <span id="hello">viajante</span>! ✨</h1><p class="muted">Sua próxima amizade pode estar do outro lado do mundo.</p>
 <div class="chips" id="homeChips"></div></div>
-<div class="card"><h2>Compartilhe com o mundo</h2>
-<textarea id="postText" maxlength="3000" placeholder="Conte algo da sua cultura, do seu dia, da sua língua…"></textarea>
+<div class="card composer"><div class="ask">No que você está pensando? Conte para o mundo…</div>
+<textarea id="postText" maxlength="3000" placeholder="Conte algo da sua cultura, do seu dia, da sua língua… #Intercâmbio"></textarea>
 <label>Foto ou vídeo (reel)</label><input id="postFile" type="file" accept="image/*,video/*">
-<button id="publish" style="width:100%">Publicar no WordLink</button><div id="postMsg" class="small muted" style="margin-top:8px"></div></div>
+<button id="publish" style="width:100%">Publicar no WordLink</button><div class="shortcuts"><span>🖼️ Foto</span><span>🎬 Reel</span><span>🌐 Traduzir</span><span>📍 Lugar</span></div><div id="postMsg" class="small muted" style="margin-top:8px"></div></div>
 <div id="feed"></div>
 </section>
 
-<section id="tab-reels" class="section"><div class="card"><h1>Reels 🎬</h1><p class="muted">Pedaços do mundo em vídeo. Publique um vídeo no feed e ele aparece aqui.</p></div><div class="reels" id="reels"></div></section>
+<section id="tab-reels" class="section"><div class="card"><h1>Reels para você 🎬</h1><p class="muted">Pedaços do mundo em vídeo. Publique um vídeo no feed e ele aparece aqui.</p></div><div class="reels" id="reels"></div></section>
 
-<section id="tab-match" class="section"><div class="card"><h1>Matching cultural ♥</h1><p class="muted">Pessoas combinando com você pela língua que falam, a que aprendem e pelos interesses — não só pela aparência.</p></div><div id="matchArea"></div></section>
+<section id="tab-match" class="section"><div class="card"><h1>Match Cultural ♥</h1><p class="muted">Com base no seu idioma e interesses — encontre quem combina com você.</p></div><div id="matchArea"></div></section>
 
 <section id="tab-chat" class="section">
-<div id="chatListWrap"><div class="card"><h1>Mensagens 💬</h1><p class="muted">Converse com tradução automática para a sua língua.</p></div><div class="chatlist" id="chatList"></div></div>
+<div id="chatListWrap"><div class="card"><h1>Mensagens 💬</h1><p class="muted">Converse sem barreiras — tradução automática ativada.</p></div><div class="chatlist" id="chatList"></div></div>
 <div id="chatRoom" class="hidden"><div class="card">
 <div class="person"><button class="iconbtn" id="chatBack">←</button><div class="avatar" id="chatAvatar">?</div><div class="info"><strong id="chatName"></strong><div class="muted small" id="chatSub"></div></div><button class="iconbtn" id="chatVideo" title="Videochamada">🎥</button></div>
 <label class="row" style="margin-top:10px"><input type="checkbox" id="autoTranslate" checked style="width:auto;margin:0"> Traduzir mensagens automaticamente</label>
 <div class="msgs" id="msgs"></div>
-<div class="row" style="margin-top:10px"><input id="msgInput" placeholder="Escreva na sua língua…" style="margin:0"><button id="sendMsg" style="flex:0 0 auto">Enviar</button></div>
+<div class="row" style="margin-top:10px"><input id="msgInput" placeholder="Mensagem… (traduz automaticamente)" style="margin:0"><button id="sendMsg" style="flex:0 0 auto">Enviar</button></div>
 </div></div>
 </section>
 
 <section id="tab-video" class="section"><div class="card">
-<h1>Videochamada aleatória 🎥</h1><p class="muted">Conheça alguém de outro país ao vivo, estilo Omegle — com denúncia e bloqueio a um toque.</p>
+<h1>Chamada de vídeo aleatória 🎥</h1><p class="muted">Legendas traduzidas ao vivo. Conheça alguém de outro país — com denúncia e bloqueio a um toque.</p>
 <div class="videobox"><video id="remoteVideo" autoplay playsinline></video><div class="waiting" id="videoWaiting"><div><div style="font-size:44px">🌍</div><p id="videoStatus">Toque em começar para encontrar alguém.</p></div></div><div class="me"><video id="localVideo" autoplay playsinline muted></video></div></div>
 <div class="actions" style="margin-top:14px"><button id="startRandom">▶ Começar</button><button class="ghost" id="nextRandom" disabled>Próxima pessoa</button><button class="danger" id="stopRandom" disabled>Encerrar</button></div>
 <div class="actions" style="margin-top:8px"><button class="ghost" id="muteBtn">🎙️ Mudo</button><button class="ghost" id="camBtn">📷 Câmera</button><button class="ghost" id="reportVideo">⚠️ Denunciar</button><button class="ghost" id="blockVideo">🚫 Bloquear</button></div>
 </div></section>
 
 <section id="tab-learn" class="section">
-<div class="card"><h1>Professor de IA 🎓</h1><p class="muted">Mini aulas e conversa guiada na língua que você quer aprender.</p>
+<div class="card"><h1>✦ Lia · Sua Professora de IA</h1><p class="muted">Aprenda no seu ritmo — mini aulas e conversa guiada na língua que você quer aprender.</p>
 <div class="row"><select id="aiLang" style="margin:0"></select><select id="aiLevel" style="margin:0"><option value="iniciante">Iniciante</option><option value="intermediário">Intermediário</option><option value="avançado">Avançado</option></select></div>
 <div class="chips"><button class="ghost small" data-lesson="saudacoes">👋 Saudações</button><button class="ghost small" data-lesson="viagem">✈️ Viagem</button><button class="ghost small" data-lesson="comida">🍽️ Comida</button><button class="ghost small" data-lesson="conversa">💬 Conversa</button></div>
 <div class="msgs" id="aiMsgs" style="max-height:40vh"></div>
 <div class="row" style="margin-top:10px"><input id="aiInput" placeholder="Pergunte ao professor…" style="margin:0"><button id="aiSend" style="flex:0 0 auto">Enviar</button></div></div>
 
-<div class="card"><h2>Tradutor 🌐</h2>
+<div class="card"><h2>Tradutor inteligente 🌐</h2><p class="muted small">Traduza em segundos · tradução instantânea com IA</p>
 <div class="row"><select id="trFrom" style="margin:0"></select><button class="ghost" id="trSwap" style="flex:0 0 auto">⇄</button><select id="trTo" style="margin:0"></select></div>
 <textarea id="trInput" placeholder="Texto para traduzir…" style="margin-top:11px"></textarea>
 <div class="actions"><button id="trGo">Traduzir</button><button class="ghost" id="trSpeak">🔊 Ouvir</button><button class="ghost" id="trCopy">Copiar</button></div>
@@ -105,8 +196,8 @@ h1{font-size:27px;line-height:1.12;letter-spacing:-.02em;margin:0 0 8px}h2{font-
 <div class="card"><h2>Missões culturais ✦</h2><p class="muted small" id="pointsLine"></p><div class="progress"><i id="pointsBar" style="width:0%"></i></div><div id="missions" style="margin-top:12px"></div></div>
 </section>
 
-<section id="tab-search" class="section"><div class="card"><h1>Buscar pessoas 🔎</h1><p class="muted">Pesquise pelo nome ou nome de usuário.</p>
-<div class="row"><input id="search" placeholder="Nome da pessoa…" style="margin:0"><button id="searchBtn" style="flex:0 0 auto">Buscar</button></div>
+<section id="tab-search" class="section"><div class="card"><h1>Buscar pessoas 🔎</h1><p class="muted">Descubra novas conexões — busque por nome, idioma ou país.</p>
+<div class="row"><input id="search" placeholder="Buscar por nome, idioma ou país…" style="margin:0"><button id="searchBtn" style="flex:0 0 auto">Buscar</button></div>
 <div id="searchResults" style="margin-top:12px"></div></div></section>
 
 <section id="tab-profile" class="section"><div class="card">
@@ -129,14 +220,14 @@ h1{font-size:27px;line-height:1.12;letter-spacing:-.02em;margin:0 0 8px}h2{font-
 </div>
 
 <nav class="nav hidden" id="nav">
-<button data-tab="feed" class="active"><span class="ic">⌂</span>Feed</button>
+<button data-tab="feed" class="active"><span class="ic">⌂</span>Início</button>
 <button data-tab="reels"><span class="ic">▶</span>Reels</button>
-<button data-tab="match"><span class="ic">♥</span>Match</button>
-<button data-tab="chat"><span class="ic">💬</span>Chat</button>
-<button data-tab="video"><span class="ic">🎥</span>Vídeo</button>
-<button data-tab="learn"><span class="ic">🎓</span>Aprender</button>
+<button data-tab="match"><span class="ic">♥</span>Descobrir</button>
+<button data-tab="chat"><span class="ic">💬</span>Mensagens</button>
+<button data-tab="video"><span class="ic">🎥</span>Ao vivo</button>
+<button data-tab="learn"><span class="ic">✦</span>Aprender</button>
 <button data-tab="search"><span class="ic">🔎</span>Buscar</button>
-<button data-tab="profile"><span class="ic">☺</span>Perfil</button>
+<button data-tab="profile"><span class="ic">◉</span>Perfil</button>
 </nav>
 <div class="toast" id="toast"></div>
 <div id="modalWrap"></div>
