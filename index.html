@@ -8704,16 +8704,19 @@ try{
   new MutationObserver(agendarAtivarBanners).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 }catch(e){}
 function anuncioHTML(local){
-  if(!APP_CONFIG.ANUNCIOS || isPremium()) return '';
-  return '<div class="ad-slot inline" data-anuncio="'+local+'" data-ad-unit-id="'+APP_CONFIG.ADMOB_BANNER_ID+'" role="button" aria-label="Espaço de anúncio — assine o Premium para tirar os anúncios" style="display:flex;flex-direction:column" onclick="navigate(\'screen-premium\')">📢 Espaço de anúncio<small>Assine o Premium por '+escapeHtml(APP_CONFIG.PREMIUM.preco)+escapeHtml(APP_CONFIG.PREMIUM.periodo)+' e tire os anúncios 👑</small></div>';
+  /* Banner único: só o fixo embaixo (#adBottom), presente em todas as
+     telas — inclusive questões e sequência. Sem espaço duplicado
+     dentro da tela, para nunca aparecerem dois banners juntos. */
+  return '';
 }
 function atualizarAnuncios(){
   var mostrar=APP_CONFIG.ANUNCIOS && !isPremium();
   document.documentElement.classList.toggle('ads-on',!!mostrar);
   document.querySelectorAll('.ad-slot:not(#adSlot):not(#adBottom)').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
-  /* Na tela inicial aparece só um: anúncio (se ligado) OU banner Premium. */
+  /* Banner único fixo embaixo: o espaço antigo da tela inicial fica
+     sempre escondido, para não duplicar com o de baixo. */
   var ad=document.getElementById('adSlot'), banner=document.getElementById('premiumBanner');
-  if(ad) ad.style.display=mostrar?'flex':'none';
+  if(ad) ad.style.display='none';
   if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
   /* Banner fixo embaixo em todas as telas do app. No Android, quando o
      banner de verdade entra, este espaço some e fica só o de verdade. */
