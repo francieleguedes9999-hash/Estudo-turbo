@@ -611,6 +611,44 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
   .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px)}
   .undo-bar{bottom:calc(150px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}
 }
+/* ===== Música para estudar (clássicas + concentração + estilo BTS) ===== */
+.musica-agora{text-align:center;border:1px solid var(--gold)}
+.musica-agora .musica-icone{font-size:46px;line-height:1.1}
+.musica-agora h3{margin-top:6px;font-size:19px}
+.musica-controles{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:14px}
+.musica-btn{width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:21px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.musica-btn.principal{width:68px;height:68px;font-size:27px;background:linear-gradient(135deg,#B388FF,#FF4D9E);color:#fff;border:none;box-shadow:0 10px 24px rgba(255,77,158,.35)}
+.musica-volume{display:flex;align-items:center;gap:10px;margin-top:16px;text-align:left}
+.musica-volume input[type=range]{flex:1;accent-color:#FF4D9E;height:28px}
+.musica-lista{display:flex;flex-direction:column;gap:10px;margin:14px 20px 0}
+.musica-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:13px 14px;color:var(--ink);cursor:pointer;font-family:inherit}
+.musica-item .mi-icone{width:50px;height:50px;flex:0 0 auto;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:25px;color:#fff}
+.musica-item .mi-txt{flex:1;min-width:0}
+.musica-item .mi-txt b{display:block;font-size:15px;line-height:1.25}
+.musica-item .mi-txt small{display:block;color:var(--ink-dim);font-size:12px;line-height:1.35;margin-top:2px}
+.musica-item .mi-tag{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;background:var(--surface3);color:var(--ink-dim)}
+.musica-item.tocando{border-color:#FF4D9E;box-shadow:0 0 0 1px #FF4D9E inset}
+.musica-item .mi-play{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:15px}
+.musica-item.tocando .mi-play{background:linear-gradient(135deg,#B388FF,#FF4D9E);color:#fff}
+.mini-player{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:58;width:min(448px,calc(100% - 24px));background:var(--surface);border:1px solid #FF4D9E;border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.4);padding:9px 10px;display:none;align-items:center;gap:10px;box-sizing:border-box}
+html.ads-on .mini-player{bottom:calc(134px + env(safe-area-inset-bottom,0px))}
+.mini-player.visivel{display:flex}
+.mini-player .mp-icone{width:42px;height:42px;flex:0 0 auto;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff}
+.mini-player .mp-txt{flex:1;min-width:0}
+.mini-player .mp-txt b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-player .mp-txt small{display:block;color:var(--ink-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-player button{width:40px;height:40px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mini-player button.mp-principal{background:linear-gradient(135deg,#B388FF,#FF4D9E);color:#fff;border:none}
+html.musica-on #shell .screen{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+html.ads-on.musica-on #shell .screen{padding-bottom:calc(240px + env(safe-area-inset-bottom,0px))}
+html.musica-on .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+html.ads-on.musica-on .toast{bottom:calc(204px + env(safe-area-inset-bottom,0px))}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:6px;vertical-align:middle}
+.eq i{width:3px;background:#FF4D9E;border-radius:2px;animation:eqpula .7s ease-in-out infinite alternate}
+.eq i:nth-child(1){height:6px}.eq i:nth-child(2){height:12px;animation-delay:.18s}.eq i:nth-child(3){height:8px;animation-delay:.36s}
+@keyframes eqpula{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+@media(min-width:700px){.mini-player{width:min(640px,calc(100% - 40px))}}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="editais-facil.js"></script>
@@ -1556,6 +1594,40 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
     </div>
   </div>
 
+  <div class="screen" id="screen-musica">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>🎵 Música para estudar</h2><div class="sub">Clássicas, concentração e estilo BTS 💜</div></div></div>
+    <div class="card musica-agora">
+      <div class="musica-icone" id="musicaIconeAgora">🎧</div>
+      <h3 id="musicaTituloAgora">Escolha uma música abaixo</h3>
+      <div class="muted" id="musicaAutorAgora">Ela continua tocando enquanto você usa as outras ferramentas do app.</div>
+      <div class="musica-controles">
+        <button type="button" class="musica-btn" aria-label="Música anterior" onclick="musicaAnterior()">⏮️</button>
+        <button type="button" class="musica-btn principal" id="musicaBtnPrincipal" aria-label="Tocar ou pausar" onclick="musicaAlternar()">▶️</button>
+        <button type="button" class="musica-btn" aria-label="Próxima música" onclick="musicaProxima()">⏭️</button>
+        <button type="button" class="musica-btn" aria-label="Parar a música" onclick="musicaParar()">⏹️</button>
+      </div>
+      <div class="musica-volume"><span aria-hidden="true">🔈</span><input type="range" id="musicaVolume" min="0" max="100" value="55" aria-label="Volume da música" oninput="musicaVolume(this.value)"><span aria-hidden="true">🔊</span></div>
+      <div class="field-label" style="text-align:left;margin-top:12px">⏰ Desligar sozinha depois de</div>
+      <div class="pillrow" id="musicaTimerPills" style="justify-content:center">
+        <span class="pill on" data-min="0" onclick="musicaTimer(0,this)">Não desligar</span>
+        <span class="pill" data-min="15" onclick="musicaTimer(15,this)">15 min</span>
+        <span class="pill" data-min="25" onclick="musicaTimer(25,this)">25 min</span>
+        <span class="pill" data-min="50" onclick="musicaTimer(50,this)">50 min</span>
+        <span class="pill" data-min="90" onclick="musicaTimer(90,this)">90 min</span>
+      </div>
+      <div class="muted" id="musicaTimerAviso" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><div class="muted">💡 <b>Como usar:</b> toque numa música, volte para Questões, Cronograma, Flashcards ou qualquer ferramenta — ela segue tocando. O controlezinho fica embaixo da tela para pausar, trocar ou parar sem sair do que você está fazendo. Volume baixinho ajuda a não distrair. 🎧</div></div>
+    <div class="section-label"><h3>🎼 CLÁSSICAS</h3></div>
+    <div class="musica-lista" id="musicaListaClassicas"></div>
+    <div class="section-label"><h3>💜 ESTILO BTS</h3></div>
+    <div class="musica-lista" id="musicaListaBts"></div>
+    <div class="card"><div class="muted">💜 São instrumentais originais no clima K-pop roxo, feitos para estudar sem letra distraindo — não são as gravações oficiais do BTS.</div></div>
+    <div class="section-label"><h3>🧠 CONCENTRAÇÃO</h3></div>
+    <div class="musica-lista" id="musicaListaFoco"></div>
+    <div style="height:10px"></div>
+  </div>
+
   <div class="screen" id="screen-temas">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="temas_titulo">Temas do app</h2><div class="sub" data-i18n="temas_sub">Personalize as cores do Estudo Turbo</div></div></div>
     <div class="card" style="display:flex;gap:10px"><button id="btnModoClaro" class="btn modo-btn" style="flex:1" aria-pressed="false" onclick="setModoClaro(true)">☀️ Modo claro</button><button id="btnModoNoturno" class="btn ghost modo-btn" style="flex:1" aria-pressed="false" onclick="setModoClaro(false)">🌙 Modo noturno</button></div><div class="tema-grid" id="temaGrid"></div>
@@ -1790,6 +1862,14 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
     <div id="vaLista"></div>
   </div>
 
+  <div class="mini-player" id="miniPlayer" role="region" aria-label="Música tocando">
+    <div class="mp-icone" id="mpIcone">🎵</div>
+    <div class="mp-txt"><b id="mpTitulo">Música</b><small id="mpAutor">Estudo Turbo</small></div>
+    <button type="button" aria-label="Abrir músicas" onclick="navigate('screen-musica')">🎵</button>
+    <button type="button" class="mp-principal" id="mpBtnPlay" aria-label="Tocar ou pausar" onclick="musicaAlternar()">⏸️</button>
+    <button type="button" aria-label="Próxima música" onclick="musicaProxima()">⏭️</button>
+    <button type="button" aria-label="Parar a música" onclick="musicaParar()">✕</button>
+  </div>
   <div class="ad-slot ad-bottom" id="adBottom" data-anuncio="banner-embaixo" role="button" aria-label="Espaço de anúncio — assine o Premium para tirar os anúncios" style="display:none;flex-direction:column" onclick="navigate('screen-premium')">📢 Espaço de anúncio<small>Assine o Premium e tire os anúncios 👑</small></div>
   <div class="nav">
     <button class="on" id="nav-screen-home" onclick="navigate('screen-home')"><span class="navic">🏠</span><span data-i18n="nav_inicio">Início</span></button>
@@ -1888,7 +1968,7 @@ var I18N = {
   hs_streak:'dias seguidos', hs_revisoes:'revisões hoje', hs_perc:'acerto', sec_ferramentas:'FERRAMENTAS',
   tool_gerar_l:'Gerar Cronograma', tool_gerar_s:'Escolha dias, estilo e matérias',
   tool_crono_l:'Meu Cronograma', tool_quest_l:'Questões', tool_flash_l:'Flashcards', tool_resumos_l:'Resumos',
-  tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro',
+  tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudar',
   tool_tradutor_l:'Tradutor', tool_videoaulas_l:'Videoaulas', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais', tool_vade_l:'Vade Mecum',
   nav_inicio:'Início', nav_crono:'Crono', nav_sequencia:'Sequência', nav_revisao:'Revisão', nav_perfil:'Perfil',
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
@@ -1948,7 +2028,7 @@ var I18N = {
   hs_streak:'day streak', hs_revisoes:'reviews today', hs_perc:'accuracy', sec_ferramentas:'TOOLS',
   tool_gerar_l:'Generate Schedule', tool_gerar_s:'Choose days, style and subjects',
   tool_crono_l:'My Schedule', tool_quest_l:'Questions', tool_flash_l:'Flashcards', tool_resumos_l:'Summaries',
-  tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro',
+  tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro', tool_musica_l:'Study Music',
   tool_tradutor_l:'Translator', tool_videoaulas_l:'Video Lessons', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps', tool_vade_l:'Vade Mecum',
   nav_inicio:'Home', nav_crono:'Schedule', nav_sequencia:'Streak', nav_revisao:'Review', nav_perfil:'Profile',
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
@@ -2008,7 +2088,7 @@ var I18N = {
   hs_streak:'días seguidos', hs_revisoes:'repasos hoy', hs_perc:'acierto', sec_ferramentas:'HERRAMIENTAS',
   tool_gerar_l:'Generar cronograma', tool_gerar_s:'Elige días, estilo y materias',
   tool_crono_l:'Mi Cronograma', tool_quest_l:'Preguntas', tool_flash_l:'Tarjetas', tool_resumos_l:'Resúmenes',
-  tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro',
+  tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudiar',
   tool_tradutor_l:'Traductor', tool_videoaulas_l:'Videoclases', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales', tool_vade_l:'Vade Mecum',
   nav_inicio:'Inicio', nav_crono:'Cronograma', nav_sequencia:'Racha', nav_revisao:'Repaso', nav_perfil:'Perfil',
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
@@ -2421,6 +2501,7 @@ var TOOLS=[
   {id:'erros', icon:'🚨', labelKey:'tool_erros_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
   {id:'seq', icon:'🔥', labelKey:'tool_seq_l', color:'linear-gradient(135deg,#FFC53D,#FF4D6D)'},
   {id:'pomo', icon:'⏱️', labelKey:'tool_pomo_l', color:'linear-gradient(135deg,#42D6FF,#7C5CFF)'},
+  {id:'musica', icon:'🎵', labelKey:'tool_musica_l', color:'linear-gradient(135deg,#B388FF,#FF4D9E)'},
   {id:'videoaulas', icon:'▶️', labelKey:'tool_videoaulas_l', color:'linear-gradient(135deg,#FF4D4D,#FF9257)'},
   {id:'tradutor', icon:'🌐', labelKey:'tool_tradutor_l', color:'linear-gradient(135deg,#34D1BF,#42D6FF)'},
   {id:'temas', icon:'🎨', labelKey:'tool_temas_l', color:'linear-gradient(135deg,#FF4D9E,#7C5CFF)'}
@@ -2649,7 +2730,7 @@ function vaAssistir(idx){
 function renderToolGrid(){
   var el=document.getElementById('toolGrid'); if(!el) return;
   var grupos=[
-    {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo']},
+    {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo','musica']},
     {nome:'📚 Estudar o conteúdo', ids:['videoaulas','pdf','vademecum','resumos','mapas','flash']},
     {nome:'📊 Praticar e testar', ids:['quest','redacao','caso','ranking']},
     {nome:'🔁 Revisar e corrigir', ids:['revisao','erros']},
@@ -13848,6 +13929,467 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(function(){ try{ l3RenderBibliotecaPdf(); l3QbOfflineInfo(); }catch(e){} },200);
 });
 
+</script>
+
+<script>
+/* ================= MÚSICA PARA ESTUDAR =================
+   Clássicas (composições em domínio público, tocadas em piano
+   sintetizado no próprio aparelho), sons de concentração e
+   instrumentais originais no clima K-pop roxo (estilo BTS).
+   Sem arquivo de áudio e sem internet: o som é gerado na hora,
+   por isso continua tocando ao trocar de ferramenta no app. */
+(function(){
+"use strict";
+var LS='estudoturbo_musica';
+var pref={volume:55, faixa:'canon', timerMin:0};
+try{ var _p=JSON.parse(localStorage.getItem(LS)||'null'); if(_p) pref=Object.assign(pref,_p); }catch(e){}
+function salvarPref(){ try{ localStorage.setItem(LS,JSON.stringify(pref)); }catch(e){} }
+
+function ev(lista,t,midi,dur,vel,tipo){ lista.push({t:t,midi:midi,dur:dur||1,vel:vel==null?0.8:vel,tipo:tipo||'piano'}); }
+function acorde(lista,t,midis,dur,vel,tipo){ midis.forEach(function(m){ ev(lista,t,m,dur,vel,tipo); }); }
+function seq(lista,notas,inicio,passo,dur,vel,tipo){ notas.forEach(function(m,i){ if(m) ev(lista,inicio+i*passo,m,dur,vel,tipo); }); }
+
+function gerarCanon(){
+  var e=[], passo=0.28, durAcorde=passo*8;
+  var baixos=[38,33,35,30,31,38,31,33];
+  var acordes=[[62,66,69],[61,64,69],[62,66,71],[61,66,69],[62,67,71],[62,66,69],[62,67,71],[61,64,69]];
+  var padrao=[0,1,2,1,0,1,2,1];
+  for(var ciclo=0;ciclo<2;ciclo++){
+    acordes.forEach(function(ac,i){
+      var t=(ciclo*8+i)*durAcorde;
+      ev(e,t,baixos[i],durAcorde,0.55,'baixo'); ev(e,t+durAcorde/2,baixos[i]+12,durAcorde/2,0.28,'baixo');
+      padrao.forEach(function(idx,j){ ev(e,t+j*passo,ac[idx],passo*1.8,0.5,'piano'); });
+    });
+  }
+  seq(e,[78,76,74,73,71,69,71,73],8*durAcorde,passo*4,passo*4,0.62,'piano');
+  return {dur:16*durAcorde,eventos:e};
+}
+function gerarBach(){
+  var e=[], passo=0.21, durAcorde=passo*8;
+  var acordes=[[48,52,55,60,64],[45,52,57,60,64],[50,53,57,62,65],[43,50,55,59,62],
+               [48,52,55,60,64],[41,53,57,60,65],[43,50,55,59,62],[48,52,55,60,64]];
+  var padrao=[0,1,2,3,4,3,2,1];
+  for(var ciclo=0;ciclo<2;ciclo++){
+    acordes.forEach(function(ac,i){
+      var t=(ciclo*8+i)*durAcorde;
+      ev(e,t,ac[0]-12,durAcorde,0.4,'baixo');
+      padrao.forEach(function(idx,j){ ev(e,t+j*passo,ac[idx]+(ciclo?12:0),passo*2.2,0.5,'piano'); });
+    });
+  }
+  return {dur:16*durAcorde,eventos:e};
+}
+function gerarFurElise(){
+  var e=[], b=0.42;
+  var mel=[76,75,76,75,76,71,74,72, 69,0,0,60,64,69,71,0, 64,0,0,68,71,72,0,0,
+           64,76,75,76,75,76,71,74,72, 69,0,0,60,64,69,71,0, 64,0,0,72,71,69,0,0];
+  seq(e,mel,0,b,b*1.7,0.66,'piano');
+  [[0,45],[8,45],[16,52],[24,45],[32,45],[40,52]].forEach(function(x){
+    ev(e,x[0]*b,x[1],b*4,0.4,'baixo'); acorde(e,x[0]*b,[x[1]+12,x[1]+16,x[1]+19],b*4,0.16,'pad');
+  });
+  return {dur:48*b,eventos:e};
+}
+function gerarLuar(){
+  var e=[], passo=0.46, durAcorde=passo*12;
+  var prog=[{baixo:37,ac:[56,61,64]},{baixo:37,ac:[56,61,64]},{baixo:33,ac:[57,61,64]},{baixo:44,ac:[56,59,62]},
+            {baixo:37,ac:[56,61,64]},{baixo:40,ac:[56,59,64]},{baixo:33,ac:[57,61,64]},{baixo:44,ac:[56,59,63]}];
+  prog.forEach(function(p,i){
+    var t=i*durAcorde;
+    ev(e,t,p.baixo,durAcorde,0.5,'baixo'); ev(e,t+passo*6,p.baixo+12,durAcorde/2,0.25,'baixo');
+    for(var j=0;j<12;j++) ev(e,t+j*passo,p.ac[j%3],passo*2.4,0.42,'piano');
+  });
+  seq(e,[68,0,0,0,0,0,68,0,0,0,0,0,69,0,0,0,0,0,68,0,0,0,0,0],durAcorde,passo,passo*5,0.5,'piano');
+  return {dur:8*durAcorde,eventos:e};
+}
+function gerarSatie(){
+  var e=[], durAcorde=4.2;
+  var acordes=[[43,55,59,62,66],[38,54,57,61,66],[43,55,59,62,66],[38,54,57,61,66],
+               [43,55,59,62,66],[38,54,57,61,66],[40,52,55,59,64],[38,54,57,61,66]];
+  acordes.forEach(function(ac,i){
+    var t=i*durAcorde;
+    ev(e,t,ac[0],durAcorde,0.45,'baixo');
+    acorde(e,t+0.5,ac.slice(1),durAcorde-0.4,0.34,'piano');
+    acorde(e,t+0.5,ac.slice(1),durAcorde-0.4,0.12,'pad');
+  });
+  seq(e,[78,0,74,0,73,0,71,0,74,0,78,0,76,0,74,0],durAcorde,durAcorde/2,durAcorde/2,0.45,'piano');
+  return {dur:8*durAcorde,eventos:e};
+}
+function gerarPianoSuave(){
+  var e=[], passo=0.5, durAcorde=4;
+  var prog=[{baixo:45,ac:[57,60,64,67]},{baixo:41,ac:[53,57,60,64]},{baixo:48,ac:[55,60,64,67]},{baixo:43,ac:[55,59,62,65]},
+            {baixo:45,ac:[57,60,64,67]},{baixo:41,ac:[53,57,60,64]},{baixo:48,ac:[55,60,64,67]},{baixo:43,ac:[55,59,62,65]}];
+  var padrao=[0,1,2,3,2,1,2,3];
+  prog.forEach(function(p,i){
+    var t=i*durAcorde;
+    ev(e,t,p.baixo,durAcorde,0.42,'baixo'); acorde(e,t,p.ac,durAcorde,0.1,'pad');
+    padrao.forEach(function(idx,j){ ev(e,t+j*passo,p.ac[idx]+12,passo*2.4,0.4,'piano'); });
+  });
+  return {dur:8*durAcorde,eventos:e};
+}
+function batidaKpop(e,t,suave){
+  ev(e,t,0,0.22,suave?0.5:0.8,'kick'); ev(e,t+1,0,0.22,suave?0.5:0.8,'kick');
+  ev(e,t+0.5,0,0.05,0.16,'hat'); ev(e,t+1.5,0,0.05,0.16,'hat');
+  ev(e,t+0.25,0,0.04,0.07,'hat'); ev(e,t+0.75,0,0.04,0.07,'hat');
+  ev(e,t+1.25,0,0.04,0.07,'hat'); ev(e,t+1.75,0,0.04,0.07,'hat');
+}
+function gerarRoxoNeon(){
+  var e=[], durAcorde=2;
+  var prog=[{baixo:41,ac:[53,57,60,64]},{baixo:43,ac:[55,59,62,65]},{baixo:45,ac:[57,60,64,67]},{baixo:40,ac:[52,55,59,62]},
+            {baixo:41,ac:[53,57,60,64]},{baixo:43,ac:[55,59,62,65]},{baixo:45,ac:[57,60,64,67]},{baixo:43,ac:[55,59,62,65]}];
+  var mel=[69,72,76,74,72,69,67,69, 71,74,79,76,74,71,69,71,
+           76,79,81,79,76,74,72,74, 76,74,72,71,69,67,64,67];
+  prog.forEach(function(p,i){
+    var t=i*durAcorde;
+    batidaKpop(e,t,false);
+    ev(e,t,p.baixo,0.45,0.55,'baixo'); ev(e,t+0.5,p.baixo,0.4,0.4,'baixo');
+    ev(e,t+1,p.baixo+7,0.45,0.45,'baixo'); ev(e,t+1.5,p.baixo,0.4,0.4,'baixo');
+    acorde(e,t,p.ac,durAcorde,0.1,'pad');
+  });
+  seq(e,mel,0,0.5,0.55,0.5,'pluck');
+  return {dur:16,eventos:e};
+}
+function gerarPalcoRoxo(){
+  var e=[], durAcorde=2.4;
+  var prog=[{baixo:38,ac:[50,53,57,60]},{baixo:43,ac:[53,55,59,62]},{baixo:48,ac:[52,55,59,64]},{baixo:45,ac:[52,57,60,64]},
+            {baixo:38,ac:[50,53,57,60]},{baixo:43,ac:[53,55,59,62]},{baixo:48,ac:[52,55,59,64]},{baixo:45,ac:[52,57,60,64]}];
+  var mel=[74,0,72,69,0,67,69,0, 71,0,74,76,0,74,71,0,
+           76,0,74,72,0,69,72,0, 74,0,72,69,0,0,67,0];
+  prog.forEach(function(p,i){
+    var t=i*durAcorde;
+    ev(e,t,0,0.25,0.55,'kick'); ev(e,t+durAcorde/2,0,0.25,0.55,'kick');
+    ev(e,t+durAcorde/4,0,0.06,0.12,'hat'); ev(e,t+durAcorde*0.75,0,0.06,0.12,'hat');
+    ev(e,t,p.baixo,durAcorde*0.8,0.5,'baixo');
+    acorde(e,t,p.ac,durAcorde,0.16,'pad');
+    seq(e,[p.ac[3]+12,0,p.ac[2]+12,0],t,durAcorde/4,durAcorde/4,0.3,'pluck');
+  });
+  seq(e,mel,0,durAcorde/4,durAcorde/4*1.4,0.44,'pluck');
+  return {dur:8*durAcorde,eventos:e};
+}
+function gerarCoracaoRoxo(){
+  var e=[], passo=0.55, durAcorde=passo*8;
+  var prog=[{baixo:45,ac:[57,60,64]},{baixo:41,ac:[53,57,60]},{baixo:48,ac:[55,60,64]},{baixo:43,ac:[55,59,62]},
+            {baixo:45,ac:[57,60,64]},{baixo:41,ac:[53,57,60]},{baixo:48,ac:[55,60,64]},{baixo:43,ac:[55,59,62]}];
+  var mel=[76,74,72,74,76,0,74,0, 72,74,76,79,76,74,72,0,
+           74,76,79,81,79,76,74,72, 74,72,69,0,0,0,0,0];
+  prog.forEach(function(p,i){
+    var t=i*durAcorde;
+    ev(e,t,p.baixo,durAcorde,0.42,'baixo'); acorde(e,t,p.ac,durAcorde,0.12,'pad');
+    seq(e,[p.ac[0]+12,p.ac[1]+12,p.ac[2]+12,p.ac[1]+12,p.ac[0]+12,p.ac[1]+12,p.ac[2]+12,p.ac[1]+12],t,passo,passo*2,0.34,'piano');
+  });
+  seq(e,mel,0,passo*2,passo*2.2,0.52,'piano');
+  return {dur:8*durAcorde,eventos:e};
+}
+function gerarOndas(){
+  var e=[], durAcorde=6;
+  var acordes=[[57,60,64,71],[53,57,60,64],[55,59,62,69],[52,55,59,64]];
+  acordes.forEach(function(ac,i){ acorde(e,i*durAcorde,ac,durAcorde+1.5,0.13,'pad'); });
+  return {dur:4*durAcorde,eventos:e};
+}
+
+var FAIXAS=[
+ {id:'canon',grupo:'classicas',icone:'🎻',cor:'linear-gradient(135deg,#FFC53D,#FF7A45)',titulo:'Cânone',autor:'Pachelbel',desc:'A clássica mais calma para revisar e fazer questões.',gerar:gerarCanon},
+ {id:'bach',grupo:'classicas',icone:'🎹',cor:'linear-gradient(135deg,#42D6FF,#7C5CFF)',titulo:'Prelúdio em Dó Maior',autor:'Bach',desc:'Piano leve e contínuo, ótimo para leitura.',gerar:gerarBach},
+ {id:'furelise',grupo:'classicas',icone:'🌸',cor:'linear-gradient(135deg,#FF4D9E,#FF9257)',titulo:'Für Elise',autor:'Beethoven',desc:'A melodia famosa, em piano suave.',gerar:gerarFurElise},
+ {id:'luar',grupo:'classicas',icone:'🌙',cor:'linear-gradient(135deg,#3D5AFE,#7C5CFF)',titulo:'Sonata ao Luar',autor:'Beethoven',desc:'Lenta e profunda, para estudo da noite.',gerar:gerarLuar},
+ {id:'satie',grupo:'classicas',icone:'🍃',cor:'linear-gradient(135deg,#34D1BF,#1FA98F)',titulo:'Gymnopédie nº 1',autor:'Satie',desc:'Bem devagar, para desacelerar e concentrar.',gerar:gerarSatie},
+ {id:'roxo-neon',grupo:'bts',icone:'💜',cor:'linear-gradient(135deg,#B388FF,#7C4DFF)',titulo:'Roxo Neon',autor:'Instrumental estilo BTS',desc:'Clima K-pop alegre, sem letra para não distrair.',gerar:gerarRoxoNeon},
+ {id:'palco-roxo',grupo:'bts',icone:'🎤',cor:'linear-gradient(135deg,#FF4D9E,#B388FF)',titulo:'Palco Roxo',autor:'Instrumental estilo BTS',desc:'Batida macia de palco, boa para flashcards.',gerar:gerarPalcoRoxo},
+ {id:'coracao-roxo',grupo:'bts',icone:'💜',cor:'linear-gradient(135deg,#7C4DFF,#FF4D9E)',titulo:'Coração Roxo',autor:'Instrumental estilo BTS',desc:'Balada roxa em piano, para estudar com calma.',gerar:gerarCoracaoRoxo},
+ {id:'piano-suave',grupo:'foco',icone:'🎧',cor:'linear-gradient(135deg,#34D1BF,#42D6FF)',titulo:'Piano Suave de Concentração',autor:'Feita para estudar',desc:'Acordes calmos em repetição, volume de fundo.',gerar:gerarPianoSuave},
+ {id:'chuva',grupo:'foco',icone:'🌧️',cor:'linear-gradient(135deg,#42D6FF,#3D5AFE)',titulo:'Chuva Calma',autor:'Som da natureza',desc:'Chuvinha constante para abafar o barulho de fora.',ambiente:'chuva'},
+ {id:'ondas',grupo:'foco',icone:'🧠',cor:'linear-gradient(135deg,#7C5CFF,#34D1BF)',titulo:'Ondas Suaves para Foco',autor:'Use com fones 🎧',desc:'Tom bem baixinho com acordes calmos por cima.',ambiente:'ondas',gerar:gerarOndas}
+];
+function faixaPorId(id){ for(var i=0;i<FAIXAS.length;i++) if(FAIXAS[i].id===id) return FAIXAS[i]; return FAIXAS[0]; }
+
+var M={ctx:null,master:null,faixaGain:null,verb:null,atual:null,tocando:false,pausado:false,
+       eventos:[],dur:0,idx:0,ciclo:0,timer:null,nosAmbiente:[],desligarEm:0};
+
+function garantirCtx(){
+  if(M.ctx) return M.ctx;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  var ctx=new AC(); M.ctx=ctx;
+  var comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-20; comp.ratio.value=6;
+  comp.connect(ctx.destination);
+  M.master=ctx.createGain();
+  M.master.gain.value=Math.pow((pref.volume==null?55:pref.volume)/100,1.6)*0.9;
+  M.master.connect(comp);
+  /* ecozinho de sala de concerto */
+  try{
+    var verb=ctx.createConvolver();
+    var len=Math.floor(ctx.sampleRate*1.8), buf=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(var c=0;c<2;c++){ var d=buf.getChannelData(c);
+      for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+    verb.buffer=buf;
+    var vg=ctx.createGain(); vg.gain.value=0.5;
+    verb.connect(vg); vg.connect(M.master);
+    M.verb=verb;
+  }catch(e){ M.verb=null; }
+  return ctx;
+}
+function freq(midi){ return 440*Math.pow(2,(midi-69)/12); }
+
+function notaPiano(midi,t,dur,vel,brilho){
+  var ctx=M.ctx, f=freq(midi);
+  var g=ctx.createGain(); g.connect(M.faixaGain);
+  if(M.verb){ var send=ctx.createGain(); send.gain.value=0.35; g.connect(send); send.connect(M.verb); }
+  var pico=vel*0.24, fim=t+Math.max(dur,0.35);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(pico,t+0.012);
+  g.gain.exponentialRampToValueAtTime(Math.max(pico*0.28,0.0008),t+Math.min(0.45,dur));
+  g.gain.exponentialRampToValueAtTime(0.0008,fim+0.7);
+  [[1,'triangle',1],[2,'sine',0.42],[3,'sine',brilho?0.2:0.12],[4,'sine',0.05]].forEach(function(h){
+    var o=ctx.createOscillator(); o.type=h[1]; o.frequency.value=f*h[0];
+    var og=ctx.createGain(); og.gain.value=h[2];
+    o.connect(og); og.connect(g); o.start(t); o.stop(fim+0.85);
+  });
+}
+function notaPad(midi,t,dur,vel){
+  var ctx=M.ctx, f=freq(midi);
+  var g=ctx.createGain(); g.connect(M.faixaGain);
+  if(M.verb){ var send=ctx.createGain(); send.gain.value=0.5; g.connect(send); send.connect(M.verb); }
+  var pico=vel*0.16;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(pico,t+Math.min(1.4,dur*0.35));
+  g.gain.setValueAtTime(pico,Math.max(t,t+dur-1.2));
+  g.gain.linearRampToValueAtTime(0,t+dur+0.6);
+  [-5,4].forEach(function(det){
+    var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f; o.detune.value=det;
+    o.connect(g); o.start(t); o.stop(t+dur+0.8);
+  });
+}
+function notaBaixo(midi,t,dur,vel){
+  var ctx=M.ctx, f=freq(midi);
+  var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f;
+  var o2=ctx.createOscillator(); o2.type='triangle'; o2.frequency.value=f*2;
+  var g=ctx.createGain(); g.connect(M.faixaGain);
+  var g2=ctx.createGain(); g2.gain.value=0.18;
+  var pico=vel*0.3;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(pico,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+Math.max(dur,0.4)+0.3);
+  o.connect(g); o2.connect(g2); g2.connect(g);
+  o.start(t); o2.start(t); o.stop(t+dur+0.5); o2.stop(t+dur+0.5);
+}
+function ruidoBuffer(){
+  var ctx=M.ctx, len=ctx.sampleRate*2, buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  var d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+  return buf;
+}
+function batida(t,vel,tipo){
+  var ctx=M.ctx;
+  if(tipo==='kick'){
+    var o=ctx.createOscillator(); o.type='sine';
+    o.frequency.setValueAtTime(130,t);
+    o.frequency.exponentialRampToValueAtTime(48,t+0.16);
+    var g=ctx.createGain(); g.connect(M.faixaGain);
+    g.gain.setValueAtTime(vel*0.5,t);
+    g.gain.exponentialRampToValueAtTime(0.0008,t+0.22);
+    o.connect(g); o.start(t); o.stop(t+0.26);
+  }else{
+    var src=ctx.createBufferSource(); src.buffer=ruidoBuffer();
+    var f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=6500;
+    var g=ctx.createGain(); g.connect(M.faixaGain);
+    g.gain.setValueAtTime(vel*0.5,t);
+    g.gain.exponentialRampToValueAtTime(0.0008,t+0.05);
+    src.connect(f); f.connect(g); src.start(t); src.stop(t+0.08);
+  }
+}
+function tocarEvento(e,t){
+  if(e.tipo==='pad') notaPad(e.midi,t,e.dur,e.vel);
+  else if(e.tipo==='baixo') notaBaixo(e.midi,t,e.dur,e.vel);
+  else if(e.tipo==='kick'||e.tipo==='hat') batida(t,e.vel,e.tipo);
+  else if(e.tipo==='pluck') notaPiano(e.midi,t,Math.min(e.dur,0.6),e.vel*0.9,true);
+  else notaPiano(e.midi,t,e.dur,e.vel,false);
+}
+function agendar(){
+  if(!M.ctx||!M.atual) return;
+  var horizonte=M.ctx.currentTime+1.4, guarda=0;
+  while(M.eventos.length && guarda++<600){
+    var e=M.eventos[M.idx], t=M.ciclo+e.t;
+    if(t>horizonte) break;
+    if(t>=M.ctx.currentTime-0.05) tocarEvento(e,Math.max(t,M.ctx.currentTime+0.01));
+    M.idx++;
+    if(M.idx>=M.eventos.length){ M.idx=0; M.ciclo+=M.dur; }
+  }
+}
+function iniciarAmbiente(tipo){
+  var ctx=M.ctx;
+  if(tipo==='chuva'){
+    var src=ctx.createBufferSource(); src.buffer=ruidoBuffer(); src.loop=true;
+    var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1400;
+    var f2=ctx.createBiquadFilter(); f2.type='highpass'; f2.frequency.value=250;
+    var g=ctx.createGain(); g.gain.value=0.14;
+    var lfo=ctx.createOscillator(); lfo.frequency.value=0.07;
+    var lfoG=ctx.createGain(); lfoG.gain.value=0.035;
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+    src.connect(f); f.connect(f2); f2.connect(g); g.connect(M.faixaGain);
+    src.start(); lfo.start();
+    M.nosAmbiente.push(src,lfo);
+  }else if(tipo==='ondas'){
+    [[200,-1],[210,1]].forEach(function(par){
+      var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=par[0];
+      var g=ctx.createGain(); g.gain.value=0.028;
+      var destino=g;
+      if(ctx.createStereoPanner){ var pan=ctx.createStereoPanner(); pan.pan.value=par[1]; g.connect(pan); destino=pan; }
+      o.connect(g); destino.connect(M.faixaGain); o.start();
+      M.nosAmbiente.push(o);
+    });
+  }
+}
+function pararInterno(){
+  if(M.timer){ clearInterval(M.timer); M.timer=null; }
+  M.nosAmbiente.forEach(function(n){ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} });
+  M.nosAmbiente=[];
+  if(M.faixaGain){ try{ M.faixaGain.disconnect(); }catch(e){} M.faixaGain=null; }
+  M.eventos=[]; M.idx=0;
+}
+function iniciarFaixa(faixa){
+  var ctx=garantirCtx();
+  if(!ctx){ if(typeof toast==='function') toast('🎵 Este aparelho não deixou tocar o som agora.'); return false; }
+  pararInterno();
+  M.faixaGain=ctx.createGain(); M.faixaGain.gain.value=1; M.faixaGain.connect(M.master);
+  M.atual=faixa; M.tocando=true; M.pausado=false;
+  pref.faixa=faixa.id; salvarPref();
+  if(faixa.ambiente) iniciarAmbiente(faixa.ambiente);
+  if(faixa.gerar){
+    var g=faixa.gerar();
+    M.eventos=g.eventos.slice().sort(function(a,b){return a.t-b.t;});
+    M.dur=g.dur; M.idx=0; M.ciclo=ctx.currentTime+0.08;
+    agendar();
+    M.timer=setInterval(agendar,220);
+  }
+  if(ctx.state==='suspended') ctx.resume();
+  atualizarUI(); midiaSessao();
+  return true;
+}
+function midiaSessao(){
+  try{
+    if(!('mediaSession' in navigator)||!M.atual) return;
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:M.atual.titulo, artist:M.atual.autor, album:'Estudo Turbo IA — Música para estudar'});
+    navigator.mediaSession.setActionHandler('play',function(){ musicaAlternar(true); });
+    navigator.mediaSession.setActionHandler('pause',function(){ musicaAlternar(false); });
+    navigator.mediaSession.setActionHandler('nexttrack',function(){ musicaProxima(); });
+    navigator.mediaSession.setActionHandler('previoustrack',function(){ musicaAnterior(); });
+    navigator.mediaSession.playbackState=M.tocando&&!M.pausado?'playing':'paused';
+  }catch(e){}
+}
+
+window.musicaTocar=function(id){
+  var faixa=faixaPorId(id);
+  if(M.atual&&M.atual.id===id&&M.tocando){ musicaAlternar(); return; }
+  if(iniciarFaixa(faixa)&&typeof toast==='function')
+    toast(faixa.icone+' Tocando: '+faixa.titulo+' — pode trocar de ferramenta 🎧');
+};
+window.musicaAlternar=function(forcar){
+  if(!M.atual||!M.tocando){ iniciarFaixa(faixaPorId(pref.faixa)); return; }
+  var ctx=garantirCtx(); if(!ctx) return;
+  var querTocar=(typeof forcar==='boolean')?forcar:M.pausado;
+  if(querTocar){ ctx.resume(); M.pausado=false; }
+  else { ctx.suspend(); M.pausado=true; }
+  atualizarUI(); midiaSessao();
+};
+function trocar(delta){
+  var atual=M.atual?FAIXAS.indexOf(M.atual):FAIXAS.indexOf(faixaPorId(pref.faixa));
+  var prox=FAIXAS[(atual+delta+FAIXAS.length)%FAIXAS.length];
+  iniciarFaixa(prox);
+}
+window.musicaProxima=function(){ trocar(1); };
+window.musicaAnterior=function(){ trocar(-1); };
+window.musicaParar=function(){
+  pararInterno();
+  M.atual=null; M.tocando=false; M.pausado=false; M.desligarEm=0;
+  if(M.ctx&&M.ctx.state==='suspended') M.ctx.resume();
+  atualizarUI();
+};
+window.musicaVolume=function(v){
+  pref.volume=Math.max(0,Math.min(100,Number(v)||0)); salvarPref();
+  if(M.master&&M.ctx) M.master.gain.setTargetAtTime(Math.pow(pref.volume/100,1.6)*0.9,M.ctx.currentTime,0.05);
+};
+window.musicaTimer=function(min,el){
+  pref.timerMin=Number(min)||0; salvarPref();
+  M.desligarEm=pref.timerMin?Date.now()+pref.timerMin*60000:0;
+  var pills=document.querySelectorAll('#musicaTimerPills .pill');
+  pills.forEach(function(p){ p.classList.toggle('on',Number(p.getAttribute('data-min'))===pref.timerMin); });
+  atualizarAvisoTimer();
+  if(typeof toast==='function') toast(pref.timerMin?('⏰ A música desliga em '+pref.timerMin+' min'):'⏰ A música não vai desligar sozinha');
+};
+function atualizarAvisoTimer(){
+  var el=document.getElementById('musicaTimerAviso'); if(!el) return;
+  if(!M.desligarEm){ el.textContent=''; return; }
+  var resta=Math.max(0,Math.round((M.desligarEm-Date.now())/60000));
+  el.textContent='⏰ Desliga sozinha em ±'+resta+' min';
+}
+setInterval(function(){
+  if(M.desligarEm&&Date.now()>=M.desligarEm){
+    musicaParar();
+    if(typeof toast==='function') toast('⏰ Música desligada pelo tempo que você escolheu. Bom descanso! 🌙');
+  }else atualizarAvisoTimer();
+},5000);
+
+function itemHtml(f){
+  var ativa=M.atual&&M.atual.id===f.id&&M.tocando;
+  var tocando=ativa&&!M.pausado;
+  var tag=f.grupo==='classicas'?'Clássica':(f.grupo==='bts'?'Estilo BTS 💜':'Concentração');
+  return '<button type="button" class="musica-item'+(ativa?' tocando':'')+'" onclick="musicaTocar(\''+f.id+'\')" aria-label="Tocar '+f.titulo+'">'
+    +'<span class="mi-icone" style="background:'+f.cor+'">'+f.icone+'</span>'
+    +'<span class="mi-txt"><b>'+f.titulo+(tocando?'<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>':'')+'</b>'
+    +'<small>'+f.autor+' · '+f.desc+'</small></span>'
+    +'<span class="mi-tag">'+tag+'</span>'
+    +'<span class="mi-play">'+(tocando?'⏸️':'▶️')+'</span></button>';
+}
+function renderListas(){
+  var mapa={classicas:'musicaListaClassicas',bts:'musicaListaBts',foco:'musicaListaFoco'};
+  Object.keys(mapa).forEach(function(grupo){
+    var el=document.getElementById(mapa[grupo]); if(!el) return;
+    el.innerHTML=FAIXAS.filter(function(f){return f.grupo===grupo;}).map(itemHtml).join('');
+  });
+}
+function atualizarUI(){
+  renderListas();
+  var faixa=M.atual||faixaPorId(pref.faixa);
+  var tocando=M.tocando&&!M.pausado;
+  var ic=document.getElementById('musicaIconeAgora');
+  if(ic) ic.textContent=M.tocando?faixa.icone:'🎧';
+  var ti=document.getElementById('musicaTituloAgora');
+  if(ti) ti.textContent=M.tocando?faixa.titulo:'Escolha uma música abaixo';
+  var au=document.getElementById('musicaAutorAgora');
+  if(au) au.textContent=M.tocando
+    ?(faixa.autor+(M.pausado?' · pausada':' · tocando — pode usar qualquer ferramenta 🎧'))
+    :'Ela continua tocando enquanto você usa as outras ferramentas do app.';
+  var bp=document.getElementById('musicaBtnPrincipal');
+  if(bp) bp.textContent=tocando?'⏸️':'▶️';
+  var vol=document.getElementById('musicaVolume');
+  if(vol&&document.activeElement!==vol) vol.value=pref.volume==null?55:pref.volume;
+  var mini=document.getElementById('miniPlayer');
+  if(mini) mini.classList.toggle('visivel',!!M.tocando);
+  document.documentElement.classList.toggle('musica-on',!!M.tocando);
+  var mpI=document.getElementById('mpIcone');
+  if(mpI){ mpI.textContent=faixa.icone; mpI.style.background=faixa.cor; }
+  var mpT=document.getElementById('mpTitulo'); if(mpT) mpT.textContent=faixa.titulo;
+  var mpA=document.getElementById('mpAutor');
+  if(mpA) mpA.textContent=faixa.autor+(M.pausado?' · pausada':' · tocando 🎧');
+  var mpB=document.getElementById('mpBtnPlay'); if(mpB) mpB.textContent=tocando?'⏸️':'▶️';
+  atualizarAvisoTimer();
+}
+window.renderMusica=atualizarUI;
+
+/* sair da conta para a música também */
+try{
+  if(typeof sair==='function'){
+    var _sairOriginal=sair;
+    sair=function(){ try{ musicaParar(); }catch(e){} return _sairOriginal.apply(this,arguments); };
+  }
+}catch(e){}
+
+if(pref.timerMin){
+  var pills=document.querySelectorAll('#musicaTimerPills .pill');
+  pills.forEach(function(p){ p.classList.toggle('on',Number(p.getAttribute('data-min'))===pref.timerMin); });
+}
+atualizarUI();
+})();
 </script>
 </body>
 </html>
