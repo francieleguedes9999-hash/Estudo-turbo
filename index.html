@@ -909,7 +909,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Banco real, IA, foto e seu desempenho — abra um card de cada vez</div></div></div>
     <div class="card acesso-anuncio" id="questAcessoCard">
       <h4>📺 Acesso às questões</h4>
-      <div class="muted" style="margin-top:6px;line-height:1.55">Assista a um anúncio premiado para liberar as questões por <b>2 horas</b>. Premium entra direto, sem anúncio.</div>
+      <div class="muted" style="margin-top:6px;line-height:1.55">Assista a um anúncio premiado para liberar as questões por <b>2 horas</b>. Se não houver anúncio disponível, libera mesmo assim. Premium entra direto, sem anúncio.</div>
       <div class="acesso-status" id="questAcessoStatus">🔒 Questões bloqueadas</div>
       <button type="button" class="btn" id="questAcessoBtn" style="margin-top:10px" onclick="liberarQuestoesComAnuncio()">📺 Assistir anúncio e liberar questões</button>
     </div>
@@ -8617,7 +8617,7 @@ function isPremium(){
 var _anuncioCallbacks={}, _anuncioCallbackSeq=0;
 window.__estudoTurboAnuncioCallback=function(id,ok){
   var cb=_anuncioCallbacks[id]; if(!cb) return;
-  delete _anuncioCallbacks[id]; cb(!!ok);
+  delete _anuncioCallbacks[id]; cb(ok);
 };
 function ponteAnuncios(){
   var nomes=['AndroidBridge','AdMobBridge','EstudoTurboAndroid','Android'];
@@ -8651,14 +8651,14 @@ function chamarAnuncioNativo(tipo,local){
     var id='ad'+(++_anuncioCallbackSeq)+'_'+Date.now();
     var feito=false, limite=null;
     function terminar(v){ if(feito) return; feito=true; if(limite) clearTimeout(limite); delete _anuncioCallbacks[id]; resolve(v); }
-    _anuncioCallbacks[id]=function(ok){ terminar(!!ok); };
+    _anuncioCallbacks[id]=function(ok){ terminar((ok==='indisponivel'||ok==='nao-concluido')?ok:!!ok); };
     try{
       var r=fn.call(ponte,idBlocoAnuncio(tipo),local||tipo,id);
       if(r && typeof r.then==='function'){ r.then(function(v){ terminar(v===false?null:!!v); },function(){ terminar(null); }); }
       else if(r===true){
         /* Assumiu: espera o callback. Se ele nunca vier, não sobrepõe
            reserva por cima do anúncio nativo. */
-        limite=setTimeout(function(){ terminar(tipo==='premiado'?false:true); },120000);
+        limite=setTimeout(function(){ terminar(tipo==='premiado'?'indisponivel':true); },120000);
       }
       else terminar(null);
     }catch(e){ terminar(null); }
@@ -8821,11 +8821,18 @@ function atualizarAnuncioCronograma(){
    Com ponte nativa, mostra o premiado de verdade e só libera quando a
    recompensa for concedida. Sem ponte (web/TWA puro), fica a contagem
    clara de 5s de sempre, sem fingir receita. */
+var _premiadoIndisponivel=false;
 function mostrarAnuncioPremiado(local){
+  _premiadoIndisponivel=false;
   if(!anunciosAtivos()) return Promise.resolve(true);
   return chamarAnuncioNativo('premiado',local||'premiado').then(function(r){
-    return (r===null) ? mostrarAnuncioPremiadoReserva(local) : !!r;
-  }).catch(function(){ return mostrarAnuncioPremiadoReserva(local); });
+    if(r===true) return true;
+    if(r==='nao-concluido') return false;
+    /* Sem anúncio carregado/disponível (sem ponte, falha ao carregar ou
+       retorno da versão antiga do app): nunca bloquear o acesso. */
+    _premiadoIndisponivel=true;
+    return true;
+  }).catch(function(){ _premiadoIndisponivel=true; return true; });
 }
 function mostrarAnuncioPremiadoReserva(local){
   return new Promise(function(resolve){
@@ -8910,7 +8917,7 @@ async function liberarQuestoesComAnuncio(){
   var ok=await mostrarAnuncioPremiado('liberar-questoes');
   if(ok){
     liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar();
-    toast('✅ Questões liberadas por 2 horas');
+    toast(_premiadoIndisponivel?'Anúncio indisponível agora — questões liberadas por 2 horas':'✅ Questões liberadas por 2 horas');
   }else toast('Anúncio não concluído — questões continuam bloqueadas');
   atualizarAcessosAnuncio();
   return !!ok;
@@ -8930,7 +8937,7 @@ async function liberarRankingComAnuncio(){
   if(ok){
     var fim=new Date(); fim.setHours(23,59,59,999);
     liberacoesAnuncio().rankingAte=fim.getTime(); salvar();
-    toast('✅ Ranking liberado por hoje');
+    toast(_premiadoIndisponivel?'Anúncio indisponível agora — ranking liberado por hoje':'✅ Ranking liberado por hoje');
     atualizarAcessosAnuncio();
     if(typeof renderRanking==='function') renderRanking();
   }else{
@@ -8946,7 +8953,7 @@ async function garantirAcessoCronograma(){
   var ok=await mostrarAnuncioPremiado('liberar-cronograma');
   if(!ok){ toast('Anúncio não concluído — cronograma não liberado'); return false; }
   lib.cronogramaCreditos=(Number(lib.cronogramaCreditos)||0)+1; salvar();
-  toast('✅ Cronograma liberado');
+  toast(_premiadoIndisponivel?'Anúncio indisponível agora — cronograma liberado':'✅ Cronograma liberado');
   return true;
 }
 async function garantirCorrecaoIAComAnuncio(local){
