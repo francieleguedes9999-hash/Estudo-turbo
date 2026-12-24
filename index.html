@@ -8419,6 +8419,8 @@ var APP_CONFIG={
   SUPABASE_ANON_KEY:'sb_publishable_VBaQWjz-A3C1K3DBYGSZbg_p8aU2UBm',     // chave "anon public" (Project Settings → API). NUNCA use a service_role aqui.
   VAPID_PUBLIC_KEY:'',      // chave pública VAPID (para notificações com o app fechado)
   ANUNCIOS:true,           // true = mostra espaços de anúncio para quem NÃO é Premium (Premium nunca vê)
+  TRAVAS_ANUNCIO:false,    // SUSPENSO: premiado que trava acesso só volta quando o AdMob estiver enchendo (app vinculado/publicado). Banner continua.
+  PREMIUM_GRATIS_EMAILS:['francieleguedes9999@gmail.com','kaleoappintercambio26@gmail.com','estudoturboteste@gmail.com'], // dona do app: Premium grátis, sem pagar
   ADMOB_APP_ID:'ca-app-pub-9961232618967599~1435211334',
   ADMOB_BANNER_ID:'ca-app-pub-9961232618967599/5212317588',
   ADMOB_INTERSTITIAL_ID:'ca-app-pub-9961232618967599/3899235914',
@@ -8596,6 +8598,14 @@ async function instalarApp(){
 
 /* =================== PREMIUM =================== */
 function isPremium(){
+  /* Dona do app (e quem ela indicar): Premium grátis pela conta. */
+  try{
+    var emails=(APP_CONFIG.PREMIUM_GRATIS_EMAILS||[]).map(function(e){return String(e).toLowerCase();});
+    var meu='';
+    if(typeof Cloud!=='undefined' && Cloud.session && Cloud.session.user) meu=String(Cloud.session.user.email||'').toLowerCase();
+    if(!meu && DB.user) meu=String(DB.user.email||'').toLowerCase();
+    if(meu && emails.indexOf(meu)>=0) return true;
+  }catch(e){}
   var p=DB.premium; if(!p||!p.ativo) return false;
   if(p.ate && p.ate<todayISO()) return false;
   return true;
@@ -8760,6 +8770,9 @@ var qgPremioLiberado=false, qgRodadaPremiada=false;
 var anuncioGeracaoMostrado={flashcards:false,resumos:false,cadernoErros:false,questoesReais:false,correcaoFoto:false};
 var ANUNCIO_REAIS_A_CADA_RODADAS=5, ANUNCIO_FOTO_A_CADA_CORRECOES=2;
 function anunciosAtivos(){ return !!(APP_CONFIG.ANUNCIOS && !isPremium()); }
+/* Travas premiadas suspensas até o AdMob encher: ninguém fica
+   bloqueado esperando anúncio que não vem. */
+function travasAnuncioAtivas(){ return !!(APP_CONFIG.TRAVAS_ANUNCIO && anunciosAtivos()); }
 function anuncioContadores(){
   if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,cadernoErros:0,questoesReais:0,correcaoFoto:0};
   if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false,cadernoErros:false,questoesReais:false,correcaoFoto:false};
@@ -8867,12 +8880,12 @@ function mostrarAnuncioPremiadoReserva(local){
 }
 async function qgGerar20ComAnuncio(){
   var sel=document.getElementById('qgQtd'); if(sel) sel.value='20';
-  if(anunciosAtivos()){
+  if(travasAnuncioAtivas()){
     var ok=await mostrarAnuncioPremiado('questoes-ia-20');
     if(!ok){ toast('Sem problema — até 10 questões são livres ⚡'); return; }
   }
   qgPremioLiberado=true;
-  if(anunciosAtivos()){ liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar(); atualizarAcessosAnuncio(); }
+  if(travasAnuncioAtivas()){ liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar(); atualizarAcessosAnuncio(); }
   try{ await qgGerar(); }finally{ qgPremioLiberado=false; }
 }
 /* ===== Premiado que libera acesso =====
@@ -8884,13 +8897,13 @@ function liberacoesAnuncio(){
     DB.anunciosLiberacoes={questoesAte:0,rankingAte:0,cronogramaCreditos:0};
   return DB.anunciosLiberacoes;
 }
-function questoesLiberadas(){ return !anunciosAtivos() || Number(liberacoesAnuncio().questoesAte)>Date.now(); }
-function rankingLiberado(){ return !anunciosAtivos() || Number(liberacoesAnuncio().rankingAte)>Date.now(); }
+function questoesLiberadas(){ return !travasAnuncioAtivas() || Number(liberacoesAnuncio().questoesAte)>Date.now(); }
+function rankingLiberado(){ return !travasAnuncioAtivas() || Number(liberacoesAnuncio().rankingAte)>Date.now(); }
 function fmtHoraAnuncio(ts){ var d=new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function atualizarAcessosAnuncio(){
   var qCard=document.getElementById('questAcessoCard'), qStatus=document.getElementById('questAcessoStatus'), qBtn=document.getElementById('questAcessoBtn');
   if(qCard){
-    if(!anunciosAtivos()){ qCard.style.display='none'; }
+    if(!travasAnuncioAtivas()){ qCard.style.display='none'; }
     else{
       qCard.style.display='block';
       var qOk=questoesLiberadas();
@@ -8901,7 +8914,7 @@ function atualizarAcessosAnuncio(){
   var rCard=document.getElementById('rkAcessoCard'), rStatus=document.getElementById('rkAcessoStatus'), rBtn=document.getElementById('rkAcessoBtn');
   var rOk=rankingLiberado();
   if(rCard){
-    if(!anunciosAtivos()){ rCard.style.display='none'; }
+    if(!travasAnuncioAtivas()){ rCard.style.display='none'; }
     else{
       rCard.style.display='block';
       if(rStatus) rStatus.textContent=rOk?'✅ Ranking liberado por hoje':'🔒 Ranking bloqueado';
@@ -8918,7 +8931,7 @@ function atualizarAcessosAnuncio(){
 }
 var _liberandoQuestoes=false;
 async function liberarQuestoesComAnuncio(){
-  if(!anunciosAtivos()){ atualizarAcessosAnuncio(); return true; }
+  if(!travasAnuncioAtivas()){ atualizarAcessosAnuncio(); return true; }
   if(_liberandoQuestoes) return false;
   _liberandoQuestoes=true;
   var btn=document.getElementById('questAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio… se não abrir, libera sozinho'; }
@@ -8943,7 +8956,7 @@ function garantirAcessoQuestoes(){
   return false;
 }
 async function liberarRankingComAnuncio(){
-  if(!anunciosAtivos()){ atualizarAcessosAnuncio(); if(typeof renderRanking==='function') renderRanking(); return true; }
+  if(!travasAnuncioAtivas()){ atualizarAcessosAnuncio(); if(typeof renderRanking==='function') renderRanking(); return true; }
   var btn=document.getElementById('rkAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio…'; }
   var ok=await mostrarAnuncioPremiado('liberar-ranking');
   if(ok){
@@ -8959,7 +8972,7 @@ async function liberarRankingComAnuncio(){
   return !!ok;
 }
 async function garantirAcessoCronograma(){
-  if(!anunciosAtivos()) return true;
+  if(!travasAnuncioAtivas()) return true;
   var lib=liberacoesAnuncio();
   if(Number(lib.cronogramaCreditos)>0 || window._cronogramaLiberadoEmCurso) return true;
   var ok=await mostrarAnuncioPremiado('liberar-cronograma');
@@ -8969,7 +8982,7 @@ async function garantirAcessoCronograma(){
   return true;
 }
 async function garantirCorrecaoIAComAnuncio(local){
-  if(!anunciosAtivos()) return true;
+  if(!travasAnuncioAtivas()) return true;
   var ok=await mostrarAnuncioPremiado(local||'liberar-correcao-ia');
   if(!ok) toast('Anúncio não concluído — correção com IA não liberada');
   return !!ok;
