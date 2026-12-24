@@ -3446,7 +3446,7 @@ function tituloCase(str){
 
 function limparTopicoEdital(x){
   var t=String(x||'').replace(/[•●▪◦·]/g,' ').replace(/\s+/g,' ').trim();
-  t=t.replace(/^[-–—*]+\s*/,'');
+  t=t.replace(/^[-–—*:;,.]+\s*/,'');
   /* tira numeração repetida: "1. Ortografia", "1.1 Crase", "15) questões" */
   for(var i=0;i<3;i++){
     var novo=t.replace(/^\d+(?:\.\d+){0,5}\s*[.)-]\s+/,'').replace(/^\d+(?:\.\d+){0,5}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/,'');
@@ -3481,7 +3481,11 @@ function dividirTopicosEdital(texto){
   t=t.replace(/\.\s+\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,'; ');
   t=t.replace(/^\d{1,2}\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/,'');
   var out=[], vistos={};
-  t.split(/;|\n/).forEach(function(parte){
+  /* Lista separada so por virgulas ("interpretacao, gramatica,
+     ortografia, sintaxe") e lista de topicos, nao um topico so.
+     Com ";" presente, virgula e interna do topico e nao quebra. */
+  var separador=(t.indexOf(';')===-1 && (t.match(/,/g)||[]).length>=3)?/;|\n|\s\|\s|,/:/;|\n|\s\|\s/;
+  t.split(separador).forEach(function(parte){
     /* Bloco longo sem separador claro: quebra em frases em vez de
        descartar o bloco (e a disciplina) inteiro. */
     var pedacos=[parte];
@@ -3593,6 +3597,21 @@ function parseEdital(txt,cargo){
     return s.length>=3 && s.length<100 && s===s.toLocaleUpperCase('pt-BR')
       && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{3}/.test(s) && !/[.!?;]$/.test(s) && !/\d/.test(s);
   }
+  /* Titulo curto em caixa de titulo ("Legislação Institucional",
+     "Língua Portuguesa") sozinho na linha: e titulo, nao continuacao
+     da linha anterior nem cola com os topicos da linha seguinte.
+     Sem isto, materia numa linha e topicos na outra colavam numa
+     linha so e a materia sumia ("Não consegui organizar"). */
+  function ehTituloCurto(s){
+    var t=String(s||'').trim();
+    if(t.length<3||t.length>80||/[.;:,!?]$/.test(t)||/\d/.test(t)) return false;
+    var palavras=t.split(/\s+/);
+    if(palavras.length>7) return false;
+    return palavras.every(function(w){
+      return /^(de|da|do|das|dos|e|em|no|na|nos|nas|ao|à|a|o)$/i.test(w)
+        || /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(w);
+    }) && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(t);
+  }
   function ehCabecalho(line){
     var normal=normalizarCabecalhoEdital(line);
     if(tituloProibido(line)) return true;
@@ -3611,16 +3630,28 @@ function parseEdital(txt,cargo){
     if(/^[^:;]{3,80}:$/.test(line) && line===line.toLocaleUpperCase('pt-BR')) return true;
     if(/^\d+(?:\.\d+){0,5}\s*[.)-]?\s+/.test(line)) return true;
     if(ehCaixaAlta(line)) return true;
+    if(ehTituloCurto(line)) return true;
     return false;
   }
   /* Junta linhas quebradas pelo PDF: continuação de parágrafo/lista */
   var brutas=separarCabecalhosEdital(String(txt||'').split(/\r?\n/)).map(function(x){
-    return x.replace(/[•●▪◦·]/g,' ').replace(/^\s*#{1,6}\s*/,'').replace(/^\s*[-–—*]+\s+/,'').replace(/\s+/g,' ').trim();
+    /* Marcador de lista preservado: cada item e um topico proprio,
+       nunca continuacao do item/titulo anterior. */
+    var itemLista=/^\s*(?:[-–—*•●▪◦·]|\d{1,2}[.)])\s+\S/.test(x) && !/^\s*\d{1,2}(?:\.\d{1,2})+\s/.test(x);
+    var limpa=x.replace(/[•●▪◦·]/g,' ').replace(/^\s*#{1,6}\s*/,'').replace(/^\s*[-–—*]+\s+/,'').replace(/\s+/g,' ').trim();
+    return (itemLista && !/^\d/.test(limpa)?'• ':'')+limpa;
   }).filter(function(x){return x.length>=3 && !/^\d{1,4}$/.test(x);});
   var linhas=[];
   brutas.forEach(function(line){
     var ant=linhas[linhas.length-1];
-    var continua=ant && !ehCabecalho(line)
+    /* Titulo de materia/grupo nao cola com a linha seguinte, e item
+       de lista nao cola com o anterior: era assim que o conteudo
+       colado/da IA ("Materia\ntopico, topico..." ou bullets)
+       virava uma linha so e nenhuma materia era identificada. */
+    var antEhTitulo=ant && (ehCaixaAlta(ant) || ehTituloCurto(ant)
+      || /^[^:;]{3,80}:$/.test(ant)
+      || conhecidas.some(function(m){return normalizarCabecalhoEdital(m)===normalizarCabecalhoEdital(ant);}));
+    var continua=ant && !antEhTitulo && !/^•\s/.test(line) && !ehCabecalho(line)
       && !/^conhecimentos (basicos|gerais|especificos)\b/.test(normalizarCabecalhoEdital(ant))
       && (/[;,:-]$/.test(ant) || /^[a-zà-ÿ]/.test(line) || !/[.;:]$/.test(ant));
     if(continua) linhas[linhas.length-1]=ant.replace(/-$/,'')+' '+line;
@@ -3637,7 +3668,9 @@ function parseEdital(txt,cargo){
     assuntoAtual=null; aguardandoMateria=false;
     return true;
   }
-  linhas.forEach(function(line){
+  linhas.forEach(function(line,idxLinha){
+    var itemListaLinha=/^•\s/.test(line);
+    line=line.replace(/^•\s+/,'');
     var normal=normalizarCabecalhoEdital(line);
     if(/^(importante|observacao|atencao)\b/.test(normal)) return;
     if(/https?:|www\./.test(line)) return;
@@ -3689,6 +3722,10 @@ function parseEdital(txt,cargo){
       return;
     }
     var inline=conhecidaTitulo(line,false);
+    /* Item de lista sem dois-pontos e topico, mesmo se o nome dele
+       for de uma disciplina conhecida ("- Seguridade social" dentro
+       de Direito Previdenciario nao vira materia nova). */
+    if(itemListaLinha && inline && !inline.resto){ adicionarTopicos(line); return; }
     if(inline && !inline.resto && aguardandoMateria && cargo
       && normalizarCabecalhoEdital(cargo).indexOf(normal)>=0) return;
     if(inline){
@@ -3715,6 +3752,18 @@ function parseEdital(txt,cargo){
       if(aguardandoMateria && cargo && normalizarCabecalhoEdital(cargo).indexOf(normal)>=0) return;
       iniciar(line); return;
     }
+    /* Materia desconhecida em caixa de titulo, com os topicos na
+       linha seguinte (lista com ";" / "," ou item numerado): e
+       materia nova, nao topico da anterior. */
+    if(!itemListaLinha && ehTituloCurto(line) && !tituloProibido(line)){
+      var prox=String(linhas[idxLinha+1]||'').replace(/^•\s+/,'');
+      var proxEhTopicos=/;/.test(prox) || (prox.match(/,/g)||[]).length>=2
+        || /^\d+(?:\.\d+)*\s*[.)-]?\s+\S/.test(prox);
+      if(aguardandoMateria || proxEhTopicos){
+        if(aguardandoMateria && cargo && normalizarCabecalhoEdital(cargo).indexOf(normal)>=0) return;
+        if(iniciar(line)) return;
+      }
+    }
     if(pulandoHabilidades) return;
     if(!matAtual && aguardandoMateria && grupoAtual) materiaDoGrupo();
     adicionarTopicos(line);
@@ -3729,17 +3778,38 @@ function parseEdital(txt,cargo){
   });
   return {materias:materias,ordem:ordem,grupos:grupos,cargo:cargo||''};
 }
+/* Tira o lixo pontual (materia que e regra de prova, topico vazio/
+   proibido) sem derrubar o conteudo inteiro: um topico ruim no
+   meio de dezenas nao pode virar "Não consegui organizar". */
+function sanitizarEstruturaEdital(parsed){
+  if(!parsed||!parsed.ordem) return parsed;
+  parsed.ordem=parsed.ordem.filter(function(nome){
+    if(/conteudo do edital|das provas|importante|criterios|objetos de avaliacao|\bgex\b|gerencias executivas|cidade de realizacao|quadro de vagas|lotacao/i.test(normalizarCabecalhoEdital(nome))){
+      delete parsed.materias[nome]; return false;
+    }
+    parsed.materias[nome]=(parsed.materias[nome]||[]).filter(function(a){
+      a.topicos=(a.topicos||[]).filter(function(t){ return !!limparTopicoEdital(t); });
+      if(!a.topicos.length && limparTopicoEdital(a.assunto)) a.topicos=[a.assunto];
+      return a.topicos.length>0;
+    });
+    if(!parsed.materias[nome].length){ delete parsed.materias[nome]; return false; }
+    return true;
+  });
+  return parsed;
+}
 function estruturaEditalValida(parsed){
   if(!parsed||!parsed.ordem||!parsed.ordem.length) return {ok:false,totalTopicos:0,motivo:'nenhuma matéria de verdade foi identificada'};
   if(estruturaTemVazamentoPrompt(parsed)) return {ok:false,totalTopicos:0,vazamento:true,motivo:'entrou instrução/exemplo do pedido no lugar de conteúdo de verdade'};
-  var total=0, ruim=false;
+  sanitizarEstruturaEdital(parsed);
+  if(!parsed.ordem.length) return {ok:false,totalTopicos:0,motivo:'nenhuma matéria de verdade foi identificada'};
+  var total=0, ruins=0;
   parsed.ordem.forEach(function(nome){
-    if(/conteudo do edital|das provas|importante|criterios|objetos de avaliacao|\bgex\b|gerencias executivas|cidade de realizacao|quadro de vagas|lotacao/i.test(normalizarCabecalhoEdital(nome))) ruim=true;
     (parsed.materias[nome]||[]).forEach(function(a){
-      (a.topicos||[]).forEach(function(t){ if(limparTopicoEdital(t)) total++; else ruim=true; });
+      (a.topicos||[]).forEach(function(t){ if(limparTopicoEdital(t)) total++; else ruins++; });
     });
   });
-  return {ok:!ruim&&total>=3,totalTopicos:total,motivo:ruim?'entrou regra de prova no lugar de conteúdo':'poucos tópicos nomeados ('+total+')'};
+  var ok=total>=3 && ruins<=Math.max(2,Math.ceil(total*0.25));
+  return {ok:ok,totalTopicos:total,motivo:ok?'':(ruins?'entrou regra de prova no lugar de conteúdo':'poucos tópicos nomeados ('+total+')')};
 }
 
 function agruparSubtopicos(lista,maxPorTarefa){
@@ -4056,7 +4126,20 @@ function normalizarTextoConteudoIA(texto){
   t=t.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/`([^`]+)`/g,'$1');
   var linhas=t.split('\n').map(function(l){
     var tituloMd=/^\s*#{1,6}\s+/.test(l);
+    /* Tabela markdown ("| Materia | topico; topico |") vira
+       "MATERIA: topico; topico"; cabecalho/separador somem. */
+    if(/^\s*\|.*\|\s*$/.test(l)){
+      var celulas=l.split('|').map(function(c){return c.trim();}).filter(Boolean);
+      if(!celulas.length || celulas.every(function(c){return /^:?-{2,}:?$/.test(c);})) return '';
+      if(celulas.length>=2 && /^(materia|disciplina)$/i.test(normalizarCabecalhoEdital(celulas[0]))) return '';
+      if(celulas.length>=2) return celulas[0].toUpperCase()+': '+celulas.slice(1).join('; ');
+      l=celulas[0]||'';
+    }
+    /* Item de lista marcado: depois ele entra como topico da
+       materia acima, separado por ";", sem colar nos vizinhos. */
+    var itemLista=/^\s*[-•*–—]\s+\S/.test(l);
     l=l.replace(/^\s*#{1,6}\s*/,'').replace(/^\s*>\s*/,'').replace(/^\s*[-•*–—]\s+/,'').replace(/\s+/g,' ').trim();
+    if(itemLista && l) l='• '+l;
     /* Titulo markdown de materia ("### Direito Tributário") vira
        "DIREITO TRIBUTÁRIO:" — sem os dois-pontos o parser junta o
        titulo com a linha de topicos e a materia some no grupo. */
@@ -4078,7 +4161,12 @@ function normalizarTextoConteudoIA(texto){
     var grupoInline=l.match(/^(conhecimentos\s+(?:básicos|basicos|gerais|específicos|especificos))\s*[-–—:]\s*(.+)$/i);
     if(grupoInline){ out.push(grupoInline[1].toUpperCase()); l=grupoInline[2].trim(); if(!l) return; }
     var rotulo=l.match(/^(?:matéria|materia|disciplina)\s*:\s*(.+)$/i);
-    if(rotulo) l=rotulo[1].trim();
+    if(rotulo){
+      l=rotulo[1].trim();
+      /* "Matéria: Legislação Institucional" e titulo mesmo se a
+         disciplina nao estiver na lista de conhecidas. */
+      if(l.indexOf(':')<0 && l.indexOf(';')<0 && l.split(/\s+/).length<=9) l=l.toUpperCase()+':';
+    }
     /* "Conteúdo: a; b; c" / "Tópicos: ..." sob a matéria: o rótulo
        não é matéria nem tópico, só o que vem depois dele. */
     var rotuloTop=l.match(/^(?:conteúdo|conteudo|tópicos|topicos|assuntos|programa)\s*:\s*(.+)$/i);
@@ -4090,7 +4178,7 @@ function normalizarTextoConteudoIA(texto){
     if(matNum && disciplinasIA.indexOf(normalizarCabecalhoEdital(matNum[1]))>=0)
       l=matNum[1].trim().toUpperCase()+': '+matNum[2].trim();
     /* Disciplina conhecida sozinha na linha e titulo de materia. */
-    if(disciplinasIA.indexOf(normalizarCabecalhoEdital(l))>=0)
+    if(!/^•\s/.test(l) && disciplinasIA.indexOf(normalizarCabecalhoEdital(l))>=0 && !/:$/.test(l))
       l=l.toUpperCase()+':';
     /* Titulo de materia numerado sozinho ("1. Língua Portuguesa")
        vira titulo em caixa alta; senao o parser le como topico. */
@@ -4107,9 +4195,26 @@ function normalizarTextoConteudoIA(texto){
       var antLinha=out[out.length-1]||'';
       var conhecidaNum=disciplinasIA.indexOf(normalizarCabecalhoEdital(tituloNum[2]))>=0;
       var recomeca=/^1[.)]\s+\S/.test(proxLinha) && parseInt(tituloNum[1],10)>1;
+      /* "1. Materia" seguido de "1.1 topico" / "2. Materia" de
+         "2.1 topico": a numeracao do subtopico denuncia a materia. */
+      var subtopicoDaMateria=new RegExp('^'+tituloNum[1]+'\\.\\d+\\s').test(proxLinha);
       var depoisDeTitulo=/^conhecimentos\s/i.test(antLinha)||/^[^:;]{3,80}:$/.test(antLinha);
-      if(conhecidaNum || (recomeca && !depoisDeTitulo))
+      if(conhecidaNum || subtopicoDaMateria || (recomeca && !depoisDeTitulo))
         l=tituloNum[2].trim().toUpperCase()+':';
+    }
+    /* Bullet sob a materia: junta na linha dela com ";", um
+       topico por item. Bullet que e a propria materia (titulo com
+       dois-pontos) fica linha propria. */
+    if(/^•\s/.test(l)){
+      var item=l.replace(/^•\s+/,'');
+      var antOut=out[out.length-1]||'';
+      var itemEhMateria=/^[^:;]{3,80}:\s*\S/.test(item)
+        && disciplinasIA.indexOf(normalizarCabecalhoEdital(item.split(':')[0]))>=0;
+      if(antOut && !itemEhMateria && !/^conhecimentos\s/i.test(antOut)){
+        out[out.length-1]=antOut.replace(/[;\s]+$/,'')+(/:$/.test(antOut.trim())?' ':'; ')+item;
+        return;
+      }
+      l=item;
     }
     out.push(l);
   });
@@ -4127,7 +4232,7 @@ function normalizarTextoConteudoIA(texto){
    foi assim que texto generico passava e quebrava na conferencia. */
 function validarConteudoIA(texto,cargo){
   var norm=normalizarTextoConteudoIA(texto);
-  if(norm.length<200) return {ok:false,texto:norm,motivo:'texto curto demais'};
+  if(norm.length<100) return {ok:false,texto:norm,motivo:'texto curto demais'};
   /* IA repetiu o exemplo/instrucao do pedido: invalida, tenta de
      novo. Nunca vira materia/topico, nunca entra no cache. */
   if(detectarVazamentoPromptConteudo(norm))
@@ -4904,9 +5009,42 @@ function detectarMateriasDoEdital(silencioso,origem){
   if(!String(fonte||'').trim()){ if(!silencioso) toast('Envie o PDF ou cole o conteúdo programático primeiro'); return null; }
   if(origem) window._origemConteudoEdital=origem;
   var origemAtual=origem||window._origemConteudoEdital||(window._editalTextoIntegral?'arquivo':'colado');
-  var recorte=extrairConteudoProgramatico(fonte,cargo);
   var preview=document.getElementById('estruturaEditalPreview');
-  if(!recorte.trim()){
+  /* Tenta organizar de mais de um jeito e fica com o melhor:
+     1) recorte do edital pelo cargo; 2) texto normalizado (markdown,
+     bullets, tabela, "Matéria:/Tópicos:", materia numa linha e
+     topicos na outra — formatos da IA e de texto colado que antes
+     davam "Não consegui organizar esse conteúdo"); 3) normalizado
+     sem cargo; 4) normalizado direto, so sem regras de prova e com
+     um bloco de especificos (nunca mistura outro cargo). */
+  function avaliarCandidato(textoCandidato){
+    if(!textoCandidato || !String(textoCandidato).trim()) return null;
+    var parsedC=fundirMateriasEquivalentes(parseEdital(textoCandidato,cargo));
+    var valC=estruturaEditalValida(parsedC);
+    return {recorte:textoCandidato,parsed:parsedC,validacao:valC,
+      pontos:(valC.ok?100000:0)+(parsedC.ordem.length*20)+valC.totalTopicos};
+  }
+  var recorteOriginal=extrairConteudoProgramatico(fonte,cargo);
+  var melhor=avaliarCandidato(recorteOriginal);
+  if(melhor) melhor.pontos+=30; /* recorte do edital tem preferencia no empate */
+  var precisaAlternativa=!melhor || !melhor.validacao.ok || String(fonte).length<=60000;
+  if(precisaAlternativa && typeof normalizarTextoConteudoIA==='function'){
+    var normalizado=normalizarTextoConteudoIA(fonte);
+    if(normalizado && normalizado!==String(fonte).trim()){
+      var candidatosAlt=[extrairConteudoProgramatico(normalizado,cargo),
+                         extrairConteudoProgramatico(normalizado,'')];
+      var normTxtAlt=normalizarCabecalhoEdital(normalizado);
+      var temRegrasAlt=/(das inscricoes|disposicoes gerais|disposicoes finais|resultado final|folha de respostas|local de prova|quadro de vagas|lotacao)/.test(normTxtAlt);
+      if(!temRegrasAlt && (normTxtAlt.match(/conhecimentos especificos/g)||[]).length<=1)
+        candidatosAlt.push(normalizado);
+      candidatosAlt.forEach(function(cand){
+        var avaliado=avaliarCandidato(cand);
+        if(avaliado && (!melhor || avaliado.pontos>melhor.pontos)) melhor=avaliado;
+      });
+    }
+  }
+  var recorte=melhor?melhor.recorte:'';
+  if(!recorte.trim() || !melhor.validacao.ok && !recorteOriginal.trim()){
     window._estruturaEdital=null; window._pesosEdital=null;
     /* O aviso de "regras da prova" é só do arquivo/PDF ou do texto
        colado. Texto pesquisado pela IA nunca mostra esse card:
@@ -4917,8 +5055,8 @@ function detectarMateriasDoEdital(silencioso,origem){
     return null;
   }
   if(recorte!==txt){ el.value=recorte; window._editalPreview=recorte; salvarRascunhoEdital(); }
-  var parsed=fundirMateriasEquivalentes(parseEdital(recorte,cargo));
-  var validacao=estruturaEditalValida(parsed);
+  var parsed=melhor.parsed;
+  var validacao=melhor.validacao;
   if(!validacao.ok){
     window._estruturaEdital=null; window._pesosEdital=null;
     if(preview) preview.innerHTML='<div class="card" style="margin-top:12px;border-color:var(--danger)"><h4>⚠️ Não consegui organizar esse conteúdo</h4><div class="muted" style="margin-top:6px;line-height:1.55">'+(origemAtual==='ia'?'Tente pesquisar de novo ou cole o conteúdo programático do edital na <b>Opção 1</b>.':'Cole a parte do conteúdo programático do cargo e toque em Detectar de novo.')+'</div></div>';
