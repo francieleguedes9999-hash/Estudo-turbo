@@ -649,6 +649,13 @@ html.ads-on.musica-on .toast{bottom:calc(204px + env(safe-area-inset-bottom,0px)
 @keyframes eqpula{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
 @media(min-width:700px){.mini-player{width:min(640px,calc(100% - 40px))}}
 
+.tool-card.musica-destaque{background:linear-gradient(120deg,#2A1B3D,#3D1B2E);border:1px solid #B388FF}
+html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1E8FF,#FFE8F4);border:1px solid #B388FF}
+.musica-item-wrap{display:flex;gap:8px;align-items:stretch}
+.musica-item-wrap .musica-item{flex:1;min-width:0}
+.musica-apagar{flex:0 0 auto;width:46px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:17px;cursor:pointer}
+.musica-importar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:16px;border:2px dashed #B388FF;background:var(--surface2);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="editais-facil.js"></script>
@@ -1618,6 +1625,13 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="muted" id="musicaTimerAviso" style="margin-top:8px"></div>
     </div>
     <div class="card"><div class="muted">💡 <b>Como usar:</b> toque numa música, volte para Questões, Cronograma, Flashcards ou qualquer ferramenta — ela segue tocando. O controlezinho fica embaixo da tela para pausar, trocar ou parar sem sair do que você está fazendo. Volume baixinho ajuda a não distrair. 🎧</div></div>
+    <div class="section-label"><h3>📁 MINHAS MÚSICAS</h3></div>
+    <div class="card">
+      <button type="button" class="musica-importar" onclick="document.getElementById('musicaArquivo').click()">📁 Importar músicas do meu celular</button>
+      <input type="file" id="musicaArquivo" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.webm" multiple style="display:none" onchange="musicaImportar(this.files);this.value=''">
+      <div class="muted" style="margin-top:10px">Suas músicas ficam guardadas <b>só neste aparelho</b>, dentro do app. Depois de importar, toque numa música e continue usando qualquer ferramenta — ela segue tocando, igual às outras. 🎧</div>
+    </div>
+    <div class="musica-lista" id="musicaListaImportadas"></div>
     <div class="section-label"><h3>🎼 CLÁSSICAS</h3></div>
     <div class="musica-lista" id="musicaListaClassicas"></div>
     <div class="section-label"><h3>💜 ESTILO BTS</h3></div>
@@ -1968,7 +1982,7 @@ var I18N = {
   hs_streak:'dias seguidos', hs_revisoes:'revisões hoje', hs_perc:'acerto', sec_ferramentas:'FERRAMENTAS',
   tool_gerar_l:'Gerar Cronograma', tool_gerar_s:'Escolha dias, estilo e matérias',
   tool_crono_l:'Meu Cronograma', tool_quest_l:'Questões', tool_flash_l:'Flashcards', tool_resumos_l:'Resumos',
-  tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudar',
+  tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudar', tool_musica_s:'Clássicas, estilo BTS 💜 e suas músicas — toca em qualquer ferramenta',
   tool_tradutor_l:'Tradutor', tool_videoaulas_l:'Videoaulas', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais', tool_vade_l:'Vade Mecum',
   nav_inicio:'Início', nav_crono:'Crono', nav_sequencia:'Sequência', nav_revisao:'Revisão', nav_perfil:'Perfil',
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
@@ -2028,7 +2042,7 @@ var I18N = {
   hs_streak:'day streak', hs_revisoes:'reviews today', hs_perc:'accuracy', sec_ferramentas:'TOOLS',
   tool_gerar_l:'Generate Schedule', tool_gerar_s:'Choose days, style and subjects',
   tool_crono_l:'My Schedule', tool_quest_l:'Questions', tool_flash_l:'Flashcards', tool_resumos_l:'Summaries',
-  tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro', tool_musica_l:'Study Music',
+  tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro', tool_musica_l:'Study Music', tool_musica_s:'Classical, BTS style 💜 and your own songs',
   tool_tradutor_l:'Translator', tool_videoaulas_l:'Video Lessons', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps', tool_vade_l:'Vade Mecum',
   nav_inicio:'Home', nav_crono:'Schedule', nav_sequencia:'Streak', nav_revisao:'Review', nav_perfil:'Profile',
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
@@ -2088,7 +2102,7 @@ var I18N = {
   hs_streak:'días seguidos', hs_revisoes:'repasos hoy', hs_perc:'acierto', sec_ferramentas:'HERRAMIENTAS',
   tool_gerar_l:'Generar cronograma', tool_gerar_s:'Elige días, estilo y materias',
   tool_crono_l:'Mi Cronograma', tool_quest_l:'Preguntas', tool_flash_l:'Tarjetas', tool_resumos_l:'Resúmenes',
-  tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudiar',
+  tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudiar', tool_musica_s:'Clásicas, estilo BTS 💜 y tus canciones',
   tool_tradutor_l:'Traductor', tool_videoaulas_l:'Videoclases', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales', tool_vade_l:'Vade Mecum',
   nav_inicio:'Inicio', nav_crono:'Cronograma', nav_sequencia:'Racha', nav_revisao:'Repaso', nav_perfil:'Perfil',
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
@@ -2501,7 +2515,7 @@ var TOOLS=[
   {id:'erros', icon:'🚨', labelKey:'tool_erros_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
   {id:'seq', icon:'🔥', labelKey:'tool_seq_l', color:'linear-gradient(135deg,#FFC53D,#FF4D6D)'},
   {id:'pomo', icon:'⏱️', labelKey:'tool_pomo_l', color:'linear-gradient(135deg,#42D6FF,#7C5CFF)'},
-  {id:'musica', icon:'🎵', labelKey:'tool_musica_l', color:'linear-gradient(135deg,#B388FF,#FF4D9E)'},
+  {id:'musica', icon:'🎵', labelKey:'tool_musica_l', color:'linear-gradient(135deg,#B388FF,#FF4D9E)', featured:true, subKey:'tool_musica_s'},
   {id:'videoaulas', icon:'▶️', labelKey:'tool_videoaulas_l', color:'linear-gradient(135deg,#FF4D4D,#FF9257)'},
   {id:'tradutor', icon:'🌐', labelKey:'tool_tradutor_l', color:'linear-gradient(135deg,#34D1BF,#42D6FF)'},
   {id:'temas', icon:'🎨', labelKey:'tool_temas_l', color:'linear-gradient(135deg,#FF4D9E,#7C5CFF)'}
@@ -2730,7 +2744,7 @@ function vaAssistir(idx){
 function renderToolGrid(){
   var el=document.getElementById('toolGrid'); if(!el) return;
   var grupos=[
-    {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo','musica']},
+    {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo']},
     {nome:'📚 Estudar o conteúdo', ids:['videoaulas','pdf','vademecum','resumos','mapas','flash']},
     {nome:'📊 Praticar e testar', ids:['quest','redacao','caso','ranking']},
     {nome:'🔁 Revisar e corrigir', ids:['revisao','erros']},
@@ -2738,7 +2752,7 @@ function renderToolGrid(){
   ];
   function card(t){
     var label=T(t.labelKey), sub=t.subKey?T(t.subKey):'';
-    return '<div class="tool-card'+(t.featured?' featured':'')+'" onclick="navigate(\'screen-'+t.id+'\')">'+
+    return '<div class="tool-card'+(t.featured?' featured':'')+(t.id==='musica'?' musica-destaque':'')+'" onclick="navigate(\'screen-'+t.id+'\')">'+
       '<div class="tool-badge" style="background:'+t.color+'">'+iconeTool(t)+'</div>'+
       '<div><span class="label">'+label+'</span>'+(sub?'<br><small>'+sub+'</small>':'')+'</div>'+
     '</div>';
@@ -2753,7 +2767,7 @@ function renderToolGrid(){
       '<span class="q-acc-ico">'+ico+'</span><span class="q-acc-txt"><b>'+nome+'</b><span>'+itens.length+' ferramentas</span></span>'+
       '<span class="q-acc-seta" aria-hidden="true">⌄</span></button>'+
       '<div class="q-acc-body"><div class="tool-grid-inner">'+itens.map(card).join('')+'</div></div></div>';
-  }).join('');
+  }).join('') + (function(){ var tm=TOOLS.find(function(t){return t.id==='musica';}); return tm?card(tm):''; })();
 }
 function navigate(id){
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
@@ -14101,7 +14115,13 @@ var FAIXAS=[
 function faixaPorId(id){ for(var i=0;i<FAIXAS.length;i++) if(FAIXAS[i].id===id) return FAIXAS[i]; return FAIXAS[0]; }
 
 var M={ctx:null,master:null,faixaGain:null,verb:null,atual:null,tocando:false,pausado:false,
-       eventos:[],dur:0,idx:0,ciclo:0,timer:null,nosAmbiente:[],desligarEm:0};
+       eventos:[],dur:0,idx:0,ciclo:0,timer:null,nosAmbiente:[],desligarEm:0,
+       importada:null,importadas:[],audio:null,urlImportada:null};
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function faixaExibicao(){
+  if(M.importada) return {icone:'📁',cor:'linear-gradient(135deg,#B388FF,#FF4D9E)',titulo:M.importada.nome,autor:'Minha música importada'};
+  return M.atual||faixaPorId(pref.faixa);
+}
 
 function garantirCtx(){
   if(M.ctx) return M.ctx;
@@ -14246,6 +14266,7 @@ function pararInterno(){
   M.eventos=[]; M.idx=0;
 }
 function iniciarFaixa(faixa){
+  pararImportada();
   var ctx=garantirCtx();
   if(!ctx){ if(typeof toast==='function') toast('🎵 Este aparelho não deixou tocar o som agora.'); return false; }
   pararInterno();
@@ -14266,9 +14287,10 @@ function iniciarFaixa(faixa){
 }
 function midiaSessao(){
   try{
-    if(!('mediaSession' in navigator)||!M.atual) return;
+    if(!('mediaSession' in navigator)||!M.tocando) return;
+    var fx=faixaExibicao();
     navigator.mediaSession.metadata=new MediaMetadata({
-      title:M.atual.titulo, artist:M.atual.autor, album:'Estudo Turbo IA — Música para estudar'});
+      title:fx.titulo, artist:fx.autor, album:'Estudo Turbo IA — Música para estudar'});
     navigator.mediaSession.setActionHandler('play',function(){ musicaAlternar(true); });
     navigator.mediaSession.setActionHandler('pause',function(){ musicaAlternar(false); });
     navigator.mediaSession.setActionHandler('nexttrack',function(){ musicaProxima(); });
@@ -14284,6 +14306,12 @@ window.musicaTocar=function(id){
     toast(faixa.icone+' Tocando: '+faixa.titulo+' — pode trocar de ferramenta 🎧');
 };
 window.musicaAlternar=function(forcar){
+  if(M.importada&&M.audio){
+    var quer=(typeof forcar==='boolean')?forcar:M.pausado;
+    if(quer){ var pr=M.audio.play(); if(pr&&pr.catch) pr.catch(function(){}); M.pausado=false; }
+    else { M.audio.pause(); M.pausado=true; }
+    atualizarUI(); midiaSessao(); return;
+  }
   if(!M.atual||!M.tocando){ iniciarFaixa(faixaPorId(pref.faixa)); return; }
   var ctx=garantirCtx(); if(!ctx) return;
   var querTocar=(typeof forcar==='boolean')?forcar:M.pausado;
@@ -14292,6 +14320,13 @@ window.musicaAlternar=function(forcar){
   atualizarUI(); midiaSessao();
 };
 function trocar(delta){
+  if(M.importada&&M.importadas.length){
+    var i=M.importadas.findIndex(function(x){return x.id===M.importada.id;});
+    if(M.importadas.length===1&&M.audio){ M.audio.currentTime=0; var pr=M.audio.play(); if(pr&&pr.catch) pr.catch(function(){}); M.pausado=false; atualizarUI(); return; }
+    var proxImp=M.importadas[(i+delta+M.importadas.length)%M.importadas.length];
+    if(proxImp) musicaTocarImportada(proxImp.id);
+    return;
+  }
   var atual=M.atual?FAIXAS.indexOf(M.atual):FAIXAS.indexOf(faixaPorId(pref.faixa));
   var prox=FAIXAS[(atual+delta+FAIXAS.length)%FAIXAS.length];
   iniciarFaixa(prox);
@@ -14299,6 +14334,7 @@ function trocar(delta){
 window.musicaProxima=function(){ trocar(1); };
 window.musicaAnterior=function(){ trocar(-1); };
 window.musicaParar=function(){
+  pararImportada();
   pararInterno();
   M.atual=null; M.tocando=false; M.pausado=false; M.desligarEm=0;
   if(M.ctx&&M.ctx.state==='suspended') M.ctx.resume();
@@ -14307,6 +14343,7 @@ window.musicaParar=function(){
 window.musicaVolume=function(v){
   pref.volume=Math.max(0,Math.min(100,Number(v)||0)); salvarPref();
   if(M.master&&M.ctx) M.master.gain.setTargetAtTime(Math.pow(pref.volume/100,1.6)*0.9,M.ctx.currentTime,0.05);
+  if(M.audio) M.audio.volume=Math.pow(pref.volume/100,1.3);
 };
 window.musicaTimer=function(min,el){
   pref.timerMin=Number(min)||0; salvarPref();
@@ -14330,7 +14367,7 @@ setInterval(function(){
 },5000);
 
 function itemHtml(f){
-  var ativa=M.atual&&M.atual.id===f.id&&M.tocando;
+  var ativa=!M.importada&&M.atual&&M.atual.id===f.id&&M.tocando;
   var tocando=ativa&&!M.pausado;
   var tag=f.grupo==='classicas'?'Clássica':(f.grupo==='bts'?'Estilo BTS 💜':'Concentração');
   return '<button type="button" class="musica-item'+(ativa?' tocando':'')+'" onclick="musicaTocar(\''+f.id+'\')" aria-label="Tocar '+f.titulo+'">'
@@ -14348,8 +14385,8 @@ function renderListas(){
   });
 }
 function atualizarUI(){
-  renderListas();
-  var faixa=M.atual||faixaPorId(pref.faixa);
+  renderListas(); renderImportadas();
+  var faixa=faixaExibicao();
   var tocando=M.tocando&&!M.pausado;
   var ic=document.getElementById('musicaIconeAgora');
   if(ic) ic.textContent=M.tocando?faixa.icone:'🎧';
@@ -14376,6 +14413,148 @@ function atualizarUI(){
 }
 window.renderMusica=atualizarUI;
 
+
+/* ===== Músicas importadas dela (guardadas só neste aparelho) ===== */
+function abrirBancoMusicas(){
+  return new Promise(function(resolve,reject){
+    if(!window.indexedDB){ reject(new Error('sem banco local')); return; }
+    var req=indexedDB.open('estudoturbo_musicas',1);
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      if(!db.objectStoreNames.contains('faixas')) db.createObjectStore('faixas',{keyPath:'id'});
+    };
+    req.onsuccess=function(){ resolve(req.result); };
+    req.onerror=function(){ reject(req.error); };
+  });
+}
+function idbOperacao(modo,fn){
+  return abrirBancoMusicas().then(function(db){
+    return new Promise(function(resolve,reject){
+      var tx=db.transaction('faixas',modo);
+      var req=fn(tx.objectStore('faixas'));
+      tx.oncomplete=function(){ resolve(req?req.result:undefined); };
+      tx.onerror=function(){ reject(tx.error); };
+      if(req) req.onerror=function(){ reject(req.error); };
+    });
+  });
+}
+function carregarImportadas(){
+  if(!window.indexedDB){ M.importadas=[]; renderImportadas(); return Promise.resolve([]); }
+  return idbOperacao('readonly',function(store){ return store.getAll(); }).then(function(todas){
+    M.importadas=(todas||[]).map(function(x){
+      return {id:x.id,nome:x.nome,tamanho:x.tamanho||0,criadoEm:x.criadoEm||0};
+    }).sort(function(a,b){ return a.criadoEm-b.criadoEm; });
+    renderImportadas();
+    return M.importadas;
+  }).catch(function(){ M.importadas=[]; renderImportadas(); return []; });
+}
+function renderImportadas(){
+  var el=document.getElementById('musicaListaImportadas'); if(!el) return;
+  if(!M.importadas.length){
+    el.innerHTML='<div class="card" style="margin:0"><div class="muted">Nenhuma música importada ainda. Toque em <b>“Importar músicas do meu celular”</b> e escolha os arquivos de música do aparelho. 📁</div></div>';
+    return;
+  }
+  el.innerHTML=M.importadas.map(function(x){
+    var ativa=M.importada&&M.importada.id===x.id&&M.tocando;
+    var tocando=ativa&&!M.pausado;
+    var mb=x.tamanho?(x.tamanho/1048576).toFixed(1).replace('.',',')+' MB':'';
+    return '<div class="musica-item-wrap">'
+      +'<button type="button" class="musica-item'+(ativa?' tocando':'')+'" onclick="musicaTocarImportada(\''+x.id+'\')" aria-label="Tocar '+esc(x.nome)+'">'
+      +'<span class="mi-icone" style="background:linear-gradient(135deg,#B388FF,#FF4D9E)">📁</span>'
+      +'<span class="mi-txt"><b>'+esc(x.nome)+(tocando?'<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>':'')+'</b>'
+      +'<small>Minha música'+(mb?' · '+mb:'')+'</small></span>'
+      +'<span class="mi-play">'+(tocando?'⏸️':'▶️')+'</span></button>'
+      +'<button type="button" class="musica-apagar" aria-label="Apagar '+esc(x.nome)+' do app" onclick="musicaApagarImportada(\''+x.id+'\')">🗑️</button>'
+      +'</div>';
+  }).join('');
+}
+window.musicaImportar=function(arquivos){
+  var lista=Array.prototype.slice.call(arquivos||[]);
+  if(!lista.length) return;
+  var aceitas=lista.filter(function(f){
+    return /^audio\//.test(f.type||'')||/\.(mp3|m4a|aac|ogg|wav|flac|webm)$/i.test(f.name||'');
+  });
+  var grandes=aceitas.filter(function(f){ return f.size>60*1048576; });
+  aceitas=aceitas.filter(function(f){ return f.size<=60*1048576; });
+  if(!aceitas.length){
+    if(typeof toast==='function') toast(grandes.length?'📁 Essa música é grande demais (máx. 60 MB).':'📁 Escolha um arquivo de música (MP3, M4A, OGG...).');
+    return;
+  }
+  var promessas=aceitas.map(function(f,i){
+    var registro={
+      id:'imp-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,8),
+      nome:(f.name||'Música').replace(/\.[^.]+$/,''),
+      tamanho:f.size||0, criadoEm:Date.now()+i, blob:f
+    };
+    return idbOperacao('readwrite',function(store){ return store.put(registro); });
+  });
+  Promise.all(promessas).then(function(){
+    return carregarImportadas();
+  }).then(function(){
+    if(typeof toast==='function')
+      toast('📁 '+aceitas.length+(aceitas.length===1?' música importada':' músicas importadas')+'! Toque nela para ouvir estudando 🎧');
+  }).catch(function(){
+    if(typeof toast==='function') toast('📁 Não consegui guardar a música neste aparelho. Confira o espaço livre.');
+  });
+};
+function garantirAudio(){
+  if(M.audio) return M.audio;
+  var a=document.createElement('audio');
+  a.preload='auto';
+  a.addEventListener('play',function(){ if(M.importada){ M.pausado=false; atualizarUI(); midiaSessao(); } });
+  a.addEventListener('pause',function(){ if(M.importada&&M.tocando){ M.pausado=true; atualizarUI(); midiaSessao(); } });
+  a.addEventListener('ended',function(){
+    if(!M.importada) return;
+    if(M.importadas.length>1) musicaProxima();
+    else musicaParar();
+  });
+  a.addEventListener('error',function(){
+    if(M.importada&&typeof toast==='function') toast('📁 Não consegui tocar essa música. Tente importar de novo.');
+  });
+  document.body.appendChild(a);
+  M.audio=a;
+  return a;
+}
+function pararImportada(){
+  if(M.audio){ try{ M.audio.pause(); M.audio.removeAttribute('src'); M.audio.load(); }catch(e){} }
+  if(M.urlImportada){ try{ URL.revokeObjectURL(M.urlImportada); }catch(e){} M.urlImportada=null; }
+  M.importada=null;
+}
+window.musicaTocarImportada=function(id){
+  if(M.importada&&M.importada.id===id&&M.tocando){ musicaAlternar(); return; }
+  idbOperacao('readonly',function(store){ return store.get(id); }).then(function(registro){
+    if(!registro||!registro.blob) throw new Error('não achei');
+    pararInterno();
+    if(M.ctx&&M.ctx.state==='suspended') M.ctx.resume();
+    pararImportada();
+    var a=garantirAudio();
+    M.urlImportada=URL.createObjectURL(registro.blob);
+    a.src=M.urlImportada;
+    a.volume=Math.pow((pref.volume==null?55:pref.volume)/100,1.3);
+    M.importada={id:registro.id,nome:registro.nome};
+    M.atual=null; M.tocando=true; M.pausado=false;
+    var pr=a.play();
+    if(pr&&pr.catch) pr.catch(function(){
+      if(typeof toast==='function') toast('📁 Toque de novo para tocar a música.');
+    });
+    atualizarUI(); midiaSessao();
+    if(typeof toast==='function') toast('📁 Tocando: '+registro.nome+' — pode trocar de ferramenta 🎧');
+  }).catch(function(){
+    if(typeof toast==='function') toast('📁 Não achei essa música guardada. Importe de novo, por favor.');
+    carregarImportadas();
+  });
+};
+window.musicaApagarImportada=function(id){
+  var item=M.importadas.find(function(x){return x.id===id;});
+  var nome=item?item.nome:'essa música';
+  try{ if(!confirm('Apagar "'+nome+'" do app?\n\nO arquivo original no seu celular NÃO é apagado.')) return; }catch(e){}
+  if(M.importada&&M.importada.id===id) musicaParar();
+  idbOperacao('readwrite',function(store){ return store.delete(id); })
+    .then(function(){ return carregarImportadas(); })
+    .then(function(){ atualizarUI(); if(typeof toast==='function') toast('🗑️ Música apagada do app.'); })
+    .catch(function(){ if(typeof toast==='function') toast('🗑️ Não consegui apagar agora.'); });
+};
+
 /* sair da conta para a música também */
 try{
   if(typeof sair==='function'){
@@ -14389,6 +14568,7 @@ if(pref.timerMin){
   pills.forEach(function(p){ p.classList.toggle('on',Number(p.getAttribute('data-min'))===pref.timerMin); });
 }
 atualizarUI();
+carregarImportadas();
 })();
 </script>
 </body>
