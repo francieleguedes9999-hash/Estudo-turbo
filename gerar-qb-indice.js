@@ -44,26 +44,32 @@ vm.runInContext([
   extrair('function qbPrecisaTexto'),
   extrair('var QB_MATERIA_MAE='),
   extrair('var QB_ASSUNTO_PREFIXO='),
+  extrair('var QB_ASSUNTO_CANONICO='),
+  extrair('var QB_ASSUNTO_SINONIMO='),
+  extrair('function qbAssuntoClassificar'),
+  extrair('function qbLimparAssunto'),
+  extrair('function qbMateriaDoAssuntoEstranho'),
   extrair('function qbNormalizarMateriaAssunto'),
-  'this.qbHashTxt=qbHashTxt;this.qbNormTxt=qbNormTxt;this.qbPrecisaTexto=qbPrecisaTexto;this.qbNormalizarMateriaAssunto=qbNormalizarMateriaAssunto;'+'this.qbCanonBanca=qbCanonBanca;this.qbSepararOrgaoCargo=qbSepararOrgaoCargo;this.qbNivelDe=qbNivelDe;this.qbTipoProvaDe=qbTipoProvaDe;'
+  'this.qbMateriaDoAssuntoEstranho=qbMateriaDoAssuntoEstranho;this.qbHashTxt=qbHashTxt;this.qbNormTxt=qbNormTxt;this.qbPrecisaTexto=qbPrecisaTexto;this.qbNormalizarMateriaAssunto=qbNormalizarMateriaAssunto;'+'this.qbCanonBanca=qbCanonBanca;this.qbSepararOrgaoCargo=qbSepararOrgaoCargo;this.qbNivelDe=qbNivelDe;this.qbTipoProvaDe=qbTipoProvaDe;'
 ].join('\n'), sandbox);
-const { qbNormTxt, qbPrecisaTexto, qbNormalizarMateriaAssunto, qbCanonBanca, qbSepararOrgaoCargo, qbNivelDe, qbTipoProvaDe } = sandbox;
+const { qbMateriaDoAssuntoEstranho, qbNormTxt, qbPrecisaTexto, qbNormalizarMateriaAssunto, qbCanonBanca, qbSepararOrgaoCargo, qbNivelDe, qbTipoProvaDe } = sandbox;
 const W = sandbox.window;
 const MATERIA_CORRIGIDA = Object.assign({}, W.QB_MATERIA_CORRIGIDA || {}, W.QB_MATERIA_CORRIGIDA_EXTRA || {});
 const TEXTOS_BASE = Object.assign({}, W.QB_TEXTOS_BASE || {}, W.QB_TEXTOS_BASE_EXTRA || {});
 
 const qbHashTxt = sandbox.qbHashTxt;
 
-async function fetchPagina(offset) {
+async function fetchPaginaApos(lastId) {
   const cols = 'id,banca,orgao,cargo,materia,assunto,ano,tipo,enunciado,nivel,area,regiao,numero,prova_completa,tipo_prova,texto_base';
-  const url = SUPABASE_URL + '/rest/v1/questoes_banco?select=' + cols + '&order=id.asc&limit=1000&offset=' + offset;
-  for (let tent = 1; tent <= 6; tent++) {
+  const url = SUPABASE_URL + '/rest/v1/questoes_banco?select=' + cols + '&id=gt.' + lastId + '&order=id.asc&limit=1000';
+  for (let tent = 1; tent <= 8; tent++) {
     try {
       const r = await fetch(url, { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' apos id ' + lastId);
       return await r.json();
     } catch (e) {
-      if (tent === 6) throw e;
+      console.log('retry', tent, e.message);
+      if (tent === 8) throw e;
       await new Promise(res => setTimeout(res, 2000 * tent));
     }
   }
@@ -77,18 +83,15 @@ async function fetchPagina(offset) {
   const total = parseInt((rCount.headers.get('content-range') || '0/0').split('/')[1], 10);
   console.log('total no banco:', total);
   if (!total) throw new Error('contagem zerada, nao gerar indice vazio');
-  const offsets = [];
-  for (let o = 0; o < total; o += 1000) offsets.push(o);
-  const paginas = new Array(offsets.length);
-  let prox = 0;
-  async function trabalhador() {
-    while (prox < offsets.length) {
-      const i = prox++;
-      paginas[i] = await fetchPagina(offsets[i]);
-    }
+  const rows = [];
+  let lastId = 0;
+  while (rows.length < total) {
+    const pagina = await fetchPaginaApos(lastId);
+    if (!pagina.length) break;
+    rows.push(...pagina);
+    lastId = pagina[pagina.length - 1].id;
+    if (rows.length % 10000 < 1000) console.log('baixadas', rows.length, 'ultimo id', lastId);
   }
-  await Promise.all(Array.from({ length: 4 }, trabalhador));
-  const rows = paginas.flat();
   console.log('baixadas:', rows.length, 'em', ((Date.now() - t0) / 1000).toFixed(1) + 's');
 
   const camposDict = ['banca', 'orgao', 'cargo', 'materia', 'assunto', 'tipo', 'nivel', 'area', 'regiao', 'tipo_prova'];
@@ -104,7 +107,7 @@ async function fetchPagina(offset) {
   const out = rows.map(q => {
     if (q.id > maxId) maxId = q.id;
     const ma = qbNormalizarMateriaAssunto(q.materia, q.assunto);
-    const materiaFinal = MATERIA_CORRIGIDA[q.id] || ma.materia;
+    const materiaFinal = qbMateriaDoAssuntoEstranho('Português', ma.assunto) ? ma.materia : (MATERIA_CORRIGIDA[q.id] || ma.materia);
     const precisa = qbPrecisaTexto(String(q.enunciado || '').trim(), materiaFinal, ma.assunto);
     const temTexto = !!(String(q.texto_base || '').trim() || TEXTOS_BASE[q.id]);
     if (precisa && !temTexto) semTexto++;

@@ -1001,7 +1001,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <select class="field" id="qbAno" onchange="qbFiltroMudou()"><option value="">Todos os anos</option></select>
         <button type="button" class="btn ghost" style="margin-top:10px" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
         <div class="field-label">Quais questões</div>
-        <select class="field" id="qbOrigem"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
+        <select class="field" id="qbOrigem" onchange="qbAtualizarFiltros()"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
         <div class="field-label">Quantidade na rodada</div>
         <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="200">200 questões</option><option value="500">500 questões</option><option value="1000">1000 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas que baterem no filtro</option></select>
         <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75" style="display:none;margin-top:8px">
@@ -5909,6 +5909,7 @@ function qbPrecisaTexto(pergunta,materia,assunto){
   if(/sublinhad/.test(el)) return true;
   if(/(palavra|express[aã]o|termo|voc[aá]bulo|trecho|frase|ora[cç][aã]o|pronome|verbo) (em )?destacad|destacad[oa] (no|na|em)/.test(el)&&e.indexOf('**')<0&&qlen<30) return true;
   var textoRef=/(\b(no|do|ao|pelo|segundo o|de acordo com o|conforme o|a partir do|com base no|nesse|desse|neste|deste)\s+texto\b|primeiro par[aá]grafo|segundo par[aá]grafo|terceiro par[aá]grafo|quarto par[aá]grafo|quinto par[aá]grafo|[uú]ltimo par[aá]grafo|par[aá]grafo \d|linha \d+|texto lido|texto acima|autor do texto|t[ií]tulo do texto|ideias (veiculadas )?no texto|texto (precedente|anterior|a seguir|base)|texto[- ]base|texto \d|texto (i|ii|iii)\b|o texto (sugere|afirma|apresenta|discute|organiza|defende|relata|menciona|informa|caracteriza))/.test(el);
+  if(interp&&(/\d+[ºo°]?\s*§|§\s*\d+|par[aá]grafo/.test(el))&&qlen<200) return true;
   if(textoRef&&qlen<90) return true;
   if(/\b(no|do|ao|desse|nesse|seguinte)\s+(trecho|excerto|fragmento)\b/.test(el)&&qlen<30) return true;
   return false;
@@ -5925,7 +5926,24 @@ function qbTipoProvaDe(q){
 function qbTextoBaseHTML(q){
   var t=q&&q.textoBase?String(q.textoBase).trim():'';
   if(!t) return '';
-  return '<details class="qg-textobase"><summary>📄 Texto da questão — toque para ler ⌄</summary><div class="tb-corpo">'+escapeHtml(t)+'</div></details>';
+  return '<details class="qg-textobase" open><summary>📄 Texto da questão — toque para fechar ⌄</summary><div class="tb-corpo">'+escapeHtml(t)+'</div></details>';
+}
+/* Muitas questões de interpretação trazem o texto entre aspas dentro do
+   próprio enunciado, sem texto_base separado: a abinha não aparecia.
+   Aqui o trecho citado longo vira o texto-base e o enunciado fica só
+   com o comando/pergunta. */
+function qbSepararTextoBase(pergunta,textoBase){
+  var p=String(pergunta||'').trim(), tb=String(textoBase||'').trim();
+  if(tb||!p) return {pergunta:p,textoBase:tb};
+  var re=/[“"]([^“”"]{80,})[”"]/g, m, melhor=null;
+  while((m=re.exec(p))){ if(!melhor||m[1].length>melhor[1].length) melhor=m; }
+  if(!melhor) return {pergunta:p,textoBase:''};
+  var antes=p.slice(0,melhor.index).trim(), depois=p.slice(melhor.index+melhor[0].length).trim();
+  var comando=/leia|texto|trecho|fragmento|frase|segmento|observe|considere|a seguir|publicitario|anuncio|poema|narrativa/i.test(antes);
+  if(antes&&!comando&&depois.length<25) return {pergunta:p,textoBase:''};
+  var novaPergunta=(antes.replace(/[:：]\s*$/,'')+(depois?' '+depois:'')).replace(/\s+/g,' ').trim();
+  if(novaPergunta.length<15) novaPergunta='Leia o texto acima e responda à questão.';
+  return {pergunta:novaPergunta,textoBase:melhor[1].trim()};
 }
 function qbSepararOrgaoCargo(orgao,cargo){
   orgao=String(orgao||'').trim(); cargo=String(cargo||'').trim();
@@ -6019,6 +6037,34 @@ var QB_ASSUNTO_SINONIMO={
   'interpretacao e gramatica da lingua portuguesa':'Gramática e interpretação',
   'compreensao e interpretacao de texto':'Interpretação de texto',
   'compreensao de texto':'Interpretação de texto',
+  'interpretacao de textos':'Interpretação de texto',
+  'compreensao e interpretacao de textos':'Interpretação de texto',
+  'interpretacao textual':'Interpretação de texto',
+  'interpretacao de frase':'Interpretação de texto',
+  'interpretacao de fragmento':'Interpretação de texto',
+  'interpretacao de tira':'Interpretação de texto',
+  'interpretacao de texto argumentativo':'Interpretação de texto',
+  'vocabulario e interpretacao':'Interpretação de texto',
+  'semantica e vocabulario':'Semântica',
+  'semantica e interpretacao':'Semântica',
+  'concordancia':'Concordância verbal e nominal',
+  'regencia':'Regência verbal e nominal',
+  'verbos - tempos e modos':'Verbos: tempos e modos',
+  'tempos verbais':'Verbos: tempos e modos',
+  'generos textuais':'Tipos e gêneros textuais',
+  'tipos textuais':'Tipos e gêneros textuais',
+  'tipologia textual':'Tipos e gêneros textuais',
+  'coesao e referencia':'Coesão e coerência',
+  'coesao e conectivos':'Coesão e coerência',
+  'coerencia textual':'Coesão e coerência',
+  'acentuacao':'Acentuação gráfica',
+  'sinonimos':'Sinonímia',
+  'pronomes relativos':'Pronome relativo',
+  'gramatica e sintaxe':'Sintaxe',
+  'gramatica e sintaxe da lingua portuguesa':'Sintaxe',
+  'sintaxe da oracao':'Sintaxe',
+  'sintaxe do periodo':'Sintaxe',
+  'sintaxe do periodo composto':'Sintaxe',
   'generos e tipos textuais':'Tipos e gêneros textuais',
   'tipologia e genero textual':'Tipos e gêneros textuais',
   'coesao textual':'Coesão e coerência',
@@ -6123,8 +6169,45 @@ function qbLimparAssunto(materia,assunto){
   }
   return {assunto:a,sujo:false};
 }
+/* Questão gravada como Português mas com assunto claramente de outra
+   matéria (Geometria, Gestão de pessoas, Licitações...): no filtro ela
+   aparece na matéria do assunto, não polui a lista de Português. */
+function qbMateriaDoAssuntoEstranho(materia,assunto){
+  var mat=qbNormTxt(materia), a=qbNormTxt(assunto);
+  if(mat!=='portugues'&&mat!=='lingua portuguesa') return '';
+  if(!a||/portugues|gramatica|texto|linguagem|redacao oficial|literatura|ortografia|sintaxe|semantica|vocabulario|leitura/.test(a)) return '';
+  var regras=[
+    [/^(geometria|equacoes|funcoes e equacoes|equacoes e funcoes|porcentagem|juros|probabilidade|estatistica|conjuntos|analise combinatoria|razao e proporcao|matematica|funcoes$|sistema de equacoes)/,'Matemática'],
+    [/^(logica proposicional|raciocinio logico|relacoes logicas)/,'Raciocínio Lógico'],
+    [/^(ondas e optica|optica e ondas|energia e trabalho|fisica|mecanica|eletricidade|termodinamica)/,'Física'],
+    [/^(biologia|genetica|ecologia|fisiologia|botanica|zoologia)/,'Biologia'],
+    [/^(quimica|estequiometria)/,'Química'],
+    [/^(geografia|clima|relevo|hidrografia|urbanizacao)/,'Geografia'],
+    [/^(historia|brasil colonial|segunda guerra)/,'História'],
+    [/^(direitos e garantias fundamentais|direito constitucional|poder judiciario|constituicao)/,'Direito Constitucional'],
+    [/^(direitos humanos)/,'Direitos Humanos'],
+    [/^(direito administrativo|licitacoes|improbidade|atos administrativos|controle da administracao|organizacao administrativa|principios da administracao|administracao publica)/,'Direito Administrativo'],
+    [/^(processo penal|direito penal)/,'Direito Penal'],
+    [/^(tributos|reforma tributaria|limitacoes ao poder de tributar|direito tributario)/,'Direito Tributário'],
+    [/^(contabilidade|demonstracoes contabeis|controle externo)/,'Contabilidade'],
+    [/^(gestao de documentos|gestao documental)/,'Arquivologia'],
+    [/^(gestao de pessoas)/,'Gestão de Pessoas'],
+    [/^(gestao de riscos|governanca|administracao e situacoes gerenciais|rotinas administrativas)/,'Administração Geral'],
+    [/^(windows|sistema operacional|planilhas eletronicas|internet e seguranca|informatica)/,'Informática'],
+    [/^(saude|sistema unico de saude|sus |assistencia cardiovascular|fonoaudiologia|nutricao)/,'Saúde'],
+    [/^(prevencao e combate a incendio|hierarquia e disciplina militar|regulamento disciplinar)/,'Legislação Especial'],
+    [/^(educacao e ldb|educacao)/,'Educação'],
+    [/^(assistencia social)/,'Assistência Social'],
+    [/^(estatuto da pessoa idosa)/,'Legislação Especial'],
+    [/^(reading comprehension)/,'Inglês']
+  ];
+  for(var i=0;i<regras.length;i++) if(regras[i][0].test(a)) return regras[i][1];
+  return '';
+}
 function qbNormalizarMateriaAssunto(materia,assunto){
   var mat=String(materia||'').trim().replace(/\s+/g,' ');
+  var estranha=qbMateriaDoAssuntoEstranho(mat,assunto);
+  if(estranha) mat=estranha;
   var limpo=qbLimparAssunto(mat,assunto);
   var ass=limpo.assunto;
   var mae=QB_MATERIA_MAE[mat];
@@ -6154,7 +6237,7 @@ function qbMetaNormalizar(q,origem){
   else if(tipo) tipo='multipla';
   else tipo=(q.ops&&q.ops.Certo&&q.ops.Errado)?'certo_errado':'multipla';
   var ma=qbNormalizarMateriaAssunto(q.materia,q.assunto);
-  if(q.id!=null&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
+  if(q.id!=null&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho('Português',ma.assunto)) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
   var m={id:(q.id!=null?q.id:null),origem:origem,banca:qbCanonBanca(q.banca),orgao:oc.orgao,cargo:oc.cargo,
     materia:ma.materia,assunto:ma.assunto,ano:(q.ano?String(q.ano):''),tipo:tipo,
     area:String(q.area||'').trim(),regiao:String(q.regiao||'').trim(),
@@ -6262,6 +6345,12 @@ function qbAtualizarFiltros(){
   var f=qbFiltrosAtuais();
   /* Assunto só depois da matéria: sem matéria, nenhum assunto fica escolhido. */
   if(!f.materia) f.assunto='';
+  /* Assunto escolhido numa matéria não vale para outra: sem isso a
+     contagem caía para 1 questão ao trocar de matéria. */
+  if(f.materia&&f.assunto&&!qbMeta.some(function(m){return m.materia===f.materia&&m.assunto===f.assunto&&(f.tipoProva==='todas'||String(m.tipoProva||'concurso')===String(f.tipoProva));})){
+    f.assunto='';
+    var selAss=document.getElementById('qbAssunto'); if(selAss) selAss.value='';
+  }
   /* Contagens de todos os filtros numa passada só: questão que bate
      com tudo conta em todos os campos; a que falha num campo só
      conta naquele campo (é a lista dele ignorando ele mesmo). */
@@ -6321,7 +6410,22 @@ function qbAtualizarFiltros(){
     sel.value=f[campo]||'';
   });
   var el=document.getElementById('qbContagem');
-  var txtContagem='🔎 <b>'+total.toLocaleString('pt-BR')+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
+  /* A contagem principal respeita "Quais questões" (novas/feitas/erros),
+     que é o que a busca realmente entrega. */
+  var origemC=(document.getElementById('qbOrigem')||{}).value||'novas';
+  var totalOrigem=total;
+  if(origemC!=='todas'&&typeof qbHistoricoSets==='function'){
+    var _hc=qbHistoricoSets(); totalOrigem=0;
+    qbMeta.forEach(function(m){
+      if(!qbBate(m,f)) return;
+      var k=m.chaveHash;
+      if(origemC==='novas'&&!_hc.feitas[k]) totalOrigem++;
+      else if(origemC==='feitas'&&_hc.feitas[k]) totalOrigem++;
+      else if(origemC==='erros'&&_hc.erros[k]) totalOrigem++;
+    });
+  }
+  var rotuloOrigem={novas:'novas para você',feitas:'já feitas por você',erros:'do seu caderno de erros'}[origemC];
+  var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.';
   if(el) el.innerHTML=txtContagem;
   return total;
 }
@@ -6424,8 +6528,9 @@ async function qbCarregarOpcoes(forcar){
 }
 function qbQuestaoLocal(m){
   var q=m.local;
-  return {materia:m.materia||q.materia,pergunta:q.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao||'',
-    textoBase:m.textoBase||qbTextoBaseDe(q),
+  var sep=qbSepararTextoBase(q.pergunta,m.textoBase||qbTextoBaseDe(q));
+  return {materia:m.materia||q.materia,pergunta:sep.pergunta,ops:q.ops,correta:q.correta,explicacao:q.explicacao||'',
+    textoBase:sep.textoBase,
     fonte:[m.banca,m.orgao,m.cargo,m.ano].filter(Boolean).join(' · ')};
 }
 function qbQtdMudou(){ var sel=document.getElementById('qbQtd'),inp=document.getElementById('qbQtdCustom'); if(inp) inp.style.display=(sel&&sel.value==='custom')?'block':'none'; }
@@ -6486,8 +6591,9 @@ async function qbBuscar(){
     var correta=q.gabarito,explicacaoQ=q.explicacao||'';
     if(q.id!=null&&typeof QB_GABARITO_CORRIGIDO!=='undefined'&&QB_GABARITO_CORRIGIDO[q.id]){correta=QB_GABARITO_CORRIGIDO[q.id].gabarito;explicacaoQ=QB_GABARITO_CORRIGIDO[q.id].explicacao;}
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
-    escolhidas.push({materia:m.materia||q.materia,pergunta:q.enunciado,ops:ops,correta:correta,explicacao:explicacaoQ,
-      textoBase:qbTextoBaseDe(q)||m.textoBase||'',
+    var sepQ=qbSepararTextoBase(q.enunciado,qbTextoBaseDe(q)||m.textoBase||'');
+    escolhidas.push({materia:m.materia||q.materia,pergunta:sepQ.pergunta,ops:ops,correta:correta,explicacao:explicacaoQ,
+      textoBase:sepQ.textoBase,
       fonte:[q.banca,oc.orgao,oc.cargo,q.ano].filter(Boolean).join(' · ')});
   });
   if(!escolhidas.length){
@@ -6529,8 +6635,8 @@ function pcNormalizar(q,origem){
   var oc=qbSepararOrgaoCargo(q.orgao||'',q.cargo||'');
   var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
   var ma2=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia||'',assunto:q.assunto||''};
-  if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma2={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma2.assunto};
-  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:q.enunciado||q.pergunta||'',ops:ops,correta:correta,explicacao:explicacaoPc,textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
+  if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho('Português',ma2.assunto)) ma2={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma2.assunto};
+  return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:(typeof qbSepararTextoBase==='function'?qbSepararTextoBase(q.enunciado||q.pergunta||'',qbTextoBaseDe(q)).pergunta:(q.enunciado||q.pergunta||'')),ops:ops,correta:correta,explicacao:explicacaoPc,textoBase:(typeof qbSepararTextoBase==='function'?qbSepararTextoBase(q.enunciado||q.pergunta||'',qbTextoBaseDe(q)).textoBase:qbTextoBaseDe(q)),numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
 }
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
 function pcExtrairArea(cargo){
@@ -12766,7 +12872,7 @@ function l3QbMapear(rows,qtd){
     var correta=q.gabarito||q.correta;
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
     var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia};
-    if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
+    if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho('Português',ma.assunto)) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
     return {id:i,materia:ma.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),
       fonte:q.fonte&&String(q.fonte).indexOf('http')!==0?q.fonte:[q.banca,q.orgao,q.cargo,q.ano].filter(Boolean).join(' · ')};
   });
@@ -12774,7 +12880,7 @@ function l3QbMapear(rows,qtd){
 function l3QbFiltrarLocal(rows,f){
   return (rows||[]).filter(function(q){
     var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia,assunto:q.assunto};
-    if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
+    if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho('Português',ma.assunto)) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
     if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.enunciado||q.pergunta,ma.materia,ma.assunto)&&!(typeof qbTextoBaseDe==='function'&&qbTextoBaseDe(q))) return false;
     if(f.tipoProva&&f.tipoProva!=='todas'&&typeof qbTipoProvaDe==='function'&&qbTipoProvaDe(q)!==f.tipoProva) return false;
     if(f.cargo&&q.cargo!==f.cargo) return false;
