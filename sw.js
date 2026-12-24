@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v144";
+const CACHE = "estudo-turbo-v145";
 const APP_SHELL = [
   "./",
   "./index.html",

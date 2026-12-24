@@ -267,6 +267,12 @@ textarea.field{min-height:88px;resize:vertical}
 .ad-slot small{display:block;margin-top:3px}
 .ad-slot.ad-native{border-color:transparent;color:transparent;cursor:default}
 .ad-slot.ad-native small{display:none}
+.ad-slot.ad-bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:59;width:min(448px,calc(100% - 32px));margin:0;min-height:50px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.ad-slot.ad-bottom.ad-native{display:none!important}
+html.ads-on #shell .screen{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+html.ads-on .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.acesso-anuncio{border:1px solid var(--gold)!important;background:linear-gradient(150deg,var(--surface),var(--coral-dim) 175%)}
+.acesso-anuncio .acesso-status{font-weight:800;margin-top:6px}
 #lembreteToggle.on{background:var(--teal-dim);color:var(--teal);border-color:var(--teal)}
 
 .app-header{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:10px;padding:12px 20px 10px;background:rgba(14,15,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -769,7 +775,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <span class="pill" data-dias="180" onclick="simplesEscolherDias(this)">180 dias</span>
       </div>
       <div class="muted" style="margin-top:8px;line-height:1.55">O app busca o conteúdo programático desse cargo (se o edital novo ainda não saiu, usa o anterior e avisa), monta o cronograma no tempo que você escolheu, com 3 matérias por dia, e te leva direto para a missão de hoje. Depois você ajusta o que quiser no modo avançado.</div>
-      <button type="button" class="btn" id="btnModoSimples" style="margin-top:12px" onclick="comecarModoSimples()">🚀 Começar agora</button>
+      <button type="button" class="btn" id="btnModoSimples" style="margin-top:12px" onclick="comecarModoSimples()">📺 Assistir anúncio e começar agora</button>
       <div id="modoSimplesStatus" style="margin-top:8px"></div>
     </div>
     </div>
@@ -872,7 +878,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
       <div id="pesoBox"></div>
     </div>
     <div style="padding:0 20px">
-      <button type="button" class="btn" id="btnCronoIA" onclick="gerarCronogramaIA()">⚡ Gerar cronograma completo</button>
+      <button type="button" class="btn" id="btnCronoIA" onclick="gerarCronogramaIA()">📺 Assistir anúncio e gerar cronograma completo</button>
     </div>
     <div class="lx-nav" style="margin-top:10px"><button type="button" class="btn ghost" onclick="irPassoGerar(2)">← Voltar ao edital</button></div>
     </div>
@@ -883,7 +889,7 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
   <div class="screen" id="screen-crono">
     <div class="topbar"><button type="button" class="iconbtn" title="Voltar" aria-label="Voltar" onclick="voltarCronograma(event)">←</button><div><h2 data-i18n="crono_titulo">Meu cronograma</h2><div class="sub" id="cronoSub">Sua missão de estudo, um dia de cada vez</div></div></div>
     <div id="cronoDias"></div>
-    <div id="cronoAnuncio"></div>
+    <div id="cronoAnuncio" style="margin:0 16px"></div>
     <div id="l3CronoReorganizar"></div>
     <details class="cr-fechado" id="cronoPlanosBox">
       <summary><span>📚</span><span>Meus planos<small>Trocar, criar ou cuidar do plano atual</small></span><span class="seta">⌄</span></summary>
@@ -901,6 +907,13 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
 
   <div class="screen" id="screen-quest">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Banco real, IA, foto e seu desempenho — abra um card de cada vez</div></div></div>
+    <div class="card acesso-anuncio" id="questAcessoCard">
+      <h4>📺 Acesso às questões</h4>
+      <div class="muted" style="margin-top:6px;line-height:1.55">Assista a um anúncio premiado para liberar as questões por <b>2 horas</b>. Premium entra direto, sem anúncio.</div>
+      <div class="acesso-status" id="questAcessoStatus">🔒 Questões bloqueadas</div>
+      <button type="button" class="btn" id="questAcessoBtn" style="margin-top:10px" onclick="liberarQuestoesComAnuncio()">📺 Assistir anúncio e liberar questões</button>
+    </div>
+    <div id="questBannerSempre" style="margin:0 16px"></div>
     <div class="card q-acc" id="qAcc-foto">
       <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-foto" onclick="qAlternarSecao('foto')">
         <span class="q-acc-ico">📸</span>
@@ -1195,12 +1208,12 @@ Para combater esse problema, é preciso investir em educação e checagem de fat
       <button type="button" class="btn ghost" style="margin-top:10px" onclick="document.getElementById('l3RdFotoInput').click()">📸 Foto da redação manuscrita</button>
       <div id="l3RdFotoPreview"></div>
       <div class="muted" id="l3RdFotoStatus" style="margin-top:6px">Escreveu no papel? Tire foto de cada página: a IA lê sua letra, transcreve, corrige e dá ideias do que você poderia ter colocado.</div>
-      <button type="button" class="btn" style="margin-top:8px" onclick="l3RdCorrigirFoto()">✅ Ler foto e corrigir <span class="ia-badge">IA</span></button>
+      <button type="button" class="btn" style="margin-top:8px" onclick="l3RdCorrigirFoto()">📺 Assistir anúncio, ler foto e corrigir <span class="ia-badge">IA</span></button>
       <textarea class="field" id="rdTexto" style="min-height:300px;margin-top:10px" placeholder="Digite, cole ou envie sua redação aqui... (separe os parágrafos com uma linha em branco)" oninput="rdContar()"></textarea>
       <div class="muted" id="rdContador" style="margin-top:6px">0 palavras · 0 parágrafos</div>
-      <button class="btn" onclick="rdCorrigirIA()">✅ Corrigir redação <span class="ia-badge">IA</span></button>
+      <button class="btn" onclick="rdCorrigirIA()">📺 Assistir anúncio e corrigir redação <span class="ia-badge">IA</span></button>
       <button class="btn ghost" onclick="rdCorrigir()">📏 Corrigir sem IA (regras locais)</button>
-      <div class="ia-note">A correção mostra o que melhorar na sua redação.</div>
+      <div class="ia-note">A correção com IA é liberada assistindo a um anúncio. A correção sem IA continua livre.</div>
       <button class="btn ghost" onclick="rdLimpar()">🗑️ Limpar</button>
     </div>
     <div id="rdResultado"></div>
@@ -1246,9 +1259,9 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="pillrow"><span class="pill" onclick="textoTimerStart('cx')">▶️ Cronômetro</span><span class="pill" onclick="textoTimerReset('cx')">↺ Zerar</span><span class="pill" id="cxTimer">00:00:00</span></div>
       <textarea class="field" id="cxResposta" style="min-height:220px" placeholder="Identifique o problema, fundamente, aplique ao caso e conclua..." oninput="cxContar()"></textarea>
       <div class="muted" id="cxContador" style="margin-top:6px">0 palavras</div>
-      <button class="btn" onclick="cxAvaliarIA()">✅ Avaliar minha resposta <span class="ia-badge">IA</span></button>
+      <button class="btn" onclick="cxAvaliarIA()">📺 Assistir anúncio e avaliar minha resposta <span class="ia-badge">IA</span></button>
       <button class="btn ghost" onclick="cxAvaliar()">📏 Avaliar agora</button>
-      <div class="ia-note">A avaliação mostra os pontos fortes e o que melhorar.</div>
+      <div class="ia-note">A avaliação com IA é liberada assistindo a um anúncio. A avaliação sem IA continua livre.</div>
       <button class="btn ghost" onclick="cxLimpar()">🗑️ Novo caso</button>
     </div>
     <div id="cxResultado"></div>
@@ -1262,7 +1275,13 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
 
   <div class="screen" id="screen-ranking">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>🏆 Competição Estudo Turbo</h2><div class="sub">Estude, ganhe pontos e suba no pódio!</div></div></div>
-    <div class="lx-tabs"><button type="button" class="lx-tab on" id="rkTab-posicao" onclick="rkAba('posicao')">👀 Minha posição</button><button type="button" class="lx-tab" id="rkTab-ranking" onclick="rkAba('ranking')">🏆 Ranking/XP</button></div>
+    <div class="card acesso-anuncio" id="rkAcessoCard">
+      <h4>📺 Ver o ranking</h4>
+      <div class="muted" style="margin-top:6px;line-height:1.55">Assista a um anúncio premiado para liberar sua posição e o ranking <b>por hoje</b>. Premium entra direto, sem anúncio.</div>
+      <div class="acesso-status" id="rkAcessoStatus">🔒 Ranking bloqueado</div>
+      <button type="button" class="btn" id="rkAcessoBtn" style="margin-top:10px" onclick="liberarRankingComAnuncio()">📺 Assistir anúncio e ver ranking</button>
+    </div>
+    <div class="lx-tabs" id="rkTabs"><button type="button" class="lx-tab on" id="rkTab-posicao" onclick="rkAba('posicao')">👀 Minha posição</button><button type="button" class="lx-tab" id="rkTab-ranking" onclick="rkAba('ranking')">🏆 Ranking/XP</button></div>
     <div id="rkAba-posicao">
 
     <div class="rk-hero">
@@ -1437,6 +1456,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn danger" onclick="addErro()" data-i18n="erros_add_btn">➕ Adicionar erro</button>
     </div>
     </div>
+    <div id="errosAnuncio"></div>
     <div id="listaErros"></div>
   </div>
 
@@ -1472,7 +1492,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       </div>
     </div>
     <div id="tradHistorico"></div>
-    <div id="tradAnuncio"></div>
+    <div id="tradAnuncio" style="margin:0 16px"></div>
   </div>
 
   <div class="screen" id="screen-seq">
@@ -1483,7 +1503,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="progress-outer"><div class="progress-inner" id="seqBarra" style="width:0%"></div></div>
       <div class="muted" style="margin-top:8px" id="seqFalta">Faltam 7 dias para o troféu da semana</div>
     </div>
-    <div id="seqAnuncio"></div>
+    <div id="seqAnuncio" style="margin:0 16px"></div>
 <div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔔</span><span class="q-acc-txt"><b>Lembrete</b><span>Aviso diário para manter a sequência</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="lembreteCard"><h4>🔔 Lembrete para manter a sequência</h4>
       <div class="muted">Um aviso por dia, só se você ainda não tiver estudado.</div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
@@ -1571,7 +1591,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
         <span class="pill" id="appLang-en" onclick="setIdiomaApp('en')">🇺🇸 English</span>
         <span class="pill" id="appLang-es" onclick="setIdiomaApp('es')">🇪🇸 Español</span>
       </div>
-      <div id="idiomaAnuncio"></div>
+      <div id="idiomaAnuncio" style="margin:0 16px"></div>
     </div></div>
     <div id="l3PerfilExtra"></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📄</span><span class="q-acc-txt"><b>Legal</b><span>Privacidade e termos de uso</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
@@ -1770,6 +1790,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
     <div id="vaLista"></div>
   </div>
 
+  <div class="ad-slot ad-bottom" id="adBottom" data-anuncio="banner-embaixo" role="button" aria-label="Espaço de anúncio — assine o Premium para tirar os anúncios" style="display:none;flex-direction:column" onclick="navigate('screen-premium')">📢 Espaço de anúncio<small>Assine o Premium e tire os anúncios 👑</small></div>
   <div class="nav">
     <button class="on" id="nav-screen-home" onclick="navigate('screen-home')"><span class="navic">🏠</span><span data-i18n="nav_inicio">Início</span></button>
     <button id="nav-screen-crono" onclick="navigate('screen-crono')"><span class="navic">📅</span><span data-i18n="nav_crono">Crono</span></button>
@@ -2683,6 +2704,7 @@ function navigate(id){
   if(id==='screen-gerar'){ if(typeof aplicarModoUso==='function') aplicarModoUso(); if(typeof irPassoGerar==='function') irPassoGerar(1); }
   if(id==='screen-perfil' && typeof aplicarModoUso==='function') aplicarModoUso();
   if(typeof agendarTraducaoAuto==='function') agendarTraducaoAuto();
+  if(typeof atualizarAnuncios==='function') atualizarAnuncios();
   window.scrollTo(0,0);
   if(!_fromPop && id!=='screen-home' && window.history && history.pushState){
     try{
@@ -5071,13 +5093,14 @@ function montarDiasCronograma(nomes, parsedEdital, op){
   aplicarDatasETempos(diasArr,op);
   return diasArr;
 }
-function gerarCronograma(){
+async function gerarCronograma(){
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
   var texto=String((document.getElementById('editalInput')||{}).value||'').trim();
   if(!cargo){ toast('Informe o cargo pretendido antes de gerar.'); irPassoGerar(2); var c=document.getElementById('cargoPretendido'); if(c) c.focus(); return null; }
   if(!texto && !window._editalTextoIntegral){ toast('Envie o PDF ou cole o conteúdo programático antes de gerar.'); irPassoGerar(2); return null; }
   var parsedEdital=detectarMateriasDoEdital(true);
   if(!parsedEdital){ irPassoGerar(2); toast('Não confirmei o conteúdo programático desse cargo — cronograma não gerado.'); return null; }
+  if(typeof garantirAcessoCronograma==='function' && !(await garantirAcessoCronograma())) return null;
   onMatsInput();
   var escolhidas=DB.materias.map(function(m){return m.nome;}).filter(Boolean);
   var nomes=parsedEdital.ordem.filter(function(n){return !escolhidas.length || escolhidas.indexOf(n)>=0;});
@@ -5686,6 +5709,7 @@ function qgStartTimer(){
   qgTimerInt=setInterval(function(){ if(!qgPausado){ qgSeg++; document.getElementById('qgTimer').textContent=qgFmt(qgSeg); } },1000);
 }
 function qgIniciarProva(origem){
+  window._intersticialQuestaoMostrado=false;
   mostrarAnuncioQuestao(origem);
   qgMoverRodada(origem==='questoes-reais'?'banco':'ia');
   qAbrirPaginaResponder(origem==='questoes-reais'?'Questões reais, uma de cada vez':'Questões novas, uma de cada vez');
@@ -5703,6 +5727,7 @@ function qgPausarTimer(){
 async function qgGerar(){
   qgMoverRodada('ia');
   qAbrirSecao('ia');
+  if(!qgPremioLiberado && typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()) return;
   if(((document.getElementById('qgFiltro')||{}).value)==='erradas'){
     var erradas=qgBancoErradas();
     var qtdE=parseInt(document.getElementById('qgQtd').value,10)||10;
@@ -6843,6 +6868,10 @@ function qbHistoricoSets(){
   return {feitas:feitas,erros:erros};
 }
 async function qbBuscar(){
+  if(typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()){
+    var stBloq=document.getElementById('qbStatus'); if(stBloq) stBloq.textContent='🔒 Assista a um anúncio para liberar as questões.';
+    return;
+  }
   await qbCarregarOpcoes();
   var f=qbFiltrosAtuais();
   var qtdRaw=(document.getElementById('qbQtd')||{}).value;
@@ -7153,6 +7182,7 @@ async function pcBuscarQuestoesDaProva(p){
   return completas;
 }
 async function pcIniciar(){
+  if(typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()) return;
   if(!pcProvas.length) await pcCarregarOpcoes();
   var p=pcSelecionada();
   if(!p||!p.questoes.length){toast('Escolha uma prova com questões 📝');return;}
@@ -7216,6 +7246,7 @@ function pcRenderQuestao(){
     '<div style="display:flex;gap:8px;align-items:center"><div class="qg-timer" id="pcTimer">⏱️ '+pcFmt(pcRestante)+'</div>'+
     '<button class="btn ghost sm" style="width:auto;padding:0 12px" onclick="pcPausar()">'+(pcPausado?'Continuar':'Pausar')+'</button></div></div>'+
     '<div class="muted" style="margin:6px 0">📝 '+escapeHtml(pcTitulo(pcAtual))+(q.numero?' · questão '+q.numero:'')+(q.materia?' · '+escapeHtml(q.materia):'')+' · '+respondidas+' respondida(s), '+(qs.length-respondidas)+' em branco</div>'+
+    (typeof anuncioHTML==='function'?anuncioHTML('prova-completa-questao'):'')+
     '<div class="qg-pergunta">'+(typeof qbTextoBaseHTML==='function'?qbTextoBaseHTML(q):'')+escapeHtml(q.pergunta)+'</div><div>'+ops+'</div>'+
     '<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="pcIr('+(pcIdx-1)+')" '+(pcIdx===0?'disabled':'')+'>← Anterior</button>'+
     '<button class="btn ghost" onclick="pcBranco()">⚪ Deixar em branco</button>'+
@@ -7295,7 +7326,9 @@ function pcEntregar(tempoEsgotado){
     '<h4 style="margin-top:16px">📋 Gabarito da prova</h4>'+lista+
     '<button class="btn ghost" style="margin-top:12px" onclick="pcVoltar()">📝 Fazer outra prova</button>';
   box.scrollIntoView({behavior:'smooth',block:'start'});
+  if(errosNovos) registrarGeracaoAnuncio('cadernoErros',errosNovos);
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
+  if(typeof mostrarIntersticialAnuncio==='function') mostrarIntersticialAnuncio('depois-da-prova-completa',900);
   if(typeof IA!=='undefined'&&IA.logado()&&(erros+brancos)) pcComentarIA();
 }
 async function pcComentarIA(){
@@ -7344,6 +7377,7 @@ function qgGerarLocal(){
 }
 function qgRenderQuestao(){
   if(qgIdx>=qgBanco.length){ qgMostrarResultado(); return; }
+  if(typeof mostrarAnuncioQuestao==='function') mostrarAnuncioQuestao(qgSecaoRodada==='banco'?'questoes-reais':'questoes-ia');
   var q=qgBanco[qgIdx], r=qgRespostas[qgIdx];
   var mostrando=!!(r&&r.confirmada) && qgModo!=='simulado';
   document.getElementById('qgBadgeProgress').textContent='Q '+(qgIdx+1)+'/'+qgBanco.length;
@@ -7449,7 +7483,9 @@ function qgMostrarResultado(){
   });
   DB.qgVistas=(DB.qgVistas||[]).concat(qgBanco.map(function(q){return q.pergunta;})).slice(-5000);
   salvar(); renderQuestoes(); renderHome();
+  if(errosNovos) registrarGeracaoAnuncio('cadernoErros',errosNovos);
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
+  if(!window._intersticialQuestaoMostrado){ window._intersticialQuestaoMostrado=true; if(typeof mostrarIntersticialAnuncio==='function') mostrarIntersticialAnuncio('depois-das-questoes',900); }
 }
 function qgVoltarInicio(){
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
@@ -7785,6 +7821,7 @@ function excluirResumo(id){
 
 /* =================== CADERNO DE ERROS =================== */
 function renderErros(){
+  if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
   renderPastasBar('erros'); popularPastaSelect('erros');
   var el=document.getElementById('listaErros');
   var filtro=filtroPasta.erros;
@@ -7817,6 +7854,7 @@ function addErro(){
   var t=document.getElementById('eTexto').value.trim();
   var pastaVal=document.getElementById('ePastaSelect').value;
   if(!t && !window._eFotoPendente){ toast('Descreva o erro ou anexe uma foto'); return; }
+  registrarGeracaoAnuncio('cadernoErros',1);
   DB.erros.unshift({id:Date.now(), materia:m, texto:t||'(sem descrição — ver foto)', foto: window._eFotoPendente||null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId: pastaVal?parseInt(pastaVal):null});
   document.getElementById('eMateria').value=''; document.getElementById('eTexto').value=''; limparFotoErro();
   salvar(); renderErros(); toast('Erro registrado');
@@ -8626,28 +8664,36 @@ function chamarAnuncioNativo(tipo,local){
     }catch(e){ terminar(null); }
   });
 }
+var _bannerNativoAtivo=false, _bannerNativoSolicitado=false, _bannerRetryTimer=null;
 function esconderBannerNativo(){
+  _bannerNativoAtivo=false; _bannerNativoSolicitado=false;
   var ponte=ponteAnuncios();
   try{ if(ponte && typeof ponte.hideBanner==='function') ponte.hideBanner(); }catch(e){}
   try{ if(ponte && typeof ponte.esconderBanner==='function') ponte.esconderBanner(); }catch(e){}
+  var fundo=document.getElementById('adBottom'); if(fundo) fundo.classList.remove('ad-native');
 }
-/* Pede o banner de verdade nos espaços visíveis; sem ponte, o espaço
-   reservado continua como está. */
+/* Banner de verdade é um só, fixo embaixo no Android. Os espaços na
+   página são o banner visível na web e o ponto de chamada no app.
+   Se ainda não houver anúncio para mostrar, tenta de novo depois. */
 function ativarBannersAnuncio(){
   if(!anunciosAtivos()){ esconderBannerNativo(); return; }
-  if(!ponteAnuncios()) return;
-  var visivel=false;
-  document.querySelectorAll('.ad-slot').forEach(function(el){
-    if(el.style.display==='none' || el.offsetParent===null) return;
-    visivel=true;
-    if(el.dataset.anuncioSolicitado) return;
-    el.dataset.anuncioSolicitado='1';
-    chamarAnuncioNativo('banner',el.getAttribute('data-anuncio')||'banner').then(function(r){
-      if(r===true) el.classList.add('ad-native');
-      else delete el.dataset.anuncioSolicitado;
-    });
+  if(!ponteAnuncios() || _bannerNativoAtivo || _bannerNativoSolicitado) return;
+  _bannerNativoSolicitado=true;
+  chamarAnuncioNativo('banner','banner-embaixo').then(function(r){
+    _bannerNativoSolicitado=false;
+    if(r===true){
+      _bannerNativoAtivo=true;
+      document.querySelectorAll('.ad-slot').forEach(function(el){ el.classList.add('ad-native'); });
+      var fundo=document.getElementById('adBottom'); if(fundo) fundo.style.display='none';
+    }else{
+      clearTimeout(_bannerRetryTimer);
+      _bannerRetryTimer=setTimeout(function(){ try{ ativarBannersAnuncio(); }catch(e){} },30000);
+    }
+  }).catch(function(){
+    _bannerNativoSolicitado=false;
+    clearTimeout(_bannerRetryTimer);
+    _bannerRetryTimer=setTimeout(function(){ try{ ativarBannersAnuncio(); }catch(e){} },30000);
   });
-  if(!visivel) esconderBannerNativo();
 }
 var _ativarBannersTimer=null;
 function agendarAtivarBanners(){
@@ -8663,47 +8709,60 @@ function anuncioHTML(local){
 }
 function atualizarAnuncios(){
   var mostrar=APP_CONFIG.ANUNCIOS && !isPremium();
-  document.querySelectorAll('.ad-slot:not(#adSlot)').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
+  document.documentElement.classList.toggle('ads-on',!!mostrar);
+  document.querySelectorAll('.ad-slot:not(#adSlot):not(#adBottom)').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
   /* Na tela inicial aparece só um: anúncio (se ligado) OU banner Premium. */
   var ad=document.getElementById('adSlot'), banner=document.getElementById('premiumBanner');
   if(ad) ad.style.display=mostrar?'flex':'none';
   if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
+  /* Banner fixo embaixo em todas as telas do app. No Android, quando o
+     banner de verdade entra, este espaço some e fica só o de verdade. */
+  var fundo=document.getElementById('adBottom');
+  if(fundo){
+    fundo.classList.toggle('ad-native',!!_bannerNativoAtivo);
+    fundo.style.display=(mostrar && !_bannerNativoAtivo)?'flex':'none';
+  }
+  var questAd=document.getElementById('questBannerSempre'); if(questAd) questAd.innerHTML=anuncioHTML('questoes-sempre');
   var seqAd=document.getElementById('seqAnuncio'); if(seqAd) seqAd.innerHTML=anuncioHTML('sequencia');
   var tradAd=document.getElementById('tradAnuncio'); if(tradAd) tradAd.innerHTML=anuncioHTML('tradutor');
   if(typeof atualizarAnuncioCronograma==='function') atualizarAnuncioCronograma();
   var idiAd=document.getElementById('idiomaAnuncio'); if(idiAd) idiAd.innerHTML=anuncioHTML('idiomas');
   if(typeof atualizarAnunciosGeracao==='function') atualizarAnunciosGeracao();
+  /* Banner também dentro do banco de questões, toda vez que abrir. */
+  var qbAd=document.getElementById('qbAnuncio'); if(qbAd) qbAd.innerHTML=anuncioHTML('questoes-reais-sempre');
+  if(typeof atualizarAcessosAnuncio==='function') atualizarAcessosAnuncio();
   agendarAtivarBanners();
 }
 function mostrarAnuncioQuestao(origem){
   var el=document.getElementById('qgAnuncio'); if(!el) return;
-  /* Quem já assistiu ao premiado não vê banner em cima na mesma rodada. */
-  if(qgRodadaPremiada && (!origem || origem==='questoes-ia')){ el.innerHTML=''; return; }
+  /* Banner nas questões toda hora, inclusive na rodada premiada. */
   el.innerHTML=anuncioHTML(origem||'questoes-ia');
 }
-/* ===== Anúncios sem abusar: regras =====
-   - Questões com IA: até 10 livres; 20 só com anúncio premiado (ou Premium).
-   - Flashcards/resumos: 1 espaço discreto a cada 10 gerações, sem interromper no meio.
-   - Questões reais: quantidade livre; 1 anúncio discreto a cada 5 rodadas geradas.
-   - Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas.
-   - Cronograma: 1 anúncio discreto a cada cronograma criado/gerado, sem bloquear o resultado.
-   - Pomodoro: intersticial depois do alarme ao cumprir a meta de foco.
-   - Mapas mentais: intersticial a cada 10 mapas gerados (contador separado de flashcards/resumos).
-   - Banners: no máximo 1 por tela (Sequência e Idiomas). Premium nunca vê.
+/* ===== Anúncios: momentos definidos pela dona do app =====
+   - Banner nas questões toda hora e banner fixo embaixo.
+   - Banner na Sequência, no tradutor/Idiomas e no cronograma.
+   - Premiado libera: acesso às questões por 2 horas, correção de
+     redação/estudo de caso com IA, ranking por hoje e fazer cronograma.
+   - Questões com IA: 20 só com anúncio premiado (ou Premium).
+   - Intersticial depois de terminar questões/prova e depois de fazer
+     o cronograma; também Pomodoro e a cada 20 mapas mentais.
+   - Flashcards, resumos e caderno de erros: anúncio discreto a cada
+     20 itens criados/registrados. Correção por foto: a cada 2.
+     Premium nunca vê anúncio.
    - Nada de anúncio na saída da conta. */
-var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=10;
+var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=20;
 var qgPremioLiberado=false, qgRodadaPremiada=false;
-var anuncioGeracaoMostrado={flashcards:false,resumos:false,questoesReais:false,correcaoFoto:false};
+var anuncioGeracaoMostrado={flashcards:false,resumos:false,cadernoErros:false,questoesReais:false,correcaoFoto:false};
 var ANUNCIO_REAIS_A_CADA_RODADAS=5, ANUNCIO_FOTO_A_CADA_CORRECOES=2;
 function anunciosAtivos(){ return !!(APP_CONFIG.ANUNCIOS && !isPremium()); }
 function anuncioContadores(){
-  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,questoesReais:0,correcaoFoto:0};
-  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false,questoesReais:false,correcaoFoto:false};
+  if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,cadernoErros:0,questoesReais:0,correcaoFoto:0};
+  if(!DB.anunciosPendentes || typeof DB.anunciosPendentes!=='object' || Array.isArray(DB.anunciosPendentes)) DB.anunciosPendentes={flashcards:false,resumos:false,cadernoErros:false,questoesReais:false,correcaoFoto:false};
   return DB.anunciosGeracoes;
 }
 function atualizarAnunciosGeracao(){
   anuncioContadores();
-  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-10'],resumos:['resumoAnuncio','screen-resumos','resumos-10'],questoesReais:['qbAnuncio','screen-quest','questoes-reais-5'],correcaoFoto:['qfAnuncio','screen-quest','correcao-foto-2']};
+  var mapa={flashcards:['flashAnuncio','screen-flash','flashcards-20'],resumos:['resumoAnuncio','screen-resumos','resumos-20'],cadernoErros:['errosAnuncio','screen-erros','caderno-erros-20'],questoesReais:['qbAnuncio','screen-quest','questoes-reais-5'],correcaoFoto:['qfAnuncio','screen-quest','correcao-foto-2']};
   Object.keys(mapa).forEach(function(tipo){
     var el=document.getElementById(mapa[tipo][0]); if(!el) return;
     var tela=document.getElementById(mapa[tipo][1]);
@@ -8733,17 +8792,25 @@ function registrarGeracaoAnuncio(tipo,quantidade){
 function registrarRodadaRealAnuncio(){ registrarGeracaoAnuncio('questoesReais',1); salvar(); }
 /* Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas, sem bloquear a correção. Premium nunca vê. */
 function registrarCorrecaoFotoAnuncio(){ registrarGeracaoAnuncio('correcaoFoto',1); salvar(); }
-/* Mapas mentais: intersticial a cada 10 mapas gerados, contador separado. Premium nunca vê. */
+/* Mapas mentais: intersticial a cada 20 mapas gerados, contador separado. Premium nunca vê. */
 function registrarMapaMentalAnuncio(){
   anuncioContadores();
   var antes=Number(DB.anunciosGeracoes.mapasMentais)||0, depois=antes+1;
   DB.anunciosGeracoes.mapasMentais=depois; salvar();
-  if(anunciosAtivos() && Math.floor(depois/10)>Math.floor(antes/10) && typeof mostrarIntersticialAnuncio==='function')
-    mostrarIntersticialAnuncio('mapas-mentais-10',600);
+  if(anunciosAtivos() && Math.floor(depois/20)>Math.floor(antes/20) && typeof mostrarIntersticialAnuncio==='function')
+    mostrarIntersticialAnuncio('mapas-mentais-20',600);
 }
 /* Cronograma criado/gerado: anúncio discreto pendente, mostrado na tela do cronograma. Premium nunca vê. */
 var _anuncioCronoMostrado=false;
-function registrarCronogramaAnuncio(){ if(anunciosAtivos()){ DB.anuncioCronogramaPendente=true; _anuncioCronoMostrado=false; } salvar(); }
+function registrarCronogramaAnuncio(){
+  if(anunciosAtivos()){
+    var lib=liberacoesAnuncio();
+    if(Number(lib.cronogramaCreditos)>0) lib.cronogramaCreditos=Number(lib.cronogramaCreditos)-1;
+    DB.anuncioCronogramaPendente=true; _anuncioCronoMostrado=false;
+    if(typeof mostrarIntersticialAnuncio==='function') mostrarIntersticialAnuncio('depois-do-cronograma',900);
+  }
+  salvar();
+}
 function atualizarAnuncioCronograma(){
   var el=document.getElementById('cronoAnuncio'); if(!el) return;
   if(!anunciosAtivos()){ el.innerHTML=''; DB.anuncioCronogramaPendente=false; _anuncioCronoMostrado=false; return; }
@@ -8769,17 +8836,17 @@ function mostrarAnuncioPremiadoReserva(local){
     ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
     ov.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center" role="dialog" aria-modal="true" aria-label="Anúncio premiado">'
       +'<div style="font-size:44px">📺</div><h3 style="margin:8px 0">Anúncio premiado</h3>'
-      +'<div class="muted">Aguarde a contagem para liberar <b>20 questões</b>.</div>'
+      +'<div class="muted">Aguarde a contagem para liberar o acesso.</div>'
       +'<div id="anuncioPremiadoContagem" style="font-size:34px;font-weight:900;margin:14px 0">5</div>'
       +'<button type="button" class="btn" id="anuncioPremiadoBtn" disabled>⏳ Aguarde 5s…</button>'
       +'<button type="button" class="btn ghost" id="anuncioPremiadoCancelar">Agora não</button>'
-      +'<div class="muted" style="margin-top:8px">Até 10 questões continuam livres, sem anúncio. Premium gera 20 direto.</div></div>';
+      +'<div class="muted" style="margin-top:8px">Premium entra direto, sem anúncio.</div></div>';
     document.body.appendChild(ov);
     var restante=5, btn=ov.querySelector('#anuncioPremiadoBtn'), cont=ov.querySelector('#anuncioPremiadoContagem');
     var timer=setInterval(function(){
       restante--;
       if(restante>0){ cont.textContent=restante; btn.textContent='⏳ Aguarde '+restante+'s…'; }
-      else { clearInterval(timer); cont.textContent='✅'; btn.disabled=false; btn.textContent='✅ Liberar 20 questões'; }
+      else { clearInterval(timer); cont.textContent='✅'; btn.disabled=false; btn.textContent='✅ Liberar acesso'; }
     },1000);
     function fechar(ok){ clearInterval(timer); ov.remove(); resolve(ok); }
     btn.onclick=function(){ if(!btn.disabled) fechar(true); };
@@ -8793,8 +8860,102 @@ async function qgGerar20ComAnuncio(){
     if(!ok){ toast('Sem problema — até 10 questões são livres ⚡'); return; }
   }
   qgPremioLiberado=true;
+  if(anunciosAtivos()){ liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar(); atualizarAcessosAnuncio(); }
   try{ await qgGerar(); }finally{ qgPremioLiberado=false; }
 }
+/* ===== Premiado que libera acesso =====
+   Questões: 2 horas. Ranking: até o fim do dia. Cronograma: 1 crédito
+   por criação. Redação/estudo de caso com IA: 1 anúncio por correção.
+   Premium e anúncios desligados entram direto. */
+function liberacoesAnuncio(){
+  if(!DB.anunciosLiberacoes || typeof DB.anunciosLiberacoes!=='object' || Array.isArray(DB.anunciosLiberacoes))
+    DB.anunciosLiberacoes={questoesAte:0,rankingAte:0,cronogramaCreditos:0};
+  return DB.anunciosLiberacoes;
+}
+function questoesLiberadas(){ return !anunciosAtivos() || Number(liberacoesAnuncio().questoesAte)>Date.now(); }
+function rankingLiberado(){ return !anunciosAtivos() || Number(liberacoesAnuncio().rankingAte)>Date.now(); }
+function fmtHoraAnuncio(ts){ var d=new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function atualizarAcessosAnuncio(){
+  var qCard=document.getElementById('questAcessoCard'), qStatus=document.getElementById('questAcessoStatus'), qBtn=document.getElementById('questAcessoBtn');
+  if(qCard){
+    if(!anunciosAtivos()){ qCard.style.display='none'; }
+    else{
+      qCard.style.display='block';
+      var qOk=questoesLiberadas();
+      if(qStatus) qStatus.textContent=qOk?('✅ Questões liberadas até '+fmtHoraAnuncio(Number(liberacoesAnuncio().questoesAte))):'🔒 Questões bloqueadas';
+      if(qBtn){ qBtn.disabled=false; qBtn.textContent=qOk?'📺 Assistir anúncio e renovar por 2 horas':'📺 Assistir anúncio e liberar questões'; }
+    }
+  }
+  var rCard=document.getElementById('rkAcessoCard'), rStatus=document.getElementById('rkAcessoStatus'), rBtn=document.getElementById('rkAcessoBtn');
+  var rOk=rankingLiberado();
+  if(rCard){
+    if(!anunciosAtivos()){ rCard.style.display='none'; }
+    else{
+      rCard.style.display='block';
+      if(rStatus) rStatus.textContent=rOk?'✅ Ranking liberado por hoje':'🔒 Ranking bloqueado';
+      if(rBtn){ rBtn.disabled=false; rBtn.textContent=rOk?'📺 Assistir anúncio e renovar por hoje':'📺 Assistir anúncio e ver ranking'; }
+    }
+  }
+  var tabs=document.getElementById('rkTabs'), abaPos=document.getElementById('rkAba-posicao'), abaRank=document.getElementById('rkAba-ranking');
+  if(tabs) tabs.style.display=rOk?'':'none';
+  if(!rOk){ if(abaPos) abaPos.style.display='none'; if(abaRank) abaRank.style.display='none'; }
+  else if(abaPos && abaRank && abaPos.style.display==='none' && abaRank.style.display==='none'){
+    var tabRank=document.getElementById('rkTab-ranking');
+    if(typeof rkAba==='function') rkAba(tabRank&&tabRank.classList.contains('on')?'ranking':'posicao');
+  }
+}
+async function liberarQuestoesComAnuncio(){
+  if(!anunciosAtivos()){ atualizarAcessosAnuncio(); return true; }
+  var btn=document.getElementById('questAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio…'; }
+  var ok=await mostrarAnuncioPremiado('liberar-questoes');
+  if(ok){
+    liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar();
+    toast('✅ Questões liberadas por 2 horas');
+  }else toast('Anúncio não concluído — questões continuam bloqueadas');
+  atualizarAcessosAnuncio();
+  return !!ok;
+}
+function garantirAcessoQuestoes(){
+  if(questoesLiberadas()) return true;
+  toast('📺 Assista a um anúncio para liberar as questões');
+  var card=document.getElementById('questAcessoCard');
+  if(card) setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'start'}); },30);
+  atualizarAcessosAnuncio();
+  return false;
+}
+async function liberarRankingComAnuncio(){
+  if(!anunciosAtivos()){ atualizarAcessosAnuncio(); if(typeof renderRanking==='function') renderRanking(); return true; }
+  var btn=document.getElementById('rkAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio…'; }
+  var ok=await mostrarAnuncioPremiado('liberar-ranking');
+  if(ok){
+    var fim=new Date(); fim.setHours(23,59,59,999);
+    liberacoesAnuncio().rankingAte=fim.getTime(); salvar();
+    toast('✅ Ranking liberado por hoje');
+    atualizarAcessosAnuncio();
+    if(typeof renderRanking==='function') renderRanking();
+  }else{
+    toast('Anúncio não concluído — ranking continua bloqueado');
+    atualizarAcessosAnuncio();
+  }
+  return !!ok;
+}
+async function garantirAcessoCronograma(){
+  if(!anunciosAtivos()) return true;
+  var lib=liberacoesAnuncio();
+  if(Number(lib.cronogramaCreditos)>0 || window._cronogramaLiberadoEmCurso) return true;
+  var ok=await mostrarAnuncioPremiado('liberar-cronograma');
+  if(!ok){ toast('Anúncio não concluído — cronograma não liberado'); return false; }
+  lib.cronogramaCreditos=(Number(lib.cronogramaCreditos)||0)+1; salvar();
+  toast('✅ Cronograma liberado');
+  return true;
+}
+async function garantirCorrecaoIAComAnuncio(local){
+  if(!anunciosAtivos()) return true;
+  var ok=await mostrarAnuncioPremiado(local||'liberar-correcao-ia');
+  if(!ok) toast('Anúncio não concluído — correção com IA não liberada');
+  return !!ok;
+}
+
 function renderPremium(){
   var el=document.getElementById('premiumConteudo'); if(!el) return;
   var cfg=APP_CONFIG.PREMIUM, h='';
@@ -10734,6 +10895,7 @@ async function gerarCronogramaIA(){
   var parsedAntes=detectarMateriasDoEdital(true);
   if(!parsedAntes){ irPassoGerar(2); toast('Não confirmei o conteúdo programático desse cargo — cronograma não gerado.'); return; }
   try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar o cronograma.':'Não consegui gerar o cronograma agora. Tente de novo em instantes.'); return; }
+  if(typeof garantirAcessoCronograma==='function' && !(await garantirAcessoCronograma())) return;
   var btn=document.getElementById('btnCronoIA'), orig=btn.textContent; btn.textContent='⏳ Organizando matérias, assuntos e tópicos...'; btn.disabled=true;
   try{
     /* Nova lógica: o texto colado ou o PDF verticalizado é a fonte de verdade.
@@ -10925,6 +11087,8 @@ async function rdCorrigirIA(){
   var texto=document.getElementById('rdTexto').value.trim();
   if(!texto){ toast('Escreva ou envie sua redação primeiro'); return; }
   try{ await garantirIA(); }catch(e){ rdCorrigir(); return; }
+  if(window._rdFotoLiberada){ window._rdFotoLiberada=false; }
+  else if(typeof garantirCorrecaoIAComAnuncio==='function' && !(await garantirCorrecaoIAComAnuncio('liberar-redacao-ia'))) return;
   var cfg={tipo:rdTipoAtual(), tema:document.getElementById('rdTema').value.trim(), cargo:document.getElementById('rdCargo').value.trim(), escol:document.getElementById('rdEscol').value};
   document.getElementById('rdResultado').innerHTML='<div class="card">⏳ A IA está corrigindo sua redação...</div>';
   try{
@@ -10961,6 +11125,7 @@ async function cxAvaliarIA(){
   if(!enun){ toast('Gere ou cole o enunciado do caso'); return; }
   if(!resp){ toast('Escreva sua resposta primeiro'); return; }
   try{ await garantirIA(); }catch(e){ cxAvaliar(); return; }
+  if(typeof garantirCorrecaoIAComAnuncio==='function' && !(await garantirCorrecaoIAComAnuncio('liberar-caso-ia'))) return;
   document.getElementById('cxResultado').innerHTML='<div class="card">⏳ A IA está avaliando sua resposta...</div>';
   try{
     var dadosCaso={tipo:document.getElementById('cxTipo').value,cargo:document.getElementById('cxCargo').value.trim(),nivel:document.getElementById('cxEscol').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',concurso:(document.getElementById('cxConcurso')||{}).value||''};
@@ -11217,6 +11382,7 @@ function qfInterpretar(resp,marcada){
 }
 function qfSalvarErro(){
   if(!_qfUltima) return;
+  registrarGeracaoAnuncio('cadernoErros',1);
   DB.erros.unshift({id:Date.now(),materia:_qfUltima.materia||'Questão por foto',texto:_qfUltima.enunciado+'\n\nResposta correta: '+_qfUltima.correta+'\nVocê marcou: '+_qfUltima.marcada+(_qfUltima.explicacao?'\n\n'+_qfUltima.explicacao:''),pergunta:_qfUltima.enunciado,respostaCorreta:_qfUltima.correta,explicacao:_qfUltima.explicacao,origem:'foto',foto:_qfFotoData,data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO(),pastaId:null});
   salvar(); toast('Salvo no Caderno de Erros 🚨 Vai entrar na revisão.');
 }
@@ -11760,7 +11926,7 @@ function rkInitVaga(){
   if(gabSalvo.ultimo)rkGabStatus('🔑 Último gabarito compartilhado usado aqui:<br>'+rkGabFonteHTML(gabSalvo.ultimo)+'<br><span class="muted">Toque em <b>Buscar gabarito atualizado</b> para pegar uma versão mais nova.</span>');
   rkRenderMaterias(); rkRenderVagaStatus(); rkRenderHistoricoGabarito(); rkGarantirFolha();
 }
-function renderRanking(){rkInitVaga();rkCarregarCompeticao();}
+function renderRanking(){ if(typeof rankingLiberado==='function' && !rankingLiberado()){ atualizarAcessosAnuncio(); return; } atualizarAcessosAnuncio(); rkInitVaga(); rkCarregarCompeticao(); }
 function rkAbrir(){rkCarregarCompeticao();}
 var textoTimers={rd:{sec:0,on:false,t:null},cx:{sec:0,on:false,t:null}};
 function textoTimerFmt(s){var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
@@ -12250,6 +12416,7 @@ function alternarGrupoFerramentas(i){
   renderToolGrid();
 }
 function rkAba(nome){
+  if(typeof rankingLiberado==='function' && !rankingLiberado()){ atualizarAcessosAnuncio(); return; }
   ['posicao','ranking'].forEach(function(n){
     var el=document.getElementById('rkAba-'+n); if(el) el.style.display=(n===nome?'block':'none');
     var tab=document.getElementById('rkTab-'+n); if(tab) tab.classList.toggle('on',n===nome);
@@ -12456,6 +12623,8 @@ async function comecarModoSimples(){
   var status=document.getElementById('modoSimplesStatus');
   if(!concurso){ toast('Informe o concurso para começar 🎯'); document.getElementById('simplesConcurso').focus(); return; }
   if(!cargo){ toast('Informe o cargo para começar 🎯'); document.getElementById('simplesCargo').focus(); return; }
+  if(typeof garantirAcessoCronograma==='function' && !(await garantirAcessoCronograma())) return;
+  window._cronogramaLiberadoEmCurso=true;
   var btn=document.getElementById('btnModoSimples'), orig=btn.textContent;
   btn.disabled=true; btn.textContent='⏳ Buscando o conteúdo do seu concurso...';
   if(status) status.innerHTML='<div class="muted">⏳ Buscando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
@@ -12466,7 +12635,7 @@ async function comecarModoSimples(){
   var editalFacil=acharEditalFacil(concurso,cargo,estado);
   if(editalFacil){
     try{
-      if(comecarComEditalFacil(editalFacil,status)){ btn.disabled=false; btn.textContent=orig; return; }
+      if(comecarComEditalFacil(editalFacil,status)){ window._cronogramaLiberadoEmCurso=false; btn.disabled=false; btn.textContent=orig; return; }
     }catch(eFacil){ console.error(eFacil); }
     if(status) status.innerHTML='<div class="muted">⏳ Buscando o conteúdo de <b>'+escapeHtml(cargo)+'</b> ('+escapeHtml(concurso)+')...</div>';
   }
@@ -12482,7 +12651,7 @@ async function comecarModoSimples(){
     var achou=!!(window._estruturaEdital && window._estruturaEdital.ordem && window._estruturaEdital.ordem.length);
     if(!achou){
       if(status) status.innerHTML='<div class="muted">⚠️ Não consegui trazer o conteúdo agora. Tente de novo em instantes — ou use o <b>modo avançado</b> para colar o conteúdo ou enviar o PDF do edital.</div>';
-      btn.disabled=false; btn.textContent=orig; return;
+      window._cronogramaLiberadoEmCurso=false; btn.disabled=false; btn.textContent=orig; return;
     }
     if(status) status.innerHTML='<div class="muted">✅ Conteúdo encontrado! Montando seu cronograma...</div>';
     btn.textContent='⏳ Montando seu cronograma...';
@@ -12497,6 +12666,7 @@ async function comecarModoSimples(){
     console.error(e);
     if(status) status.innerHTML='<div class="muted">⚠️ Não consegui agora. Confira a internet e tente de novo — ou use o <b>modo avançado</b>.</div>';
   }
+  window._cronogramaLiberadoEmCurso=false;
   btn.disabled=false; btn.textContent=orig;
 }
 function irPassoGerar(n){
@@ -13237,6 +13407,7 @@ async function l3BaixarPacoteOffline(){
   }
 }
 async function l3UsarPacoteOffline(){
+  if(typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()) return;
   var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qbQtd')||{}).value,10)||10;
   var st=document.getElementById('qbStatus');
   try{
@@ -13388,6 +13559,9 @@ async function l3RdCorrigirFoto(){
   var st=document.getElementById('l3RdFotoStatus');
   if(!_l3RdFotos.length){ toast('Tire ou escolha a foto da redação primeiro 📸'); return; }
   var cfg={tipo:rdTipoAtual(),tema:document.getElementById('rdTema').value.trim(),cargo:document.getElementById('rdCargo').value.trim(),escol:document.getElementById('rdEscol').value};
+  try{ await garantirIA(); }catch(e){ toast('Entre na sua conta para corrigir a foto com IA'); return; }
+  if(typeof garantirCorrecaoIAComAnuncio==='function' && !(await garantirCorrecaoIAComAnuncio('liberar-redacao-foto-ia'))) return;
+  window._rdFotoLiberada=true;
   if(st) st.textContent='⏳ Lendo sua letra…';
   var textoOCR='';
   try{
