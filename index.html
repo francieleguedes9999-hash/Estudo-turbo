@@ -5889,11 +5889,42 @@ if(window.QB_ANULADAS_EXTRA) Object.assign(QB_ANULADAS,window.QB_ANULADAS_EXTRA)
 if(window.QB_NUMERO_CORRIGIDO_EXTRA) Object.assign(QB_NUMERO_CORRIGIDO,window.QB_NUMERO_CORRIGIDO_EXTRA);
 if(window.QB_MATERIA_CORRIGIDA_EXTRA) Object.assign(QB_MATERIA_CORRIGIDA,window.QB_MATERIA_CORRIGIDA_EXTRA);
 if(window.QB_TEXTOS_BASE_EXTRA) Object.assign(QB_TEXTOS_BASE,window.QB_TEXTOS_BASE_EXTRA);
+function qbLimparTextoBase(tb){
+  var t=String(tb||'').replace(/\s+/g,' ').trim();
+  if(!t) return '';
+  t=t.replace(/\s*FimDoTexto\s*$/i,'').trim();
+  /* Alguns textos-base guardados vieram com a capa/instruções do caderno
+     antes do texto de verdade (ou só com instruções, sem texto nenhum).
+     Corta a frente e fica só com o texto; se não sobrar texto, devolve
+     vazio para a questão não aparecer sem o texto que ela pede. */
+  var frente=/(gabarito|candidato deve escrever|folha de respostas|cart[aã]o de respostas|fiscal de sala|boa sorte|quest[oõ]es objetivas|marque, para cada uma|instru[cç][oõ]es que seguem|organizadora:|concurso p[uú]blico|qr code)/i;
+  if(frente.test(t.slice(0,900))){
+    var corte=-1,m;
+    var reSep=/_{20,}\s*/g;
+    while((m=reSep.exec(t))) corte=m.index+m[0].length;
+    var reTexto=/\bTexto\s+[A-Z]{1,3}\d[A-Z0-9-]*\b/g;
+    while((m=reTexto.exec(t))){ if(m.index>200) corte=Math.max(corte,m.index); }
+    var reEdital=/CONCURSO P[ÚU]BLICO[^.]{0,120}?EDITAL[^.]{0,80}?\d{4}\s+/i;
+    m=t.match(reEdital);
+    if(m) corte=Math.max(corte,m.index+m[0].length);
+    var reTitulo=/(Hist[oó]ria do surgimento[^.]{0,80}?)(?=\s+(?:\d{2}\s+){5,})/;
+    m=t.match(reTitulo);
+    if(m) corte=Math.max(corte,m.index);
+    if(corte>0) t=t.slice(corte).trim();
+    t=t.replace(/^(?:\d{2}\s+){5,}/,'').trim();
+    t=t.replace(/^CFP Organizadora:[^.]*?CONCURSO P[ÚU]BLICO\s*\S?\s*\d+\s+/i,'').trim();
+    if(frente.test(t.slice(0,500))&&!/Texto\s+[A-Z]{1,3}\d/.test(t.slice(0,80))) return '';
+    if(t.length<160) return '';
+  }
+  /* Sequência de números de questão colada no texto (extração do PDF). */
+  t=t.replace(/\s(?:\d{2}\s+){8,}(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,' ').trim();
+  return t;
+}
 function qbTextoBaseDe(q){
   if(!q) return '';
   var t=String(q.texto_base||q.textoBase||'').trim();
-  if(t) return t;
-  if(q.id!=null&&QB_TEXTOS_BASE[q.id]) return QB_TEXTOS_BASE[q.id];
+  if(t) return qbLimparTextoBase(t);
+  if(q.id!=null&&QB_TEXTOS_BASE[q.id]) return qbLimparTextoBase(QB_TEXTOS_BASE[q.id]);
   return '';
 }
 function qbPrecisaTexto(pergunta,materia,assunto){
@@ -5903,14 +5934,17 @@ function qbPrecisaTexto(pergunta,materia,assunto){
   var lingua=/portugu|ingl[eê]s|espanhol|l[ií]ngua/.test(mat);
   var interp=/interpreta|compreens/.test(ass);
   if(!lingua&&!interp) return false;
-  if(e.length>450&&!/sublinhad/.test(el)) return false;
   var quotes=e.match(/[“"][^“”"]{30,}[”"]/g)||[];
   var qlen=0; quotes.forEach(function(x){ if(x.length>qlen) qlen=x.length; });
   if(/sublinhad/.test(el)) return true;
   if(/(palavra|express[aã]o|termo|voc[aá]bulo|trecho|frase|ora[cç][aã]o|pronome|verbo) (em )?destacad|destacad[oa] (no|na|em)/.test(el)&&e.indexOf('**')<0&&qlen<30) return true;
+  /* Texto embutido no enunciado com marcador ("Texto para a questão:",
+     "Leia o texto a seguir.") precisa ir para a abinha; se a separação
+     não conseguir, a questão fica oculta em vez de mostrar tudo junto. */
+  if(/^\s*(texto para a quest[aã]o|texto-base|texto base|texto\s+(i|ii|iii|iv|v|\d+)\b|leia o (texto|trecho|fragmento)|observe o (texto|trecho|fragmento)|considere o (texto|trecho|fragmento))/i.test(e)) return true;
   var textoRef=/(\b(no|do|ao|pelo|segundo o|de acordo com o|conforme o|a partir do|com base no|nesse|desse|neste|deste)\s+texto\b|primeiro par[aá]grafo|segundo par[aá]grafo|terceiro par[aá]grafo|quarto par[aá]grafo|quinto par[aá]grafo|[uú]ltimo par[aá]grafo|par[aá]grafo \d|linha \d+|texto lido|texto acima|autor do texto|t[ií]tulo do texto|ideias (veiculadas )?no texto|texto (precedente|anterior|a seguir|base)|texto[- ]base|texto \d|texto (i|ii|iii)\b|o texto (sugere|afirma|apresenta|discute|organiza|defende|relata|menciona|informa|caracteriza))/.test(el);
   if(interp&&(/\d+[ºo°]?\s*§|§\s*\d+|par[aá]grafo/.test(el))&&qlen<200) return true;
-  if(textoRef&&qlen<90) return true;
+  if(textoRef&&qlen<90&&e.length<650) return true;
   if(/\b(no|do|ao|desse|nesse|seguinte)\s+(trecho|excerto|fragmento)\b/.test(el)&&qlen<30) return true;
   return false;
 }
@@ -5928,22 +5962,101 @@ function qbTextoBaseHTML(q){
   if(!t) return '';
   return '<details class="qg-textobase" open><summary>📄 Texto da questão — toque para fechar ⌄</summary><div class="tb-corpo">'+escapeHtml(t)+'</div></details>';
 }
-/* Muitas questões de interpretação trazem o texto entre aspas dentro do
-   próprio enunciado, sem texto_base separado: a abinha não aparecia.
-   Aqui o trecho citado longo vira o texto-base e o enunciado fica só
-   com o comando/pergunta. */
+/* Separa o texto-base do comando. Três casos reais do banco:
+   1) texto_base guardado (limpo da capa/instruções do caderno);
+   2) texto embutido no enunciado com marcador ("Texto para a questão:",
+      "Leia o texto a seguir.") — o texto vai para a abinha e sobra só
+      o comando/pergunta;
+   3) texto entre aspas dentro do enunciado — só vira texto-base quando
+      a citação é o texto da questão, não uma fala citada no meio de um
+      texto longo (isso cortava o texto e deixava o resto na pergunta). */
 function qbSepararTextoBase(pergunta,textoBase){
-  var p=String(pergunta||'').trim(), tb=String(textoBase||'').trim();
-  if(tb||!p) return {pergunta:p,textoBase:tb};
-  var re=/[“"]([^“”"]{80,})[”"]/g, m, melhor=null;
+  var p=String(pergunta||'').replace(/\s+/g,' ').trim();
+  var tb=qbLimparTextoBase(textoBase);
+  if(!p) return {pergunta:p,textoBase:tb};
+  if(tb){
+    /* Texto duplicado dentro do enunciado: tira a cópia da pergunta. */
+    if(p.indexOf(tb)>=0){
+      var resto=p.replace(tb,' ').replace(/\s+/g,' ').replace(/^[\s.:;,—-]+/,'').trim();
+      if(resto.length>=15) return {pergunta:resto,textoBase:tb};
+    }
+    return {pergunta:p,textoBase:tb};
+  }
+  var marcador=p.match(/^\s*(?:texto para a quest[aã]o|texto-base|texto base|texto\s+(?:i|ii|iii|iv|v|\d+)(?:\s*[-–:]\s*[^:]{0,60})?|leia o (?:texto|trecho|fragmento)(?:\s+a seguir|\s+abaixo)?(?:\s+e (?:responda|resolva)[^.]{0,40}?quest[aã]o)?|observe o (?:seguinte\s+)?(?:texto|trecho|fragmento)|considere o (?:texto|trecho|fragmento)(?:\s+a seguir|\s+abaixo)?|tira)\s*[:.]?\s+/i);
+  if(marcador&&p.length>420){
+    var corpo=p.slice(marcador[0].length).trim();
+    /* Citação inteira depois do marcador: texto é a citação. */
+    var cit=corpo.match(/^[“"]([^“”"]{80,})[”"]\s*(.*)$/);
+    if(cit&&cit[2].length<700){
+      var cmdCit=qbLimparComando(cit[2]);
+      return {pergunta:cmdCit.length>=15?cmdCit:'Leia o texto acima e responda à questão.',textoBase:cit[1].trim()};
+    }
+    var corte=qbCorteComando(corpo);
+    if(corte>180){
+      return {pergunta:corpo.slice(corte).trim(),textoBase:corpo.slice(0,corte).trim()};
+    }
+    if(corpo.length>650){
+      return {pergunta:'Leia o texto acima e responda à questão.',textoBase:corpo};
+    }
+  }
+  var re=/[“"]([^“”"]{80,})[”"]/g,m,melhor=null;
   while((m=re.exec(p))){ if(!melhor||m[1].length>melhor[1].length) melhor=m; }
-  if(!melhor) return {pergunta:p,textoBase:''};
-  var antes=p.slice(0,melhor.index).trim(), depois=p.slice(melhor.index+melhor[0].length).trim();
-  var comando=/leia|texto|trecho|fragmento|frase|segmento|observe|considere|a seguir|publicitario|anuncio|poema|narrativa/i.test(antes);
-  if(antes&&!comando&&depois.length<25) return {pergunta:p,textoBase:''};
-  var novaPergunta=(antes.replace(/[:：]\s*$/,'')+(depois?' '+depois:'')).replace(/\s+/g,' ').trim();
-  if(novaPergunta.length<15) novaPergunta='Leia o texto acima e responda à questão.';
-  return {pergunta:novaPergunta,textoBase:melhor[1].trim()};
+  if(melhor){
+    var antes=p.slice(0,melhor.index).trim(),depois=p.slice(melhor.index+melhor[0].length).trim();
+    var cobre=melhor[1].length/p.length;
+    /* Citação no meio de texto longo não é o texto-base: é fala/citação
+       dentro do texto. Só separa quando a citação domina o enunciado
+       ou vem depois de uma introdução curta com comando curto depois. */
+    if(cobre>=0.34||(antes.length<=220&&depois.length<=420&&p.length<=1500)){
+      var comando=/leia|texto|trecho|fragmento|frase|segmento|observe|considere|a seguir|publicitario|anuncio|poema|narrativa|tira/i.test(antes);
+      if(antes&&!comando&&depois.length<25&&cobre<0.6) return {pergunta:p,textoBase:''};
+      var nova=qbLimparComando((antes.replace(/[:：]\s*$/,'')+(depois?' '+depois:'')).trim());
+      if(nova.length<15) nova='Leia o texto acima e responda à questão.';
+      return {pergunta:nova,textoBase:melhor[1].trim()};
+    }
+    /* Texto longo com citações internas e comando no fim: separa pelo
+       comando, mantendo o texto inteiro na abinha. */
+    if(p.length>750){
+      var corte2=qbCorteComando(p);
+      if(corte2>300) return {pergunta:p.slice(corte2).trim(),textoBase:p.slice(0,corte2).trim()};
+    }
+  }
+  return {pergunta:p,textoBase:''};
+}
+/* Acha onde começa o comando/pergunta no fim de um texto embutido. */
+function qbCorteComando(corpo){
+  var padroes=[
+    /(?:^|\s)(Assinale|Julgue|Marque|Indique|Identifique|Assinalar)\b[^.]{0,80}?(?:alternativa|op[cç][aã]o|afirmativa|item|quest[aã]o|correta|incorreta)/i,
+    /(?:^|\s)(De acordo com|Segundo|Conforme|Com base (?:no|nas|em)|A partir do|Em rela[cç][aã]o ao|Quanto ao|Relativamente ao|Tendo em vista o|Considerando o)\s+(?:o\s+)?(?:texto|autor|trecho|fragmento|pesquisador|pesquisadora|ideias do texto)\b/i,
+    /(?:^|\s)(Julgue os seguintes itens|Julgue o item a seguir)\b/i,
+    /(?:^|\s)(No|Na|Do|Da)\s+(?:primeiro|segundo|terceiro|quarto|quinto|[uú]ltimo|\d+[ºo°]?)\s+(?:par[aá]grafo|estrofe|verso)\b/i,
+    /(?:^|\s)(Sobre o (?:texto|processo|tema|assunto)|O texto (?:sugere|afirma|apresenta|discute|defende|relata|menciona|informa|caracteriza|mostra|revela)|Infere-se|Conclui-se|Depreende-se|Entende-se|Pode-se (?:afirmar|concluir|inferir)|[EÉ] correto afirmar|Podemos dizer|Qual (?:[eé]|foi|seria)|Quais|Como se|Em que|De que (?:forma|maneira)|Por que)\b/i
+  ];
+  var melhor=-1;
+  for(var i=0;i<padroes.length;i++){
+    var re=new RegExp(padroes[i].source,'gi'),m;
+    var limite=(i===padroes.length-1)?420:750;
+    while((m=re.exec(corpo))){
+      var idx=m.index+(m[0].charAt(0)===' '?1:0);
+      var resto=corpo.length-idx;
+      /* Comando começa na primeira marca do trecho final: escolher a
+         última cortava "Sobre o processo..., assinale..." no meio. */
+      if(idx>180&&resto>=25&&resto<=limite&&(melhor<0||idx<melhor)) melhor=idx;
+    }
+  }
+  return melhor;
+}
+/* Limpa a pergunta depois de tirar a citação: pontuação solta, referência
+   pendurada ("No trecho ,") e cabeçalho de concurso colado no comando. */
+function qbLimparComando(txt){
+  var t=String(txt||'').replace(/\s+/g,' ').trim();
+  t=t.replace(/\bConcurso P[úu]blico d[aeo]\b[^.]{0,160}?(?:EDITAL\s*N[ºo°]?\s*\d+\/\d{4})\s*/i,' ');
+  t=t.replace(/\s+/g,' ').trim();
+  t=t.replace(/\b(no|do|ao|nesse|desse|seguinte)\s+(trecho|fragmento|texto|segmento|per[ií]odo|excerto)\s*[,;:]\s*/gi,'$1 $2 acima, ');
+  t=t.replace(/\b(trecho|fragmento|texto|segmento|frase)\s+\.\s+/gi,'$1 acima. ');
+  t=t.replace(/^[\s.:;,—-]+/,'').trim();
+  t=t.replace(/\s+([,.;:!?])/g,'$1').trim();
+  return t;
 }
 function qbSepararOrgaoCargo(orgao,cargo){
   orgao=String(orgao||'').trim(); cargo=String(cargo||'').trim();
@@ -6299,6 +6412,70 @@ function qbMateriaDoAssuntoEstranho(materia,assunto){
   }
   return '';
 }
+/* Auditoria de conteúdo (2026-12-23, v143): questão de outra matéria
+   estava aparecendo em Português só porque o assunto gravado era
+   "Interpretação de texto"/"Gramática" (ex.: consórcio público, economia
+   de troca, anel aromático, densidade). Aqui o conteúdo manda: se a
+   tarefa é de língua (gramática, sintaxe, sentido de expressão etc.),
+   fica em Português; se não é e a matéria gravada é outra, volta para
+   ela; se a matéria gravada é Português mas o conteúdo é claramente de
+   outra área, vai para essa área. Só exibição/filtro, nada apagado. */
+function qbMateriaPorConteudo(materia,assunto,enunciado){
+  var mat=String(materia||'').trim(),ass=String(assunto||'').trim();
+  var en=qbNormTxt(enunciado);
+  if(!en) return null;
+  /* Palavra de outra área dentro do texto literário (probabilidade,
+     hardware como metáfora) não muda a matéria: pontua pelo comando,
+     não pelo texto-base. Só usa o texto inteiro quando o comando é
+     genérico ("leia o texto e responda"). */
+  var sepC=qbSepararTextoBase(enunciado,'');
+  if(sepC.textoBase&&sepC.pergunta.length>=25&&qbNormTxt(sepC.pergunta).indexOf('leia o texto acima')!==0) en=qbNormTxt(sepC.pergunta);
+  var tarefaLingua=/\b(funcao sintatica|classe gramatical|classes de palavras|concordancia (verbal|nominal)|regencia (verbal|nominal)|crase|sinais de pontuacao|pontuacao (adequada|correta|empregada|bem empregada)|acentuacao|ortografia|pronomes? (relativo|pessoal|possessivo|demonstrativo|indefinido|de tratamento)|formas? de tratamento|vocativo|redacao oficial|manual de redacao|conjuncao|preposicao|coesao (textual|e coerencia)|figuras? de linguagem|generos? textual|tipologia textual|reescrita|voz (verbal|ativa|passiva)|sujeito (da oracao|indeterminado)|objeto (direto|indireto)|adjunto (adnominal|adverbial)|complemento nominal|predicado|oracao subordinada|oracao coordenada|semantica (da palavra|do termo|textual)|campo semantico|sinonimo (da palavra|do termo|do vocabulo|da expressao)|substituicao[^.]{0,40}sinonimo|antonimo|sentido (da|do) (expressao|palavra|termo|vocabulo)|significado (da|do) (expressao|palavra|termo)|termo destacado|expressao destacada|palavra destacada|trecho destacado|autor do texto|narrador|tempo verbal|modo verbal|formacao de palavras|derivacao|fonema|silaba tonica|hiato|ditongo|digrafo|encontro consonantal|separacao silabica|uso dos porques|grafia|norma-padrao|linguagem (figurada|conotativa|denotativa)|funcao da linguagem|variacao linguistica|lingua culta|coloquial|verbos? (destacado|em destaque)|frase a seguir|periodo a seguir|oracao a seguir|locucao (conjuntiva|prepositiva|adverbial|verbal)|sem prejuizo do sentido|tipo de argumento|analise a oracao|oracao abaixo)\b/.test(en);
+  if(tarefaLingua) return null;
+  var dominios=[
+    ['Matemática',[/\b(probabilidade|analise combinatoria|arranjo|permutacao|combinacao|equacao|inequacao|funcao quadratica|funcao afim|progressao (aritmetica|geometrica)|logaritmo|matriz|determinante|geometria|triangulo|circunferencia|perimetro|porcentagem|juros (simples|compostos)|regra de tres|conjunto numerico|intersecao|uniao de conjuntos)\b/,/\b(calcule|quantidade de|quantos|quantas)\b[^.]{0,80}\b(processos|setores|alunos|pessoas|objetos|numeros|possibilidades|formas|maneiras)\b/,/\b\d+\s*(processos|alunos|pessoas|objetos)\b[^.]{0,240}\b(setor|distribuid|escolh)/]],
+    ['Raciocínio Lógico',[/\b(proposicao|tabela[- ]verdade|silogismo|argumento logico|negacao da proposicao|equivalencia logica|sequencia logica|problemas logicos|raciocinio logico)\b/]],
+    ['Informática',[/\b(unidade central de processamento|central processing unit|windows|linux|microsoft (word|excel|powerpoint)|planilha eletronica|editor de texto|navegador de internet|protocolo (tcp|udp|http|ftp)|endereco ip|malware|phishing|backup|banco de dados|algoritmo|hardware|software|memoria ram|disco rigido|atalho de teclado|formula do excel|sistema operacional)\b/]],
+    ['Direito Constitucional',[/\b(constituicao federal|constituicao da republica|direitos e garantias fundamentais|poder constituinte|supremacia da constituicao|controle de constitucionalidade|emenda constitucional|clausula petrea|habeas corpus|habeas data|mandado de seguranca|mandado de injuncao|acao direta de inconstitucionalidade)\b/]],
+    ['Direito Administrativo',[/\b(ato administrativo|poder de policia|licitacao|contrato administrativo|improbidade administrativa|processo administrativo disciplinar|servidor publico|agente publico|administracao publica (direta|indireta)|autarquia|fundacao publica|empresa publica|sociedade de economia mista|concessao de servico publico|consorcio publico|lei n\.?\s*14\.133|lei n\.?\s*8\.666|lei n\.?\s*9\.784|lei n\.?\s*8\.429|lei n\.?\s*8\.112)\b/]],
+    ['Direito Tributário',[/\b(impostos? (sobre|de|dos|das)|fato gerador|credito tributario|obrigacao tributaria|reparticao das receitas tributarias|icms|issqn|iptu|ipva|itbi|imposto de renda|simples nacional|codigo tributario nacional)\b/]],
+    ['Direito Penal',[/\b(codigo penal|crime de|pena de (reclusao|detencao)|homicidio|furto|roubo|estelionato|lesao corporal|tipicidade|ilicitude|culpabilidade|legitima defesa|estado de necessidade)\b/]],
+    ['Direito Civil',[/\b(codigo civil|responsabilidade civil|usucapiao|posse e propriedade|direito das obrigacoes|capacidade civil|negocio juridico|dano moral|dano material)\b/]],
+    ['Direito Previdenciário',[/\b(previdencia social|seguridade social|beneficio previdenciario|aposentadoria por|pensao por morte|auxilio-doenca|regime geral de previdencia|contribuicao previdenciaria|salario de beneficio)\b/]],
+    ['Física',[/\b(velocidade media|aceleracao|forca resultante|energia cinetica|energia potencial|quantidade de movimento|densidade|pressao hidrostatica|corrente eletrica|resistencia eletrica|circuito eletrico|onda sonora|comprimento de onda|cinematica|termodinamica|kg\/m|m\/s)\b/]],
+    ['Química',[/\b(anel aromatico|substituicao (orto|meta|para)|molecula|elemento quimico|tabela periodica|reacao quimica|massa molar|ligacao quimica|quimica organica|hidrocarboneto|ozonolise|alqueno)\b/]],
+    ['Biologia',[/\b(celula|mitocondria|fotossintese|respiracao celular|genetica|ecossistema|cadeia alimentar|selecao natural)\b/]],
+    ['História',[/\b(segunda guerra mundial|primeira guerra mundial|guerra fria|ditadura militar|era vargas|republica velha|brasil colonia|periodo colonial|independencia do brasil|proclamacao da republica|revolucao francesa|revolucao industrial|idade media|imperio romano)\b/]],
+    ['Geografia',[/\b(bacia hidrografica|relevo brasileiro|clima (tropical|equatorial|semiarido)|urbanizacao|densidade demografica|piramide etaria|latitude|longitude|fuso horario|placas tectonicas|efeito estufa|aquecimento global)\b/]],
+    ['Economia',[/\b(oferta e demanda|elasticidade|monopolio|oligopolio|concorrencia perfeita|economia de troca|taxa marginal de substituicao|caixa de edgeworth|inflacao|produto interno bruto|politica monetaria|politica fiscal|mercado financeiro)\b/]],
+    ['Contabilidade',[/\b(balanco patrimonial|demonstracao do resultado|ativo circulante|passivo circulante|patrimonio liquido|fluxo de caixa|depreciacao|amortizacao|notas explicativas|escrituracao contabil|demonstracoes contabeis|subvencao governamental)\b/]],
+    ['Administração Geral',[/\b(planejamento estrategico|analise swot|gestao de processos|gestao da qualidade|ciclo pdca|estrutura organizacional|departamentalizacao|teoria geral da administracao)\b/]],
+    ['Gestão de Pessoas',[/\b(gestao de pessoas|recursos humanos|recrutamento e selecao|treinamento e desenvolvimento|avaliacao de desempenho|clima organizacional|cultura organizacional|gestao por competencias)\b/]],
+    ['Auditoria',[/\b(auditoria interna|auditoria externa|modelo de tres linhas|instituto dos auditores internos|risco de auditoria|evidencia de auditoria)\b/]],
+    ['Arquivologia',[/\b(gestao de documentos|gestao documental|arquivologia|tabela de temporalidade|classificacao de documentos|documento arquivistico)\b/]],
+    ['Biblioteconomia',[/\b(biblioteconomia|catalogacao|classificacao decimal|acervo bibliografico|referencia bibliografica)\b/]],
+    ['Saúde Pública',[/\b(sistema unico de saude|atencao basica|estrategia saude da familia|vigilancia epidemiologica|vigilancia sanitaria|politica nacional de saude)\b/]],
+    ['Enfermagem',[/\b(enfermagem|sinais vitais|pressao arterial|curativo|administracao de medicamentos|cuidados de enfermagem)\b/]],
+    ['Comunicação Social',[/\b(comunicacao social|jornalismo|publicidade e propaganda|relacoes publicas|assessoria de imprensa)\b/]]
+  ];
+  var melhor=null,melhorScore=0;
+  dominios.forEach(function(d){
+    var score=d[1].filter(function(re){return re.test(en);}).length;
+    if(score>melhorScore){ melhorScore=score; melhor=d[0]; }
+  });
+  var matNorm=qbNormTxt(mat);
+  var bancoPortugues=/^(portugues|lingua portuguesa|redacao oficial)$/.test(matNorm);
+  var assuntoPortugues=/^(interpretacao|compreensao|gramatica|sintaxe|semantica|ortografia|acentuacao|pontuacao|crase|verbos|pronomes|coesao|redacao oficial|portugues|lingua portuguesa|classes de palavras|concordancia|regencia|figuras de linguagem|tipos e generos textuais|formacao de palavras|conjuncoes|preposicoes|uso dos porques|norma-padrao|vocabulario)/.test(qbNormTxt(ass));
+  function destino(materiaDestino){
+    var mae=QB_MATERIA_MAE[materiaDestino]||materiaDestino;
+    var assuntoDestino=assuntoPortugues?(mae+' geral'):ass;
+    if(!assuntoDestino||qbNormTxt(assuntoDestino)===qbNormTxt(mae)) assuntoDestino=mae+' geral';
+    return {materia:mae,assunto:assuntoDestino};
+  }
+  if(!bancoPortugues&&mat) return destino(mat);
+  if(bancoPortugues&&melhor&&melhorScore>=2) return destino(melhor);
+  return null;
+}
 function qbNormalizarMateriaAssunto(materia,assunto){
   var mat=String(materia||'').trim().replace(/\s+/g,' ');
   var estranha=qbMateriaDoAssuntoEstranho(mat,assunto);
@@ -6351,14 +6528,17 @@ function qbMetaNormalizar(q,origem){
   else tipo=(q.ops&&q.ops.Certo&&q.ops.Errado)?'certo_errado':'multipla';
   var ma=qbNormalizarMateriaAssunto(q.materia,q.assunto);
   if(q.id!=null&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho(QB_MATERIA_CORRIGIDA[q.id],ma.assunto)) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
+  var porConteudo=qbMateriaPorConteudo(q.materia,q.assunto,q.enunciado||q.pergunta);
+  if(porConteudo&&ma.materia==='Português') ma=porConteudo;
   var m={id:(q.id!=null?q.id:null),origem:origem,banca:qbCanonBanca(q.banca),orgao:oc.orgao,cargo:oc.cargo,
     materia:ma.materia,assunto:ma.assunto,ano:(q.ano?String(q.ano):''),tipo:tipo,
     area:String(q.area||'').trim(),regiao:String(q.regiao||'').trim(),
     numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),
     pergunta:String(q.enunciado||q.pergunta||'').trim(),local:(origem==='local'?q:null),
     textoBase:qbTextoBaseDe(q),tipoProva:qbTipoProvaDe(q),provaCompleta:!!q.prova_completa};
-  m.temTexto=!!(m.textoBase||q._temTexto);
-  m.precisaTexto=(q._precisaTexto!=null)?!!q._precisaTexto:qbPrecisaTexto(m.pergunta,m.materia,m.assunto);
+  var sepMeta=qbSepararTextoBase(m.pergunta,m.textoBase);
+  m.temTexto=!!(sepMeta.textoBase||q._temTexto);
+  m.precisaTexto=(q._precisaTexto!=null)?!!q._precisaTexto:(qbPrecisaTexto(m.pergunta,m.materia,m.assunto)||!!sepMeta.textoBase);
   m._assuntoSujo=!!ma.assuntoSujo;
   m.chaveHash=q._hash||(m.pergunta?qbHashTxt(qbNormTxt(m.pergunta)):'');
   m.nivel=qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:m.cargo,orgao:m.orgao,ano:m.ano});
@@ -6393,6 +6573,8 @@ function qbMesclarMeta(onlineRows){
     var m=q&&q._pronto?{materia:q.materia,assunto:q.assunto,chaveHash:q._hash}:null;
     if(!m&&q&&(q.enunciado||q.pergunta)){
       var ma=qbNormalizarMateriaAssunto(q.materia,q.assunto);
+      var pc2=qbMateriaPorConteudo(q.materia,q.assunto,q.enunciado||q.pergunta);
+      if(pc2&&ma.materia==='Português') ma=pc2;
       m={materia:ma.materia,assunto:ma.assunto,chaveHash:qbHashTxt(qbNormTxt(q.enunciado||q.pergunta))};
     }
     if(m&&m.chaveHash&&!bancoPorHash[m.chaveHash]) bancoPorHash[m.chaveHash]=m;
@@ -6749,6 +6931,7 @@ function pcNormalizar(q,origem){
   var nivel=(typeof qbNivelDe==='function')?qbNivelDe({nivel:q.nivel,escolaridade:q.escolaridade,nivel_escolaridade:q.nivel_escolaridade,cargo:oc.cargo,orgao:oc.orgao,ano:q.ano}):'';
   var ma2=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia||'',assunto:q.assunto||''};
   if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho(QB_MATERIA_CORRIGIDA[q.id],ma2.assunto)) ma2={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma2.assunto};
+  if(typeof qbMateriaPorConteudo==='function'){ var pc3=qbMateriaPorConteudo(q.materia,q.assunto,q.enunciado||q.pergunta); if(pc3&&ma2.materia==='Português') ma2=pc3; }
   return {materia:ma2.materia,assunto:ma2.assunto,cargo:oc.cargo,banca:qbCanonBanca(q.banca),orgao:oc.orgao,concurso:String(q.concurso||oc.orgao||'').trim(),ano:q.ano||'',nivel:nivel,area:String(q.area||q.area_atuacao||q.especialidade||'').trim()||pcExtrairArea(oc.cargo),regiao:String(q.regiao||q.localidade||q.cidade||q.uf||q.estado||'').trim(),pergunta:(typeof qbSepararTextoBase==='function'?qbSepararTextoBase(q.enunciado||q.pergunta||'',qbTextoBaseDe(q)).pergunta:(q.enunciado||q.pergunta||'')),ops:ops,correta:correta,explicacao:explicacaoPc,textoBase:(typeof qbSepararTextoBase==='function'?qbSepararTextoBase(q.enunciado||q.pergunta||'',qbTextoBaseDe(q)).textoBase:qbTextoBaseDe(q)),numero:((q.id!=null&&typeof QB_NUMERO_CORRIGIDO!=='undefined'&&QB_NUMERO_CORRIGIDO[q.id])||q.numero||q.numero_questao||null),ordem:(q.id!=null?q.id:999999),fonte:q.fonte||'',origem:origem};
 }
 function pcNivelRotulo(nivel){return nivel==='fundamental'?'Fundamental':nivel==='medio'?'Médio':nivel==='superior'?'Superior':'';}
@@ -12986,7 +13169,9 @@ function l3QbMapear(rows,qtd){
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
     var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia};
     if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho(QB_MATERIA_CORRIGIDA[q.id],ma.assunto)) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
-    return {id:i,materia:ma.materia,pergunta:q.enunciado||q.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',textoBase:(typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''),
+    if(typeof qbMateriaPorConteudo==='function'){ var pc4=qbMateriaPorConteudo(q.materia,q.assunto,q.enunciado||q.pergunta); if(pc4&&ma.materia==='Português') ma=pc4; }
+    var sepL3=(typeof qbSepararTextoBase==='function')?qbSepararTextoBase(q.enunciado||q.pergunta,typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):''):{pergunta:q.enunciado||q.pergunta,textoBase:''};
+    return {id:i,materia:ma.materia,pergunta:sepL3.pergunta,ops:ops,correta:correta,explicacao:q.explicacao||'',textoBase:sepL3.textoBase,
       fonte:q.fonte&&String(q.fonte).indexOf('http')!==0?q.fonte:[q.banca,q.orgao,q.cargo,q.ano].filter(Boolean).join(' · ')};
   });
 }
@@ -12994,7 +13179,8 @@ function l3QbFiltrarLocal(rows,f){
   return (rows||[]).filter(function(q){
     var ma=(typeof qbNormalizarMateriaAssunto==='function')?qbNormalizarMateriaAssunto(q.materia,q.assunto):{materia:q.materia,assunto:q.assunto};
     if(q.id!=null&&typeof QB_MATERIA_CORRIGIDA!=='undefined'&&QB_MATERIA_CORRIGIDA[q.id]&&!qbMateriaDoAssuntoEstranho(QB_MATERIA_CORRIGIDA[q.id],ma.assunto)) ma={materia:QB_MATERIA_CORRIGIDA[q.id],assunto:ma.assunto};
-    if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.enunciado||q.pergunta,ma.materia,ma.assunto)&&!(typeof qbTextoBaseDe==='function'&&qbTextoBaseDe(q))) return false;
+    if(typeof qbMateriaPorConteudo==='function'){ var pc5=qbMateriaPorConteudo(q.materia,q.assunto,q.enunciado||q.pergunta); if(pc5&&ma.materia==='Português') ma=pc5; }
+    if(typeof qbPrecisaTexto==='function'&&qbPrecisaTexto(q.enunciado||q.pergunta,ma.materia,ma.assunto)&&!(typeof qbSepararTextoBase==='function'&&qbSepararTextoBase(q.enunciado||q.pergunta,typeof qbTextoBaseDe==='function'?qbTextoBaseDe(q):'').textoBase)) return false;
     if(f.tipoProva&&f.tipoProva!=='todas'&&typeof qbTipoProvaDe==='function'&&qbTipoProvaDe(q)!==f.tipoProva) return false;
     if(f.cargo&&q.cargo!==f.cargo) return false;
     if(f.materia&&ma.materia!==f.materia) return false;

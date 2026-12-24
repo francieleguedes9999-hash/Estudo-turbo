@@ -41,7 +41,11 @@ vm.runInContext([
   extrair('function qbSepararOrgaoCargo'),
   extrair('function qbNivelDe'),
   extrair('function qbTipoProvaDe'),
+  extrair('function qbLimparTextoBase'),
   extrair('function qbPrecisaTexto'),
+  extrair('function qbCorteComando'),
+  extrair('function qbLimparComando'),
+  extrair('function qbSepararTextoBase'),
   extrair('var QB_MATERIA_MAE='),
   extrair('var QB_ASSUNTO_PREFIXO='),
   extrair('var QB_ASSUNTO_CANONICO='),
@@ -50,10 +54,11 @@ vm.runInContext([
   extrair('function qbLimparAssunto'),
   extrair('var QB_ASSUNTO_MATERIA_CANONICA='),
   extrair('function qbMateriaDoAssuntoEstranho'),
+  extrair('function qbMateriaPorConteudo'),
   extrair('function qbNormalizarMateriaAssunto'),
-  'this.qbMateriaDoAssuntoEstranho=qbMateriaDoAssuntoEstranho;this.qbHashTxt=qbHashTxt;this.qbNormTxt=qbNormTxt;this.qbPrecisaTexto=qbPrecisaTexto;this.qbNormalizarMateriaAssunto=qbNormalizarMateriaAssunto;'+'this.qbCanonBanca=qbCanonBanca;this.qbSepararOrgaoCargo=qbSepararOrgaoCargo;this.qbNivelDe=qbNivelDe;this.qbTipoProvaDe=qbTipoProvaDe;'
+  'this.qbMateriaDoAssuntoEstranho=qbMateriaDoAssuntoEstranho;this.qbHashTxt=qbHashTxt;this.qbNormTxt=qbNormTxt;this.qbPrecisaTexto=qbPrecisaTexto;this.qbNormalizarMateriaAssunto=qbNormalizarMateriaAssunto;this.qbLimparTextoBase=qbLimparTextoBase;this.qbSepararTextoBase=qbSepararTextoBase;this.qbMateriaPorConteudo=qbMateriaPorConteudo;'+'this.qbCanonBanca=qbCanonBanca;this.qbSepararOrgaoCargo=qbSepararOrgaoCargo;this.qbNivelDe=qbNivelDe;this.qbTipoProvaDe=qbTipoProvaDe;'
 ].join('\n'), sandbox);
-const { qbMateriaDoAssuntoEstranho, qbNormTxt, qbPrecisaTexto, qbNormalizarMateriaAssunto, qbCanonBanca, qbSepararOrgaoCargo, qbNivelDe, qbTipoProvaDe } = sandbox;
+const { qbMateriaDoAssuntoEstranho, qbNormTxt, qbPrecisaTexto, qbNormalizarMateriaAssunto, qbCanonBanca, qbSepararOrgaoCargo, qbNivelDe, qbTipoProvaDe, qbLimparTextoBase, qbSepararTextoBase, qbMateriaPorConteudo } = sandbox;
 const W = sandbox.window;
 const MATERIA_CORRIGIDA = Object.assign({}, W.QB_MATERIA_CORRIGIDA || {}, W.QB_MATERIA_CORRIGIDA_EXTRA || {});
 const TEXTOS_BASE = Object.assign({}, W.QB_TEXTOS_BASE || {}, W.QB_TEXTOS_BASE_EXTRA || {});
@@ -107,10 +112,17 @@ async function fetchPaginaApos(lastId) {
   let maxId = 0, semTexto = 0;
   const out = rows.map(q => {
     if (q.id > maxId) maxId = q.id;
-    const ma = qbNormalizarMateriaAssunto(q.materia, q.assunto);
-    const materiaFinal = (MATERIA_CORRIGIDA[q.id] && !qbMateriaDoAssuntoEstranho(MATERIA_CORRIGIDA[q.id], ma.assunto)) ? MATERIA_CORRIGIDA[q.id] : ma.materia;
-    const precisa = qbPrecisaTexto(String(q.enunciado || '').trim(), materiaFinal, ma.assunto);
-    const temTexto = !!(String(q.texto_base || '').trim() || TEXTOS_BASE[q.id]);
+    let ma = qbNormalizarMateriaAssunto(q.materia, q.assunto);
+    let materiaFinal = (MATERIA_CORRIGIDA[q.id] && !qbMateriaDoAssuntoEstranho(MATERIA_CORRIGIDA[q.id], ma.assunto)) ? MATERIA_CORRIGIDA[q.id] : ma.materia;
+    /* Conteúdo manda: questão de outra matéria não fica em Português
+       só porque o assunto gravado era interpretação/gramática. */
+    const porConteudo = qbMateriaPorConteudo(q.materia, q.assunto, q.enunciado);
+    if (porConteudo && materiaFinal === 'Português') { materiaFinal = porConteudo.materia; ma = porConteudo; }
+    /* Texto-base de verdade: limpo da capa/instruções e separado do
+       enunciado quando embutido; citação interna não conta. */
+    const sep = qbSepararTextoBase(String(q.enunciado || ''), qbLimparTextoBase(q.texto_base || TEXTOS_BASE[q.id] || ''));
+    const precisa = qbPrecisaTexto(String(q.enunciado || '').trim(), materiaFinal, ma.assunto) || !!sep.textoBase;
+    const temTexto = !!sep.textoBase;
     if (precisa && !temTexto) semTexto++;
     /* Campos ja normalizados como o app exibe (materia-mae, nivel,
        orgao/cargo separados): o celular nao refaz esse trabalho
