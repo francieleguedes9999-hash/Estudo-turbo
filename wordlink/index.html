@@ -1,0 +1,664 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b1a"><title>WordLink — Conecte-se com o mundo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#070b1a;--bg2:#0d1430;--card:rgba(20,28,58,.72);--card2:rgba(28,38,76,.85);--text:#f4f6ff;--muted:#a7b2d6;--line:rgba(130,160,255,.22);--cyan:#35e6d4;--violet:#9b6bff;--pink:#ff6bd5;--danger:#ff7186;--ok:#3ee6a8;--shadow:0 18px 50px rgba(0,0,0,.45)}
+body.light{--bg:#eef2ff;--bg2:#dfe8ff;--card:rgba(255,255,255,.82);--card2:#fff;--text:#141b38;--muted:#5a6790;--line:rgba(80,100,200,.25);--shadow:0 18px 40px rgba(60,80,180,.18)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(155,107,255,.35),transparent 60%),radial-gradient(800px 500px at -10% 20%,rgba(53,230,212,.22),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:12px 16px;font-weight:800;background:linear-gradient(100deg,var(--cyan),var(--violet));color:#081022;transition:.15s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}button.danger{background:linear-gradient(100deg,#ff7186,#ff9a62);color:#2a0810}button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{width:100%;border:1px solid var(--line);background:rgba(10,16,40,.35);border-radius:13px;padding:12px 13px;outline:none;margin:5px 0 11px}body.light input,body.light textarea,body.light select{background:#fff}input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(53,230,212,.18)}textarea{resize:vertical;min-height:74px}label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.02em}
+.wrap{max-width:820px;margin:auto;padding:14px 14px 112px}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12.5px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;background:linear-gradient(180deg,var(--bg) 55%,transparent);backdrop-filter:blur(8px)}
+.logo{display:flex;align-items:center;gap:10px}.orb{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:conic-gradient(from 200deg,var(--cyan),var(--violet),var(--pink),var(--cyan));box-shadow:0 0 24px rgba(120,110,255,.55);color:#fff}
+.brand{font-size:26px;font-weight:950;letter-spacing:-.04em;line-height:1}.brand span{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}.tag{color:var(--muted);font-size:11.5px}
+.iconbtn{width:42px;height:42px;padding:0;border-radius:13px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:13px 0;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+h1{font-size:27px;line-height:1.12;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:19px;margin:0 0 8px}h3{margin:0 0 6px}p{margin:0 0 10px}
+.hero{position:relative;overflow:hidden}.hero:before{content:"";position:absolute;inset:-40% -20% auto auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(53,230,212,.35),transparent 65%)}.hero>*{position:relative}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:12px;font-weight:700}.pill b{color:var(--cyan)}
+.notice{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:11px 13px;margin:10px 0}.notice.err{border-color:var(--danger);color:var(--danger)}.notice.ok{border-color:var(--ok)}
+.section{display:none;animation:fade .25s}.section.active{display:block}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:2px;padding:7px;border-radius:22px;background:rgba(13,19,44,.88);border:1px solid var(--line);backdrop-filter:blur(18px);box-shadow:var(--shadow);max-width:96vw;overflow-x:auto}body.light .nav{background:rgba(255,255,255,.92)}
+.nav button{background:transparent;color:var(--muted);padding:8px 10px;border-radius:15px;font-size:11px;line-height:1.25;min-width:58px}.nav button .ic{display:block;font-size:19px}.nav button.active{color:#081022;background:linear-gradient(100deg,var(--cyan),var(--violet))}
+.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-weight:950;color:#081022;background:linear-gradient(135deg,var(--cyan),var(--violet),var(--pink));overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.avatar.big{width:86px;height:86px;flex-basis:86px;font-size:32px}
+.posthead{display:flex;gap:11px;align-items:center;margin-bottom:11px}.posthead .who{flex:1;min-width:0}.postmedia{width:100%;max-height:560px;object-fit:cover;border-radius:17px;margin-top:11px;background:#000}
+.postactions{display:flex;gap:7px;margin-top:13px}.postactions button{flex:1;background:var(--card2);color:var(--text);border:1px solid var(--line);padding:10px 6px}.postactions button.liked{color:var(--pink);border-color:var(--pink)}
+.comment{display:flex;gap:8px;margin-top:10px}.comment .bubble{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 11px;flex:1}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.chip{padding:5px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:700}
+.person{display:flex;gap:12px;align-items:center}.person .info{flex:1;min-width:0}
+.matchcard{text-align:center;padding:26px 18px}.matchcard .avatar{width:118px;height:118px;flex-basis:118px;font-size:46px;margin:6px auto 14px;box-shadow:0 0 0 4px var(--card2),0 0 34px rgba(155,107,255,.55)}.score{font-size:34px;font-weight:950;background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chatlist button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);margin:0 0 9px;border-radius:18px}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px 2px}.msg{max-width:82%;padding:10px 13px;border-radius:18px;background:var(--card2);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}.msg.me{align-self:flex-end;background:linear-gradient(120deg,rgba(53,230,212,.9),rgba(155,107,255,.9));color:#081022;border:0}.msg .tr{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(127,140,190,.5);font-size:13px;opacity:.9}.msg button{padding:3px 9px;font-size:11px;margin-top:6px;background:rgba(127,140,190,.25);color:inherit}
+.reels{display:flex;flex-direction:column;gap:16px}.reel{position:relative;border-radius:24px;overflow:hidden;background:#000;aspect-ratio:9/14;max-height:78vh}.reel video{width:100%;height:100%;object-fit:cover}.reel .cap{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
+.videobox{position:relative;border-radius:22px;overflow:hidden;background:#05070f;aspect-ratio:4/5;max-height:68vh;margin:auto}.videobox video{width:100%;height:100%;object-fit:cover}.videobox .me{position:absolute;right:12px;bottom:12px;width:31%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.7)}.videobox .me video{width:100%;height:100%;object-fit:cover}.videobox .waiting{position:absolute;inset:0;display:grid;place-items:center;color:#cdd8ff;text-align:center;padding:20px}
+.mission{display:flex;gap:12px;align-items:center}.mission .ic{width:46px;height:46px;flex:0 0 46px;border-radius:15px;display:grid;place-items:center;font-size:21px;background:var(--card2);border:1px solid var(--line)}.mission.done{opacity:.75}.mission.done .ic{background:linear-gradient(120deg,var(--cyan),var(--ok))}
+.progress{height:10px;border-radius:99px;background:var(--card2);overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));border-radius:99px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:104px;z-index:60;background:#101a3d;color:#fff;border:1px solid var(--line);padding:12px 18px;border-radius:15px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:var(--shadow)}.toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,18,.72);display:grid;place-items:end center;padding:12px}.modal .box{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:20px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
+@media(min-width:760px){.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px}.grid2>.card{margin:0}.videobox{aspect-ratio:16/10}}
+</style></head><body>
+<div class="wrap">
+<header class="top"><div class="logo"><div class="orb">🌍</div><div><div class="brand">Word<span>Link</span></div><div class="tag">Ligação pela palavra · intercâmbio cultural</div></div></div>
+<div class="row" style="flex:0 0 auto"><span class="pill" id="status">Conectando…</span><button class="iconbtn" id="themeBtn" title="Modo claro/escuro">☀️</button></div></header>
+
+<section id="auth" class="card hero">
+<h1>O mundo inteiro,<br>na sua língua. ✨</h1>
+<p class="muted">Feed, reels, matching por língua e cultura, mensagens com tradução automática, videochamada aleatória, professor de IA e tradutor — tudo num lugar só.</p>
+<div class="chips"><span class="chip">🌐 Tradução automática</span><span class="chip">🎥 Vídeo ao vivo</span><span class="chip">🎓 Professor IA</span><span class="chip">♥ Matching cultural</span></div>
+<div id="authMsg" class="notice hidden"></div>
+<div class="row"><div><label>Seu nome</label><input id="displayName" placeholder="Como quer ser chamado?" autocomplete="name"></div>
+<div><label>Nome de usuário</label><input id="username" placeholder="ex.: ana_mundo" autocomplete="username"></div></div>
+<label>E-mail</label><input id="email" type="email" placeholder="voce@email.com" autocomplete="email">
+<label>Senha</label><input id="password" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="current-password">
+<div class="row"><div><label>País (código)</label><input id="country" maxlength="2" placeholder="BR"></div>
+<div><label>Data de nascimento</label><input id="birth" type="date"></div></div>
+<div class="row"><div><label>Língua que fala</label><select id="nativeLang"></select></div>
+<div><label>Língua que quer aprender</label><select id="learningLang"></select></div></div>
+<div class="actions"><button id="signup">Criar conta grátis</button><button class="ghost" id="login">Entrar</button></div>
+<p class="muted small" style="margin-top:12px">Ao entrar, você concorda em respeitar as pessoas. Denúncia e bloqueio estão disponíveis em todo perfil e publicação.</p>
+</section>
+
+<main id="app" class="hidden">
+<section id="tab-feed" class="section active">
+<div class="card hero"><h1>Olá, <span id="hello">viajante</span>! ✨</h1><p class="muted">Sua próxima amizade pode estar do outro lado do mundo.</p>
+<div class="chips" id="homeChips"></div></div>
+<div class="card"><h2>Compartilhe com o mundo</h2>
+<textarea id="postText" maxlength="3000" placeholder="Conte algo da sua cultura, do seu dia, da sua língua…"></textarea>
+<label>Foto ou vídeo (reel)</label><input id="postFile" type="file" accept="image/*,video/*">
+<button id="publish" style="width:100%">Publicar no WordLink</button><div id="postMsg" class="small muted" style="margin-top:8px"></div></div>
+<div id="feed"></div>
+</section>
+
+<section id="tab-reels" class="section"><div class="card"><h1>Reels 🎬</h1><p class="muted">Pedaços do mundo em vídeo. Publique um vídeo no feed e ele aparece aqui.</p></div><div class="reels" id="reels"></div></section>
+
+<section id="tab-match" class="section"><div class="card"><h1>Matching cultural ♥</h1><p class="muted">Pessoas combinando com você pela língua que falam, a que aprendem e pelos interesses — não só pela aparência.</p></div><div id="matchArea"></div></section>
+
+<section id="tab-chat" class="section">
+<div id="chatListWrap"><div class="card"><h1>Mensagens 💬</h1><p class="muted">Converse com tradução automática para a sua língua.</p></div><div class="chatlist" id="chatList"></div></div>
+<div id="chatRoom" class="hidden"><div class="card">
+<div class="person"><button class="iconbtn" id="chatBack">←</button><div class="avatar" id="chatAvatar">?</div><div class="info"><strong id="chatName"></strong><div class="muted small" id="chatSub"></div></div><button class="iconbtn" id="chatVideo" title="Videochamada">🎥</button></div>
+<label class="row" style="margin-top:10px"><input type="checkbox" id="autoTranslate" checked style="width:auto;margin:0"> Traduzir mensagens automaticamente</label>
+<div class="msgs" id="msgs"></div>
+<div class="row" style="margin-top:10px"><input id="msgInput" placeholder="Escreva na sua língua…" style="margin:0"><button id="sendMsg" style="flex:0 0 auto">Enviar</button></div>
+</div></div>
+</section>
+
+<section id="tab-video" class="section"><div class="card">
+<h1>Videochamada aleatória 🎥</h1><p class="muted">Conheça alguém de outro país ao vivo, estilo Omegle — com denúncia e bloqueio a um toque.</p>
+<div class="videobox"><video id="remoteVideo" autoplay playsinline></video><div class="waiting" id="videoWaiting"><div><div style="font-size:44px">🌍</div><p id="videoStatus">Toque em começar para encontrar alguém.</p></div></div><div class="me"><video id="localVideo" autoplay playsinline muted></video></div></div>
+<div class="actions" style="margin-top:14px"><button id="startRandom">▶ Começar</button><button class="ghost" id="nextRandom" disabled>Próxima pessoa</button><button class="danger" id="stopRandom" disabled>Encerrar</button></div>
+<div class="actions" style="margin-top:8px"><button class="ghost" id="muteBtn">🎙️ Mudo</button><button class="ghost" id="camBtn">📷 Câmera</button><button class="ghost" id="reportVideo">⚠️ Denunciar</button><button class="ghost" id="blockVideo">🚫 Bloquear</button></div>
+</div></section>
+
+<section id="tab-learn" class="section">
+<div class="card"><h1>Professor de IA 🎓</h1><p class="muted">Mini aulas e conversa guiada na língua que você quer aprender.</p>
+<div class="row"><select id="aiLang" style="margin:0"></select><select id="aiLevel" style="margin:0"><option value="iniciante">Iniciante</option><option value="intermediário">Intermediário</option><option value="avançado">Avançado</option></select></div>
+<div class="chips"><button class="ghost small" data-lesson="saudacoes">👋 Saudações</button><button class="ghost small" data-lesson="viagem">✈️ Viagem</button><button class="ghost small" data-lesson="comida">🍽️ Comida</button><button class="ghost small" data-lesson="conversa">💬 Conversa</button></div>
+<div class="msgs" id="aiMsgs" style="max-height:40vh"></div>
+<div class="row" style="margin-top:10px"><input id="aiInput" placeholder="Pergunte ao professor…" style="margin:0"><button id="aiSend" style="flex:0 0 auto">Enviar</button></div></div>
+
+<div class="card"><h2>Tradutor 🌐</h2>
+<div class="row"><select id="trFrom" style="margin:0"></select><button class="ghost" id="trSwap" style="flex:0 0 auto">⇄</button><select id="trTo" style="margin:0"></select></div>
+<textarea id="trInput" placeholder="Texto para traduzir…" style="margin-top:11px"></textarea>
+<div class="actions"><button id="trGo">Traduzir</button><button class="ghost" id="trSpeak">🔊 Ouvir</button><button class="ghost" id="trCopy">Copiar</button></div>
+<div class="notice hidden" id="trOut" style="font-size:17px"></div></div>
+
+<div class="card"><h2>Missões culturais ✦</h2><p class="muted small" id="pointsLine"></p><div class="progress"><i id="pointsBar" style="width:0%"></i></div><div id="missions" style="margin-top:12px"></div></div>
+</section>
+
+<section id="tab-search" class="section"><div class="card"><h1>Buscar pessoas 🔎</h1><p class="muted">Pesquise pelo nome ou nome de usuário.</p>
+<div class="row"><input id="search" placeholder="Nome da pessoa…" style="margin:0"><button id="searchBtn" style="flex:0 0 auto">Buscar</button></div>
+<div id="searchResults" style="margin-top:12px"></div></div></section>
+
+<section id="tab-profile" class="section"><div class="card">
+<div class="person"><div class="avatar big" id="profileAvatar">W</div><div class="info"><h2 id="profileName" style="margin:0"></h2><div class="muted" id="profileHandle"></div><div class="chips" id="profileChips"></div></div></div>
+<label>Foto de perfil</label><input id="avatarFile" type="file" accept="image/*">
+<label>Nome de exibição</label><input id="editName">
+<div class="row"><div><label>País (código)</label><input id="editCountry" maxlength="2" placeholder="BR"></div>
+<div><label>Nível atual</label><select id="editLevel"><option>iniciante</option><option>intermediário</option><option>avançado</option><option>fluente</option></select></div></div>
+<label>Sobre mim</label><textarea id="editBio" maxlength="300"></textarea>
+<div class="row"><div><label>Língua que fala</label><select id="editNative"></select></div>
+<div><label>Língua que aprende</label><select id="editLearning"></select></div></div>
+<label>Interesses (separe por vírgulas)</label><input id="editInterests" placeholder="música, futebol, culinária">
+<button id="saveProfile" style="width:100%">Salvar perfil</button>
+<div class="actions" style="margin-top:9px"><button class="ghost" id="themeBtn2">☀️ Modo claro/escuro</button><button class="ghost" id="logout">Sair da conta</button></div>
+<div id="profileMsg" class="small muted" style="margin-top:8px"></div>
+</div>
+<div class="card"><h2>Segurança</h2><p class="muted small">Pessoas bloqueadas não veem você nem conseguem te chamar. Denúncias vão para moderação.</p><div id="blockedList"></div></div>
+</section>
+</main>
+</div>
+
+<nav class="nav hidden" id="nav">
+<button data-tab="feed" class="active"><span class="ic">⌂</span>Feed</button>
+<button data-tab="reels"><span class="ic">▶</span>Reels</button>
+<button data-tab="match"><span class="ic">♥</span>Match</button>
+<button data-tab="chat"><span class="ic">💬</span>Chat</button>
+<button data-tab="video"><span class="ic">🎥</span>Vídeo</button>
+<button data-tab="learn"><span class="ic">🎓</span>Aprender</button>
+<button data-tab="search"><span class="ic">🔎</span>Buscar</button>
+<button data-tab="profile"><span class="ic">☺</span>Perfil</button>
+</nav>
+<div class="toast" id="toast"></div>
+<div id="modalWrap"></div>
+<script>
+const SUPABASE_URL='https://ravjxakqcowikolpoqea.supabase.co';
+const SUPABASE_KEY='sb_publishable_tT29nXb6iIz9jYiuYu4H2w_c9sTNafQ';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const LANGS=[['pt','Português'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['ja','日本語'],['ko','한국어'],['zh','中文'],['ar','العربية'],['ru','Русский'],['hi','हिन्दी']];
+const langName=c=>(LANGS.find(l=>l[0]===c)||[c,c])[1];
+let me=null,profile=null,matchDeck=[],matchIdx=0,chatWith=null,chatConv=null,msgChannel=null,callChannel=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),3200)}
+function notice(id,t,err){const e=$(id);e.textContent=t;e.className='notice '+(err?'err':'ok')}
+function avatarHtml(p,cls=''){const n=(p?.display_name||p?.username||'?');return `<div class="avatar ${cls}">${p?.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:esc(n[0].toUpperCase())}</div>`}
+function mediaUrl(u){if(!u)return'';return /^https?:\/\//.test(u)?u:SUPABASE_URL+'/storage/v1/object/public/post-media/'+u}
+for(const id of ['nativeLang','learningLang','editNative','editLearning','aiLang','trFrom','trTo']){$(id).innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('')}
+$('nativeLang').value='pt';$('learningLang').value='en';$('aiLang').value='en';$('trFrom').value='pt';$('trTo').value='en';
+function applyTheme(t){document.body.classList.toggle('light',t==='light');localStorage.setItem('wl-theme',t);$('themeBtn').textContent=t==='light'?'🌙':'☀️'}
+applyTheme(localStorage.getItem('wl-theme')||'dark');
+const toggleTheme=()=>applyTheme(document.body.classList.contains('light')?'dark':'light');
+$('themeBtn').onclick=toggleTheme;$('themeBtn2').onclick=toggleTheme;
+
+/* ---------- Onboarding traduzível ---------- */
+const I18N={
+pt:{title:'Vamos montar seu perfil 🌍',sub:'Responda rapidinho para encontrarmos as pessoas certas para você.',lang:'Idioma das perguntas',country:'De qual país você é? (código, ex.: BR)',native:'Qual língua você fala?',learning:'Qual língua quer aprender/praticar?',level:'Seu nível nessa língua',goal:'Seu objetivo no WordLink',interests:'Seus interesses (separe por vírgulas)',video:'Você topa videochamadas com pessoas novas?',yes:'Sim, topo 🎥',no:'Prefiro só mensagens',save:'Salvar e começar',levels:['Iniciante','Intermediário','Avançado','Fluente'],goals:['Fazer amizades','Aprender a língua','Conhecer culturas','Viajar','Trabalho/estudos']},
+en:{title:'Let’s set up your profile 🌍',sub:'Answer quickly so we can find the right people for you.',lang:'Question language',country:'Which country are you from? (code, e.g. US)',native:'Which language do you speak?',learning:'Which language do you want to learn/practice?',level:'Your level in that language',goal:'Your goal on WordLink',interests:'Your interests (comma separated)',video:'Are you up for video calls with new people?',yes:'Yes, let’s go 🎥',no:'Messages only',save:'Save and start',levels:['Beginner','Intermediate','Advanced','Fluent'],goals:['Make friends','Learn the language','Discover cultures','Travel','Work/study']},
+es:{title:'Vamos a crear tu perfil 🌍',sub:'Responde rápido para encontrar a las personas adecuadas.',lang:'Idioma de las preguntas',country:'¿De qué país eres? (código, ej.: ES)',native:'¿Qué idioma hablas?',learning:'¿Qué idioma quieres aprender/practicar?',level:'Tu nivel en ese idioma',goal:'Tu objetivo en WordLink',interests:'Tus intereses (separados por comas)',video:'¿Te animas a videollamadas con gente nueva?',yes:'Sí, vamos 🎥',no:'Solo mensajes',save:'Guardar y empezar',levels:['Principiante','Intermedio','Avanzado','Fluido'],goals:['Hacer amigos','Aprender el idioma','Conocer culturas','Viajar','Trabajo/estudios']},
+fr:{title:'Créons votre profil 🌍',sub:'Répondez vite pour trouver les bonnes personnes.',lang:'Langue des questions',country:'De quel pays venez-vous ? (code, ex. FR)',native:'Quelle langue parlez-vous ?',learning:'Quelle langue voulez-vous apprendre/pratiquer ?',level:'Votre niveau dans cette langue',goal:'Votre objectif sur WordLink',interests:'Vos centres d’intérêt (séparés par des virgules)',video:'D’accord pour des appels vidéo avec de nouvelles personnes ?',yes:'Oui, allons-y 🎥',no:'Messages seulement',save:'Enregistrer et commencer',levels:['Débutant','Intermédiaire','Avancé','Courant'],goals:['Se faire des amis','Apprendre la langue','Découvrir des cultures','Voyager','Travail/études']},
+de:{title:'Profil einrichten 🌍',sub:'Kurz antworten, damit wir die richtigen Leute finden.',lang:'Sprache der Fragen',country:'Aus welchem Land kommst du? (Code, z. B. DE)',native:'Welche Sprache sprichst du?',learning:'Welche Sprache willst du lernen/üben?',level:'Dein Niveau in dieser Sprache',goal:'Dein Ziel bei WordLink',interests:'Deine Interessen (durch Kommas getrennt)',video:'Videocalls mit neuen Leuten — dabei?',yes:'Ja, los geht’s 🎥',no:'Nur Nachrichten',save:'Speichern und starten',levels:['Anfänger','Mittelstufe','Fortgeschritten','Fließend'],goals:['Freunde finden','Sprache lernen','Kulturen entdecken','Reisen','Arbeit/Studium']},
+it:{title:'Creiamo il tuo profilo 🌍',sub:'Rispondi in fretta per trovare le persone giuste.',lang:'Lingua delle domande',country:'Di che paese sei? (codice, es. IT)',native:'Che lingua parli?',learning:'Che lingua vuoi imparare/praticare?',level:'Il tuo livello in quella lingua',goal:'Il tuo obiettivo su WordLink',interests:'I tuoi interessi (separati da virgole)',video:'Videochiamate con persone nuove?',yes:'Sì, andiamo 🎥',no:'Solo messaggi',save:'Salva e inizia',levels:['Principiante','Intermedio','Avanzato','Fluente'],goals:['Fare amicizia','Imparare la lingua','Scoprire culture','Viaggiare','Lavoro/studio']},
+ja:{title:'プロフィールを作りましょう 🌍',sub:'ぴったりの相手を見つけるため、簡単に答えてください。',lang:'質問の言語',country:'出身国は？（コード、例：JP）',native:'話す言語は？',learning:'学びたい・練習したい言語は？',level:'その言語のレベル',goal:'WordLinkでの目的',interests:'興味（カンマ区切り）',video:'新しい人とのビデオ通話はOK？',yes:'はい、OK 🎥',no:'メッセージのみ',save:'保存して始める',levels:['初心者','中級','上級','流暢'],goals:['友達作り','言語を学ぶ','文化を知る','旅行','仕事・勉強']},
+ko:{title:'프로필을 만들어요 🌍',sub:'딱 맞는 사람을 찾을 수 있게 간단히 답해주세요.',lang:'질문 언어',country:'어느 나라에서 왔나요? (코드, 예: KR)',native:'어떤 언어를 말하나요?',learning:'배우고 싶은 언어는?',level:'그 언어 실력',goal:'WordLink 목표',interests:'관심사 (쉼표로 구분)',video:'새로운 사람과 영상통화 괜찮나요?',yes:'네, 좋아요 🎥',no:'메시지만',save:'저장하고 시작',levels:['초급','중급','고급','유창함'],goals:['친구 사귀기','언어 배우기','문화 알기','여행','일/공부']},
+zh:{title:'来创建你的资料 🌍',sub:'快速回答，帮你找到合适的人。',lang:'问题语言',country:'你来自哪个国家？（代码，如 CN）',native:'你说什么语言？',learning:'你想学/练习什么语言？',level:'你该语言的水平',goal:'你在 WordLink 的目标',interests:'你的兴趣（用逗号分隔）',video:'愿意和新朋友视频通话吗？',yes:'愿意 🎥',no:'只发消息',save:'保存并开始',levels:['初学者','中级','高级','流利'],goals:['交朋友','学语言','了解文化','旅行','工作/学习']},
+ar:{title:'لنُعدّ ملفك 🌍',sub:'أجب بسرعة لنجد الأشخاص المناسبين لك.',lang:'لغة الأسئلة',country:'من أي بلد أنت؟ (رمز، مثال: EG)',native:'ما اللغة التي تتحدثها؟',learning:'ما اللغة التي تريد تعلمها/ممارسة؟',level:'مستواك في تلك اللغة',goal:'هدفك في WordLink',interests:'اهتماماتك (افصل بفواصل)',video:'هل توافق على مكالمات فيديو مع أشخاص جدد؟',yes:'نعم 🎥',no:'رسائل فقط',save:'حفظ وبدء',levels:['مبتدئ','متوسط','متقدم','طليق'],goals:['تكوين صداقات','تعلم اللغة','اكتشاف الثقافات','السفر','عمل/دراسة']},
+ru:{title:'Настроим ваш профиль 🌍',sub:'Ответьте быстро, чтобы мы нашли нужных людей.',lang:'Язык вопросов',country:'Вы из какой страны? (код, напр. RU)',native:'На каком языке вы говорите?',learning:'Какой язык хотите учить/практиковать?',level:'Ваш уровень этого языка',goal:'Ваша цель в WordLink',interests:'Ваши интересы (через запятую)',video:'Видеозвонки с новыми людьми — согласны?',yes:'Да, вперёд 🎥',no:'Только сообщения',save:'Сохранить и начать',levels:['Начальный','Средний','Продвинутый','Свободный'],goals:['Найти друзей','Выучить язык','Узнать культуры','Путешествовать','Работа/учёба']},
+hi:{title:'अपनी प्रोफ़ाइल बनाएँ 🌍',sub:'सही लोग खोजने के लिए जल्दी जवाब दें।',lang:'सवालों की भाषा',country:'आप किस देश से हैं? (कोड, जैसे IN)',native:'आप कौन-सी भाषा बोलते हैं?',learning:'कौन-सी भाषा सीखना/अभ्यास करना चाहते हैं?',level:'उस भाषा में आपका स्तर',goal:'WordLink पर आपका लक्ष्य',interests:'आपकी रुचियाँ (कॉमा से अलग करें)',video:'नए लोगों के साथ वीडियो कॉल ठीक है?',yes:'हाँ, चलो 🎥',no:'सिर्फ़ संदेश',save:'सहेजें और शुरू करें',levels:['शुरुआती','मध्यम','उन्नत','धाराप्रवाह'],goals:['दोस्त बनाना','भाषा सीखना','संस्कृति जानना','यात्रा','काम/पढ़ाई']}};
+function showOnboarding(){
+ let ui=profile?.interface_language&&I18N[profile.interface_language]?profile.interface_language:'pt-BR';
+ const render=()=>{const t=I18N[ui];
+ $('modalWrap').innerHTML=`<div class="modal"><div class="box" dir="${ui==='ar'?'rtl':'ltr'}">
+ <h2>${t.title}</h2><p class="muted">${t.sub}</p>
+ <label>${t.lang}</label><select id="obLang">${LANGS.map(l=>`<option value="${l[0]}" ${l[0]===ui?'selected':''}>${l[1]}</option>`).join('')}</select>
+ <label>${t.country}</label><input id="obCountry" maxlength="2" value="${esc(profile?.country_code||'')}" placeholder="BR">
+ <div class="row"><div><label>${t.native}</label><select id="obNative">${LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('')}</select></div>
+ <div><label>${t.learning}</label><select id="obLearning">${LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('')}</select></div></div>
+ <label>${t.level}</label><select id="obLevel">${t.levels.map((x,i)=>`<option value="${['iniciante','intermediário','avançado','fluente'][i]}">${x}</option>`).join('')}</select>
+ <label>${t.goal}</label><select id="obGoal">${t.goals.map(g=>`<option>${g}</option>`).join('')}</select>
+ <label>${t.interests}</label><input id="obInterests" value="${esc((profile?.interests||[]).join(', '))}" placeholder="música, futebol, culinária">
+ <label>${t.video}</label><div class="actions"><button class="ghost" id="obVideoYes">${t.yes}</button><button class="ghost" id="obVideoNo">${t.no}</button></div>
+ <button id="obSave" style="width:100%;margin-top:14px">${t.save}</button></div></div>`;
+ $('obNative').value=profile?.native_language||ui;$('obLearning').value=profile?.learning_language||(ui==='en'?'es':'en');
+ let videoOk=true;const mark=()=>{$('obVideoYes').style.outline=videoOk?'3px solid var(--cyan)':'';$('obVideoNo').style.outline=!videoOk?'3px solid var(--cyan)':''};mark();
+ $('obVideoYes').onclick=()=>{videoOk=true;mark()};$('obVideoNo').onclick=()=>{videoOk=false;mark()};
+ $('obLang').onchange=e=>{ui=e.target.value;render()};
+ $('obSave').onclick=async()=>{
+  const interests=$('obInterests').value.split(',').map(x=>x.trim()).filter(Boolean);
+  interests.push('🎯 '+$('obGoal').value); if(videoOk)interests.push('🎥 videochamada');
+  const {data,error}=await db.rpc('kaleo_rpc_save_profile',{p_country_code:$('obCountry').value.trim().toUpperCase()||null,p_native_language:$('obNative').value,p_learning_language:$('obLearning').value,p_current_level:$('obLevel').value,p_interests:interests,p_interface_language:({pt:'pt-BR',ar:'auto',ru:'auto',hi:'auto'}[ui]||ui)});
+  if(error){toast(error.message);return}
+  profile={...profile,country_code:$('obCountry').value.trim().toUpperCase(),native_language:$('obNative').value,learning_language:$('obLearning').value,current_level:$('obLevel').value,interests,interface_language:ui};
+  localStorage.setItem('wl-onboarded-'+me.id,'1');$('modalWrap').innerHTML='';fillProfile();completeMission('perfil');toast('Perfil pronto! 🌍');loadMatches();
+ }};
+ render();
+}
+
+/* ---------- Auth / perfil ---------- */
+const cleanUser=s=>s.toLowerCase().trim().replace(/[^a-z0-9_]/g,'').slice(0,30);
+async function ensureProfile(user){
+ let {data:p,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error)throw error;
+ if(!p){
+  let username=cleanUser($('username').value); if(username.length<3)username='user'+user.id.slice(0,8);
+  const {data:np,error:e}=await db.from('profiles').insert({id:user.id,username,display_name:$('displayName').value.trim()||username,country_code:$('country').value.trim().toUpperCase()||null,birth_date:$('birth').value||null,native_language:$('nativeLang').value,learning_language:$('learningLang').value,interface_language:'pt-BR'}).select().single();
+  if(e)throw e;p=np;
+ }
+ return p;
+}
+async function showApp(user){
+ me=user;profile=await ensureProfile(user);
+ $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');
+ $('status').innerHTML='● <b>Conectado</b>';fillProfile();
+ await Promise.allSettled([loadFeed(),loadReels(),loadMatches(),loadChats(),loadMissions(),loadBlocked()]);
+ listenIncomingCalls();
+ if(!localStorage.getItem('wl-onboarded-'+me.id)&&(!profile.country_code||!profile.native_language||!profile.learning_language||!(profile.interests||[]).length))showOnboarding();
+}
+function fillProfile(){
+ const p=profile;$('hello').textContent=(p.display_name||p.username||'viajante').split(' ')[0];
+ $('profileName').textContent=p.display_name||p.username;$('profileHandle').textContent='@'+p.username;
+ $('profileAvatar').innerHTML=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:esc((p.display_name||p.username||'W')[0].toUpperCase());
+ const chips=[p.country_code?'📍 '+p.country_code:'',p.native_language?'🗣️ '+langName(p.native_language):'',p.learning_language?'🎓 '+langName(p.learning_language):'',...(p.interests||[])].filter(Boolean);
+ $('profileChips').innerHTML=chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('');
+ $('homeChips').innerHTML=chips.slice(0,5).map(c=>`<span class="chip">${esc(c)}</span>`).join('');
+ $('editName').value=p.display_name||'';$('editCountry').value=p.country_code||'';$('editBio').value=p.bio||'';
+ $('editNative').value=p.native_language||'pt';$('editLearning').value=p.learning_language||'en';
+ $('editLevel').value=['iniciante','intermediário','avançado','fluente'].includes(p.current_level)?p.current_level:'iniciante';
+ $('editInterests').value=(p.interests||[]).join(', ');$('aiLang').value=p.learning_language||'en';
+}
+async function authAction(mode){
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||password.length<8){notice('authMsg','Informe e-mail e senha com pelo menos 8 caracteres.',true);return}
+ try{
+  if(mode==='signup'){
+   const {data,error}=await db.auth.signUp({email,password});if(error)throw error;
+   if(data.session)await showApp(data.user);
+   else notice('authMsg','Conta criada! Confira seu e-mail para confirmar e depois toque em Entrar.');
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+   await showApp(data.user);
+  }
+ }catch(e){notice('authMsg',e.message||'Não foi possível entrar.',true)}
+}
+$('signup').onclick=()=>authAction('signup');$('login').onclick=()=>authAction('login');
+$('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
+$('saveProfile').onclick=async()=>{
+ try{
+  let avatar=profile.avatar_url;const f=$('avatarFile').files[0];
+  if(f){const path=me.id+'/avatar-'+Date.now()+'.'+(f.name.split('.').pop()||'jpg');
+   const {error}=await db.storage.from('avatars').upload(path,f,{upsert:true});if(error)throw error;
+   avatar=db.storage.from('avatars').getPublicUrl(path).data.publicUrl;}
+  const {error}=await db.rpc('kaleo_rpc_save_profile',{p_display_name:$('editName').value.trim(),p_bio:$('editBio').value.trim(),p_avatar_url:avatar,p_country_code:$('editCountry').value.trim().toUpperCase()||null,p_native_language:$('editNative').value,p_learning_language:$('editLearning').value,p_current_level:$('editLevel').value,p_interests:$('editInterests').value.split(',').map(x=>x.trim()).filter(Boolean)});
+  if(error)throw error;
+  const {data}=await db.from('profiles').select('*').eq('id',me.id).single();profile=data;fillProfile();
+  $('profileMsg').textContent='Perfil atualizado! ✨';completeMission('perfil');
+ }catch(e){$('profileMsg').textContent=e.message}
+};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id==='tab-'+b.dataset.tab));
+ window.scrollTo({top:0,behavior:'smooth'});
+ if(b.dataset.tab==='chat')loadChats(); if(b.dataset.tab==='match')loadMatches();
+});
+function goTab(t){document.querySelector(`[data-tab="${t}"]`).click()}
+
+/* ---------- Denúncia / bloqueio ---------- */
+async function reportUser(uid,postId){
+ const reason=prompt('Motivo da denúncia (ex.: assédio, golpe, conteúdo impróprio):');if(!reason)return;
+ const {error}=await db.from('user_reports').insert({reporter_id:me.id,reported_user_id:uid,post_id:postId||null,reason:reason.slice(0,100)});
+ toast(error?error.message:'Denúncia enviada para moderação. Obrigado por cuidar da comunidade.');
+}
+async function blockUser(uid){
+ if(!confirm('Bloquear esta pessoa? Ela não verá você nem conseguirá te chamar.'))return;
+ const {error}=await db.from('blocked_users').insert({blocker_id:me.id,blocked_id:uid});
+ if(error&&error.code!=='23505'){toast(error.message);return}
+ toast('Pessoa bloqueada.');loadFeed();loadMatches();loadBlocked();
+}
+async function loadBlocked(){
+ const {data}=await db.from('blocked_users').select('blocked_id').eq('blocker_id',me.id);
+ if(!data?.length){$('blockedList').innerHTML='<p class="muted small">Ninguém bloqueado.</p>';return}
+ const {data:ps}=await db.from('profiles').select('id,username,display_name,avatar_url').in('id',data.map(x=>x.blocked_id));
+ $('blockedList').innerHTML=(ps||[]).map(p=>`<div class="person" style="margin:8px 0">${avatarHtml(p)}<div class="info"><strong>${esc(p.display_name||p.username)}</strong></div><button class="ghost" data-unblock="${p.id}">Desbloquear</button></div>`).join('');
+ $('blockedList').querySelectorAll('[data-unblock]').forEach(b=>b.onclick=async()=>{await db.from('blocked_users').delete().eq('blocker_id',me.id).eq('blocked_id',b.dataset.unblock);loadBlocked()});
+}
+function personActions(p){
+ return `<div class="actions" style="margin-top:10px"><button data-act="chat" data-id="${p.id}">💬 Conversar</button><button class="ghost" data-act="follow" data-id="${p.id}">Seguir</button><button class="ghost" data-act="report" data-id="${p.id}">⚠️</button><button class="ghost" data-act="block" data-id="${p.id}">🚫</button></div>`;
+}
+function bindPersonActions(root,people){
+ root.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+  const p=people.find(x=>x.id===b.dataset.id)||{id:b.dataset.id};
+  if(b.dataset.act==='chat')openChat(p);
+  if(b.dataset.act==='report')reportUser(p.id);
+  if(b.dataset.act==='block')blockUser(p.id);
+  if(b.dataset.act==='follow'){const {error}=await db.from('follows').insert({follower_id:me.id,following_id:p.id});toast(error&&error.code!=='23505'?error.message:'Agora você segue essa pessoa.');b.textContent='Seguindo ✓'}
+ });
+}
+</script>
+<script>
+/* ---------- Tradução gratuita ---------- */
+const trCache={};
+async function translateText(text,from,to){
+ if(!text||from===to)return text;
+ const key=from+'|'+to+'|'+text;if(trCache[key])return trCache[key];
+ try{const {data}=await db.functions.invoke('kaleo-translate',{body:{text,source_language:from,target_language:to,source:from,target:to}});
+  const out=data?.translated_text||data?.translation||data?.text||data?.result;if(out){trCache[key]=out;return out}}catch(e){}
+ try{
+  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.slice(0,450))+'&langpair='+from+'|'+to);
+  const j=await r.json();const out=j?.responseData?.translatedText;
+  if(out&&!/QUERY LENGTH|INVALID|MYMEMORY WARNING/i.test(out)){trCache[key]=out;return out}
+ }catch(e){}
+ return null;
+}
+$('trSwap').onclick=()=>{const a=$('trFrom').value;$('trFrom').value=$('trTo').value;$('trTo').value=a;$('trInput').value=$('trOut').textContent||$('trInput').value};
+$('trGo').onclick=async()=>{
+ const t=$('trInput').value.trim();if(!t)return;$('trOut').classList.remove('hidden');$('trOut').textContent='Traduzindo…';
+ const out=await translateText(t,$('trFrom').value,$('trTo').value);
+ $('trOut').textContent=out||'Não consegui traduzir agora. Tente de novo em instantes.';
+ if(out)completeMission('tradutor');
+};
+$('trSpeak').onclick=()=>{const t=$('trOut').textContent||$('trInput').value;if(!t)return;const u=new SpeechSynthesisUtterance(t);u.lang=$('trTo').value;speechSynthesis.speak(u)};
+$('trCopy').onclick=()=>{navigator.clipboard?.writeText($('trOut').textContent);toast('Tradução copiada.')};
+
+/* ---------- Feed / reels ---------- */
+$('publish').onclick=async()=>{
+ const body=$('postText').value.trim(),f=$('postFile').files[0];
+ if(!body&&!f){$('postMsg').textContent='Escreva algo ou escolha foto/vídeo.';return}
+ $('publish').disabled=true;$('postMsg').textContent='Publicando…';
+ try{
+  let media=null,type=null;
+  if(f){
+   if(f.size>50*1024*1024)throw new Error('Arquivo acima de 50 MB. Escolha um menor.');
+   type=f.type.startsWith('video')?'video':'image';
+   const path=me.id+'/'+Date.now()+'-'+f.name.replace(/[^\w.\-]/g,'_');
+   const {error}=await db.storage.from('post-media').upload(path,f);if(error)throw error;
+   media=type==='video'?path:db.storage.from('post-media').getPublicUrl(path).data.publicUrl;
+  }
+  const {error}=await db.rpc('kaleo_rpc_create_post',{p_content:body||null,p_visibility:'public',p_media_url:media,p_media_type:type});
+  if(error)throw error;
+  $('postText').value='';$('postFile').value='';$('postMsg').textContent='Publicado! 🌍';
+  completeMission(type==='video'?'reel':'post');loadFeed();loadReels();
+ }catch(e){$('postMsg').textContent=e.message}
+ $('publish').disabled=false;
+};
+async function loadFeed(){
+ const {data,error}=await db.rpc('kaleo_rpc_get_feed',{p_limit:30});
+ const el=$('feed');
+ if(error){el.innerHTML=`<div class="card muted">Não foi possível carregar o feed: ${esc(error.message)}</div>`;return}
+ if(!data.length){el.innerHTML='<div class="card muted">Ainda não há publicações. Seja a primeira pessoa a compartilhar algo! 🌍</div>';return}
+ el.innerHTML=data.map(p=>`<article class="card">
+  <div class="posthead">${avatarHtml(p)}<div class="who"><strong>${esc(p.display_name||p.username)}</strong><div class="muted small">@${esc(p.username)} · ${new Date(p.created_at).toLocaleString('pt-BR')}</div></div>
+  ${p.user_id!==me.id?`<button class="iconbtn" data-menu="${p.user_id}" data-post="${p.id}">⋯</button>`:''}</div>
+  ${p.content?`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.content)}</p>`:''}
+  ${p.media_url?(p.media_type==='video'?`<video class="postmedia" src="${esc(mediaUrl(p.media_url))}" controls playsinline></video>`:`<img class="postmedia" src="${esc(mediaUrl(p.media_url))}" alt="">`):''}
+  <div class="postactions"><button data-like="${p.id}" class="${p.liked_by_me?'liked':''}">${p.liked_by_me?'♥':'♡'} ${p.like_count}</button>
+  <button data-comments="${p.id}">💬 ${p.comment_count}</button><button data-translate="${p.id}">🌐 Traduzir</button></div>
+  <div id="tr-${p.id}"></div><div id="cm-${p.id}"></div></article>`).join('');
+ el.querySelectorAll('[data-like]').forEach(b=>b.onclick=async()=>{const {error}=await db.rpc('kaleo_rpc_toggle_post_like',{p_post_id:b.dataset.like});if(error)toast(error.message);else loadFeed()});
+ el.querySelectorAll('[data-menu]').forEach(b=>b.onclick=async()=>{
+  const a=prompt('Digite: 1 para denunciar · 2 para bloquear');if(a==='1')reportUser(b.dataset.menu,b.dataset.post);if(a==='2')blockUser(b.dataset.menu)});
+ el.querySelectorAll('[data-translate]').forEach(b=>b.onclick=async()=>{
+  const p=data.find(x=>x.id===b.dataset.translate);if(!p?.content)return;
+  const out=await translateText(p.content,'pt',profile.native_language||'pt');
+  $('tr-'+p.id).innerHTML=out?`<div class="notice">🌐 ${esc(out)}</div>`:'<div class="notice err">Tradução indisponível agora.</div>'});
+ el.querySelectorAll('[data-comments]').forEach(b=>b.onclick=()=>toggleComments(b.dataset.comments));
+}
+async function toggleComments(postId){
+ const box=$('cm-'+postId);
+ if(box.innerHTML){box.innerHTML='';return}
+ const {data}=await db.from('comments').select('id,content,created_at,profiles(username,display_name,avatar_url)').eq('post_id',postId).order('created_at');
+ box.innerHTML=(data||[]).map(c=>`<div class="comment">${avatarHtml(c.profiles)}<div class="bubble"><strong>${esc(c.profiles?.display_name||c.profiles?.username||'Pessoa')}</strong><div>${esc(c.content)}</div></div></div>`).join('')
+  +`<div class="row" style="margin-top:10px"><input id="ci-${postId}" placeholder="Comentar…" style="margin:0"><button data-send="${postId}" style="flex:0 0 auto">Enviar</button></div>`;
+ box.querySelector('[data-send]').onclick=async()=>{
+  const v=$('ci-'+postId).value.trim();if(!v)return;
+  const {error}=await db.rpc('kaleo_rpc_create_comment',{p_post_id:postId,p_content:v});
+  if(error)toast(error.message);else{box.innerHTML='';toggleComments(postId)}
+ };
+}
+async function loadReels(){
+ const {data,error}=await db.rpc('kaleo_rpc_get_reels',{p_limit:30});
+ $('reels').innerHTML=error?`<div class="card muted">${esc(error.message)}</div>`
+  :!data.length?'<div class="card muted">Ainda não há reels. Publique um vídeo no feed! 🎬</div>'
+  :data.map(p=>`<div class="reel"><video src="${esc(mediaUrl(p.media_url))}" controls loop playsinline></video><div class="cap"><strong>${esc(p.display_name||p.username)}</strong> <span class="muted">@${esc(p.username)}</span><p>${esc(p.content||'')}</p></div></div>`).join('');
+}
+
+/* ---------- Matching / busca ---------- */
+async function loadMatches(){
+ const {data,error}=await db.rpc('kaleo_language_matches',{p_limit:30});
+ matchDeck=(data||[]).map(x=>({...x,id:x.user_id}));matchIdx=0;
+ if(error){$('matchArea').innerHTML=`<div class="card muted">${esc(error.message)}</div>`;return}
+ renderMatch();
+}
+function renderMatch(){
+ const p=matchDeck[matchIdx];
+ if(!p){$('matchArea').innerHTML='<div class="card" style="text-align:center"><div style="font-size:40px">🌍</div><h2>Você viu todo mundo por aqui</h2><p class="muted">Convide amigos e volte depois: gente nova chega todo dia.</p><button onclick="loadMatches()">Ver de novo</button></div>';return}
+ $('matchArea').innerHTML=`<div class="card matchcard">${avatarHtml(p)}
+ <h2>${esc(p.display_name||p.username)}</h2><div class="muted">@${esc(p.username)}${p.country_code?' · 📍 '+esc(p.country_code):''}</div>
+ <div class="score">${p.compatibility_score??0}%</div><div class="muted small">de compatibilidade cultural</div>
+ <div class="chips" style="justify-content:center">${p.native_language?`<span class="chip">🗣️ Fala ${langName(p.native_language)}</span>`:''}${p.learning_language?`<span class="chip">🎓 Aprende ${langName(p.learning_language)}</span>`:''}${(p.interests||[]).map(i=>`<span class="chip">${esc(i)}</span>`).join('')}</div>
+ <div class="actions" style="margin-top:16px"><button class="ghost" id="matchPass">✕ Passar</button><button id="matchLike">♥ Conectar</button></div>
+ ${personActions(p)}</div>`;
+ bindPersonActions($('matchArea'),[p]);
+ $('matchPass').onclick=async()=>{await db.rpc('kaleo_rpc_register_match_interest',{p_target_id:p.id,p_action:'pass'});matchIdx++;renderMatch()};
+ $('matchLike').onclick=async()=>{
+  const {data,error}=await db.rpc('kaleo_rpc_register_match_interest',{p_target_id:p.id,p_action:'like'});
+  if(error){toast(error.message);return}
+  const r=Array.isArray(data)?data[0]:data;
+  if(r?.is_match){toast('É um match! ♥ Vocês já podem conversar.');completeMission('match');openChat(p,r.conversation_id)}
+  else{toast('Interesse enviado. Se a pessoa também conectar, vira match!');matchIdx++;renderMatch()}
+ };
+}
+$('searchBtn').onclick=async()=>{
+ const term=$('search').value.trim();
+ const {data,error}=await db.rpc('kaleo_rpc_search_users',{p_query:term||null,p_limit:30});
+ if(error){$('searchResults').innerHTML=`<p class="muted">${esc(error.message)}</p>`;return}
+ $('searchResults').innerHTML=data.length?data.map(p=>`<div class="card" style="margin:0 0 10px"><div class="person">${avatarHtml(p)}<div class="info"><strong>${esc(p.display_name||p.username)}</strong><div class="muted small">@${esc(p.username)}${p.country_code?' · 📍 '+esc(p.country_code):''}</div><div class="chips">${p.native_language?`<span class="chip">🗣️ ${langName(p.native_language)}</span>`:''}${p.learning_language?`<span class="chip">🎓 ${langName(p.learning_language)}</span>`:''}</div></div></div>${personActions(p)}</div>`).join('')
+  :'<p class="muted">Nenhuma pessoa encontrada com esse nome.</p>';
+ bindPersonActions($('searchResults'),data);
+};
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchBtn').click()});
+
+/* ---------- Chat ---------- */
+async function loadChats(){
+ const {data:mine}=await db.from('conversation_members').select('conversation_id').eq('user_id',me.id);
+ if(!mine?.length){$('chatList').innerHTML='<div class="card muted">Nenhuma conversa ainda. Faça um match ou busque alguém para conversar. 💬</div>';return}
+ const ids=mine.map(x=>x.conversation_id);
+ const {data:others}=await db.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids).neq('user_id',me.id);
+ const {data:ps}=await db.from('profiles').select('*').in('id',(others||[]).map(x=>x.user_id));
+ const byId=Object.fromEntries((ps||[]).map(p=>[p.id,p]));
+ $('chatList').innerHTML=(others||[]).map(o=>{const p=byId[o.user_id];if(!p)return'';
+  return `<button data-conv="${o.conversation_id}" data-uid="${p.id}"><span class="person">${avatarHtml(p)}<span class="info"><strong>${esc(p.display_name||p.username)}</strong><br><span class="muted small">@${esc(p.username)}${p.native_language?' · 🗣️ '+langName(p.native_language):''}</span></span></span></button>`}).join('')
+  ||'<div class="card muted">Nenhuma conversa ainda.</div>';
+ $('chatList').querySelectorAll('[data-conv]').forEach(b=>b.onclick=()=>openChat(byId[b.dataset.uid],b.dataset.conv));
+}
+async function openChat(p,convId){
+ goTab('chat');chatWith=p;
+ if(!convId){const {data,error}=await db.rpc('kaleo_rpc_get_or_create_conversation',{p_other_user:p.id});
+  if(error){toast(error.message);return}chatConv=data}else chatConv=convId;
+ $('chatListWrap').classList.add('hidden');$('chatRoom').classList.remove('hidden');
+ $('chatName').textContent=p.display_name||p.username;
+ $('chatSub').textContent='@'+(p.username||'')+(p.native_language?' · fala '+langName(p.native_language):'');
+ $('chatAvatar').innerHTML=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:esc((p.display_name||p.username||'?')[0].toUpperCase());
+ await loadMessages();
+ if(msgChannel)db.removeChannel(msgChannel);
+ msgChannel=db.channel('msgs-'+chatConv).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+chatConv},()=>loadMessages()).subscribe();
+}
+$('chatBack').onclick=()=>{$('chatRoom').classList.add('hidden');$('chatListWrap').classList.remove('hidden');loadChats()};
+async function loadMessages(){
+ const {data}=await db.from('messages').select('*').eq('conversation_id',chatConv).order('created_at').limit(100);
+ $('msgs').innerHTML=(data||[]).map(m=>`<div class="msg ${m.sender_id===me.id?'me':''}" data-mid="${m.id}">${esc(m.content||'')}${m.translated_content?`<span class="tr">🌐 ${esc(m.translated_content)}</span>`:''}${m.sender_id!==me.id&&!m.translated_content?`<br><button data-tr="${m.id}">🌐 Traduzir</button>`:''}</div>`).join('')
+  ||'<p class="muted small">Diga olá na sua língua — a tradução cuida do resto. 👋</p>';
+ $('msgs').scrollTop=$('msgs').scrollHeight;
+ $('msgs').querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>translateMessage((data||[]).find(m=>m.id===b.dataset.tr)));
+ if($('autoTranslate').checked){for(const m of (data||[]).filter(m=>m.sender_id!==me.id&&!m.translated_content&&m.content))translateMessage(m)}
+}
+async function translateMessage(m){
+ if(!m)return;
+ const out=await translateText(m.content,chatWith?.native_language||'en',profile.native_language||'pt');
+ if(!out)return;
+ const el=document.querySelector(`[data-mid="${m.id}"]`);
+ if(el&&!el.querySelector('.tr')){el.querySelector('[data-tr]')?.remove();el.insertAdjacentHTML('beforeend',`<span class="tr">🌐 ${esc(out)}</span>`)}
+ db.rpc('kaleo_rpc_set_message_translation',{p_message_id:m.id,p_language_code:profile.native_language||'pt',p_translated_content:out}).then(()=>{},()=>{});
+}
+async function sendMessage(){
+ const v=$('msgInput').value.trim();if(!v||!chatConv)return;$('msgInput').value='';
+ const {error}=await db.rpc('kaleo_rpc_send_message',{p_conversation_id:chatConv,p_message_type:'text',p_content:v});
+ if(error)toast(error.message);else{completeMission('mensagem');loadMessages()}
+}
+$('sendMsg').onclick=sendMessage;
+$('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage()});
+$('chatVideo').onclick=()=>{if(chatWith)startDirectCall(chatWith,chatConv)};
+</script>
+<script>
+/* ---------- Videochamada WebRTC ---------- */
+let pc=null,localStream=null,currentCall=null,callPartner=null,queueTimer=null,pendingIce=[];
+const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+async function getMedia(){
+ if(localStream)return localStream;
+ localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ $('localVideo').srcObject=localStream;return localStream;
+}
+function setVideoStatus(t){$('videoStatus').textContent=t;$('videoWaiting').style.display=t?'grid':'none'}
+async function makePeer(callId,partnerId,isCaller){
+ await getMedia();
+ pc=new RTCPeerConnection(RTC_CFG);pendingIce=[];
+ localStream.getTracks().forEach(tr=>pc.addTrack(tr,localStream));
+ pc.ontrack=e=>{$('remoteVideo').srcObject=e.streams[0];setVideoStatus('')};
+ pc.onicecandidate=async e=>{if(e.candidate)await db.from('call_signals').insert({call_id:callId,sender_id:me.id,signal_type:'ice_candidate',payload:e.candidate.toJSON()})};
+ pc.onconnectionstatechange=()=>{if(['disconnected','failed','closed'].includes(pc.connectionState))setVideoStatus('A conexão caiu. Toque em Próxima pessoa.')};
+ if(callChannel)db.removeChannel(callChannel);
+ callChannel=db.channel('call-'+callId).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'call_id=eq.'+callId},async({new:s})=>{
+  if(s.sender_id===me.id||!pc)return;
+  try{
+   if(s.signal_type==='offer'){await pc.setRemoteDescription(s.payload);for(const c of pendingIce)await pc.addIceCandidate(c);pendingIce=[];
+    const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+    await db.from('call_signals').insert({call_id:callId,sender_id:me.id,signal_type:'answer',payload:ans});}
+   else if(s.signal_type==='answer'){await pc.setRemoteDescription(s.payload);for(const c of pendingIce)await pc.addIceCandidate(c);pendingIce=[]}
+   else if(s.signal_type==='ice_candidate'){if(pc.remoteDescription)await pc.addIceCandidate(s.payload);else pendingIce.push(s.payload)}
+   else if(s.signal_type==='call_ended'){setVideoStatus('A pessoa encerrou a chamada.');cleanupCall(false)}
+  }catch(e){console.warn(e)}
+ }).subscribe();
+ const {data:old}=await db.from('call_signals').select('*').eq('call_id',callId).neq('sender_id',me.id).order('created_at');
+ for(const s of old||[]){
+  try{
+   if(s.signal_type==='offer'&&!pc.remoteDescription){await pc.setRemoteDescription(s.payload);
+    const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+    await db.from('call_signals').insert({call_id:callId,sender_id:me.id,signal_type:'answer',payload:ans});}
+   else if(s.signal_type==='answer'&&!pc.remoteDescription)await pc.setRemoteDescription(s.payload);
+   else if(s.signal_type==='ice_candidate'){if(pc.remoteDescription)await pc.addIceCandidate(s.payload);else pendingIce.push(s.payload)}
+  }catch(e){console.warn(e)}
+ }
+ if(isCaller){
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  await db.from('call_signals').insert({call_id:callId,sender_id:me.id,signal_type:'offer',payload:offer});
+ }
+}
+async function beginCall(callId,partner,isCaller){
+ currentCall=callId;callPartner=partner;goTab('video');
+ $('nextRandom').disabled=false;$('stopRandom').disabled=false;
+ setVideoStatus('Conectando com '+(partner.display_name||partner.username||'alguém')+'…');
+ await makePeer(callId,partner.id,isCaller);completeMission('video');
+}
+async function startDirectCall(p,convId){
+ try{
+  if(!convId){const {data,error}=await db.rpc('kaleo_rpc_get_or_create_conversation',{p_other_user:p.id});if(error)throw error;convId=data}
+  const {data:callId,error}=await db.rpc('kaleo_rpc_start_call',{p_conversation_id:convId,p_callee_id:p.id,p_call_type:'video'});
+  if(error)throw error;
+  await beginCall(callId,p,true);
+ }catch(e){toast(e.message||'Não foi possível iniciar a chamada.')}
+}
+function listenIncomingCalls(){
+ db.channel('incoming-'+me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+me.id},async({new:c})=>{
+  if(c.status!=='ringing'||currentCall)return;
+  const {data:p}=await db.from('profiles').select('*').eq('id',c.caller_id).maybeSingle();
+  if(confirm((p?.display_name||p?.username||'Alguém')+' está te chamando por vídeo. Atender?')){
+   await db.rpc('kaleo_rpc_update_call',{p_call_id:c.id,p_status:'accepted'});
+   beginCall(c.id,p||{id:c.caller_id},false);
+  }else await db.rpc('kaleo_rpc_update_call',{p_call_id:c.id,p_status:'rejected'});
+ }).subscribe();
+}
+async function cleanupCall(notify=true){
+ if(currentCall&&notify){
+  await db.from('call_signals').insert({call_id:currentCall,sender_id:me.id,signal_type:'call_ended',payload:{}}).then(()=>{},()=>{});
+  await db.rpc('kaleo_rpc_update_call',{p_call_id:currentCall,p_status:'ended'}).then(()=>{},()=>{});
+ }
+ if(pc){pc.close();pc=null}
+ if(callChannel){db.removeChannel(callChannel);callChannel=null}
+ $('remoteVideo').srcObject=null;currentCall=null;callPartner=null;
+}
+async function stopQueue(){
+ if(queueTimer){clearInterval(queueTimer);queueTimer=null}
+ await db.from('wl_call_queue').upsert({user_id:me.id,status:'cancelled',partner_id:null,conversation_id:null,call_id:null,updated_at:new Date().toISOString()});
+}
+$('startRandom').onclick=async()=>{
+ try{
+  await getMedia();$('startRandom').disabled=true;$('stopRandom').disabled=false;$('nextRandom').disabled=false;
+  setVideoStatus('Procurando alguém do outro lado do mundo… 🌍');
+  await db.from('wl_call_queue').upsert({user_id:me.id,language:profile.learning_language,country_code:profile.country_code,status:'waiting',partner_id:null,conversation_id:null,call_id:null,updated_at:new Date().toISOString()});
+  const poll=async()=>{
+   const {data:mine}=await db.from('wl_call_queue').select('*').eq('user_id',me.id).maybeSingle();
+   if(mine?.status==='matched'&&mine.call_id&&mine.partner_id){
+    clearInterval(queueTimer);queueTimer=null;
+    const {data:p}=await db.from('profiles').select('*').eq('id',mine.partner_id).maybeSingle();
+    beginCall(mine.call_id,p||{id:mine.partner_id},false);return;
+   }
+   const {data:waiting}=await db.from('wl_call_queue').select('*').eq('status','waiting').neq('user_id',me.id)
+    .gt('updated_at',new Date(Date.now()-90000).toISOString()).order('updated_at').limit(10);
+   const partner=(waiting||[]).find(w=>w.user_id>me.id)||null; // menor uuid chama, evita duplicar
+   if(!partner)return;
+   clearInterval(queueTimer);queueTimer=null;
+   const {data:p}=await db.from('profiles').select('*').eq('id',partner.user_id).maybeSingle();
+   const {data:conv,error:e1}=await db.rpc('kaleo_rpc_get_or_create_conversation',{p_other_user:partner.user_id});
+   if(e1){toast(e1.message);return}
+   const {data:callId,error:e2}=await db.rpc('kaleo_rpc_start_call',{p_conversation_id:conv,p_callee_id:partner.user_id,p_call_type:'video'});
+   if(e2){toast(e2.message);return}
+   await db.from('wl_call_queue').upsert({user_id:me.id,status:'matched',partner_id:partner.user_id,conversation_id:conv,call_id:callId,updated_at:new Date().toISOString()});
+   beginCall(callId,p||{id:partner.user_id},true);
+  };
+  await poll();queueTimer=setInterval(poll,2500);
+ }catch(e){toast(e.message||'Permita câmera e microfone para a videochamada.');$('startRandom').disabled=false}
+};
+$('nextRandom').onclick=async()=>{await cleanupCall();await stopQueue();setVideoStatus('Procurando a próxima pessoa…');$('startRandom').disabled=false;$('startRandom').click()};
+$('stopRandom').onclick=async()=>{await cleanupCall();await stopQueue();setVideoStatus('Chamada encerrada. Toque em começar quando quiser.');$('startRandom').disabled=false;$('stopRandom').disabled=true;$('nextRandom').disabled=true};
+$('muteBtn').onclick=()=>{if(!localStream)return;const t=localStream.getAudioTracks()[0];t.enabled=!t.enabled;$('muteBtn').textContent=t.enabled?'🎙️ Mudo':'🔇 Ativar som'};
+$('camBtn').onclick=()=>{if(!localStream)return;const t=localStream.getVideoTracks()[0];t.enabled=!t.enabled;$('camBtn').textContent=t.enabled?'📷 Câmera':'🚫 Câmera off'};
+$('reportVideo').onclick=()=>callPartner?reportUser(callPartner.id):toast('Ninguém na chamada agora.');
+$('blockVideo').onclick=async()=>{if(!callPartner){toast('Ninguém na chamada agora.');return}await blockUser(callPartner.id);$('stopRandom').click()};
+
+/* ---------- Professor de IA ---------- */
+const LESSONS={
+saudacoes:{en:[['Hello!','Olá!'],['Good morning','Bom dia'],['How are you?','Como você está?'],['Nice to meet you','Prazer em conhecer você'],['See you later','Até logo']],
+es:[['¡Hola!','Olá!'],['Buenos días','Bom dia'],['¿Cómo estás?','Como você está?'],['Mucho gusto','Prazer em conhecer você'],['Hasta luego','Até logo']],
+fr:[['Bonjour !','Olá!'],['Bonne journée','Bom dia'],['Comment allez-vous ?','Como você está?'],['Enchanté','Prazer em conhecer você'],['À bientôt','Até logo']],
+de:[['Hallo!','Olá!'],['Guten Morgen','Bom dia'],['Wie geht es dir?','Como você está?'],['Freut mich','Prazer em conhecer você'],['Bis später','Até logo']],
+it:[['Ciao!','Olá!'],['Buongiorno','Bom dia'],['Come stai?','Como você está?'],['Piacere','Prazer em conhecer você'],['A dopo','Até logo']],
+ja:[['こんにちは','Olá!'],['おはようございます','Bom dia'],['お元気ですか','Como você está?'],['はじめまして','Prazer em conhecer você'],['またね','Até logo']],
+ko:[['안녕하세요','Olá!'],['좋은 아침이에요','Bom dia'],['어떻게 지내세요?','Como você está?'],['만나서 반가워요','Prazer em conhecer você'],['또 봐요','Até logo']]},
+viagem:{en:[['Where is the airport?','Onde fica o aeroporto?'],['How much is it?','Quanto custa?'],['I need help','Preciso de ajuda'],['Thank you very much','Muito obrigado']],
+es:[['¿Dónde está el aeropuerto?','Onde fica o aeroporto?'],['¿Cuánto cuesta?','Quanto custa?'],['Necesito ayuda','Preciso de ajuda'],['Muchas gracias','Muito obrigado']]},
+comida:{en:[['I would like water, please','Quero água, por favor'],['The bill, please','A conta, por favor'],['It is delicious','Está delicioso']],
+es:[['Quisiera agua, por favor','Quero água, por favor'],['La cuenta, por favor','A conta, por favor'],['Está delicioso','Está delicioso']]},
+conversa:{en:[['What do you do?','O que você faz?'],['Where are you from?','De onde você é?'],['I am learning your language','Estou aprendendo sua língua']],
+es:[['¿A qué te dedicas?','O que você faz?'],['¿De dónde eres?','De onde você é?'],['Estoy aprendiendo tu idioma','Estou aprendendo sua língua']]}};
+function aiBubble(text,meBubble){
+ const d=document.createElement('div');d.className='msg'+(meBubble?' me':'');d.innerHTML=text;
+ $('aiMsgs').appendChild(d);$('aiMsgs').scrollTop=$('aiMsgs').scrollHeight;return d;
+}
+document.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>{
+ const lang=$('aiLang').value,topic=b.dataset.lesson;
+ const items=(LESSONS[topic]&&LESSONS[topic][lang])||LESSONS[topic]?.en||[];
+ aiBubble(`🎓 <strong>Mini aula de ${langName(lang)}</strong> (${$('aiLevel').value})<br><br>`+
+  items.map(i=>`<strong>${esc(i[0])}</strong> — ${esc(i[1])}`).join('<br>')+
+  `<br><br>Repita em voz alta e tente usar uma frase no chat com um match! 💬`);
+ completeMission('aula');
+});
+async function aiAsk(){
+ const v=$('aiInput').value.trim();if(!v)return;$('aiInput').value='';
+ aiBubble(esc(v),true);const wait=aiBubble('Pensando… 🤔');
+ let answer=null;
+ try{
+  const {data,error}=await db.functions.invoke('kaleo-ai',{body:{message:v,prompt:v,task_type:'chat',language:$('aiLang').value,level:$('aiLevel').value,system:'Você é um professor de línguas gentil do WordLink. Responda em português, ensinando '+langName($('aiLang').value)+' com exemplos curtos.'}});
+  if(!error)answer=data?.reply||data?.answer||data?.text||data?.content||data?.message;
+ }catch(e){}
+ if(!answer){
+  const tr=await translateText(v,profile.native_language||'pt',$('aiLang').value);
+  answer=`Boa pergunta! Em <strong>${langName($('aiLang').value)}</strong> isso fica assim:<br><br><strong>${esc(tr||v)}</strong><br><br>Quer treinar? Toque numa mini aula acima ou me peça outra frase. 🎓`;
+ }else answer=esc(answer).replace(/\n/g,'<br>');
+ wait.innerHTML=answer;completeMission('aula');
+}
+$('aiSend').onclick=aiAsk;
+$('aiInput').addEventListener('keydown',e=>{if(e.key==='Enter')aiAsk()});
+
+/* ---------- Missões ---------- */
+async function loadMissions(){
+ const [{data:ms},{data:done}]=await Promise.all([
+  db.from('wl_missions').select('*').order('sort'),
+  db.from('wl_user_missions').select('mission_id').eq('user_id',me.id)]);
+ const doneSet=new Set((done||[]).map(x=>x.mission_id));
+ const total=(ms||[]).reduce((a,m)=>a+m.points,0),got=(ms||[]).filter(m=>doneSet.has(m.id)).reduce((a,m)=>a+m.points,0);
+ $('pointsLine').textContent=`Você tem ${got} de ${total} pontos culturais.`;
+ $('pointsBar').style.width=(total?Math.round(got/total*100):0)+'%';
+ $('missions').innerHTML=(ms||[]).map(m=>`<div class="mission ${doneSet.has(m.id)?'done':''}" style="margin:10px 0"><div class="ic">${doneSet.has(m.id)?'✓':m.icon}</div><div style="flex:1"><strong>${esc(m.title)}</strong><div class="muted small">${esc(m.description)}</div></div><span class="pill"><b>+${m.points}</b></span></div>`).join('');
+}
+async function completeMission(id){
+ if(!me)return;
+ const {error}=await db.from('wl_user_missions').insert({user_id:me.id,mission_id:id});
+ if(!error){toast('Missão cumprida! ✦');loadMissions()}
+}
+
+/* ---------- Início ---------- */
+db.auth.getSession().then(async({data})=>{
+ if(data.session){try{await showApp(data.session.user)}catch(e){notice('authMsg',e.message,true)}}
+ else $('status').textContent='Visitante';
+});
+db.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){$('status').textContent='Visitante'}});
+</script>
+</body></html>
