@@ -993,9 +993,6 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         </div>
         <div class="field-label">Assunto</div>
         <select class="field" id="qbAssunto" onchange="qbFiltroMudou();qbMostrarVerQuestoes()" disabled><option value="">Escolha uma matéria primeiro</option></select>
-        <div class="muted" id="qbContagemTopo" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
-        <button type="button" class="btn" id="qbVerQuestoes" style="margin-top:8px" onclick="qbBuscar()">👀 Ver questões</button>
-        <div class="muted" id="qbStatus" aria-live="polite" style="margin-top:8px"></div>
         <div class="row">
           <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso" selected>Concurso</option><option value="enem">ENEM</option><option value="todas">Todas as provas</option></select></div>
           <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todas</option><option value="certo_errado">Certo ou errado</option><option value="multipla">Múltipla escolha</option></select></div>
@@ -1006,10 +1003,11 @@ html.modo-claro .cr-hero,html.modo-claro .cr-card,html.modo-claro .cr-fechado,ht
         <div class="field-label">Quais questões</div>
         <select class="field" id="qbOrigem"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
         <div class="field-label">Quantidade na rodada</div>
-        <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas que baterem no filtro</option></select>
-        <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75" style="display:none;margin-top:8px">
+        <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas (até 200 por rodada)</option></select>
+        <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75 (máx. 200)" style="display:none;margin-top:8px">
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
-        <button class="btn" style="margin-top:12px" onclick="qbBuscar()">👀 Ver questões</button>
+        <button type="button" class="btn" id="qbVerQuestoes" style="margin-top:12px" onclick="qbBuscar()">👀 Ver questões</button>
+        <div class="muted" id="qbStatus" aria-live="polite" style="margin-top:8px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar questões sem internet</button>
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📴 Treinar sem internet</button>
@@ -6258,8 +6256,6 @@ function qbAtualizarFiltros(){
     });
     var elC=document.getElementById('qbContagem');
     if(elC) elC.innerHTML='🔎 Carregando questões...';
-    var elCT=document.getElementById('qbContagemTopo');
-    if(elCT) elCT.innerHTML='🔎 Carregando questões...';
     return 0;
   }
   if(!qbMeta.length) qbMesclarMeta([]);
@@ -6327,8 +6323,6 @@ function qbAtualizarFiltros(){
   var el=document.getElementById('qbContagem');
   var txtContagem='🔎 <b>'+total.toLocaleString('pt-BR')+'</b> '+(total===1?'questão bate':'questões batem')+' com esses filtros.';
   if(el) el.innerHTML=txtContagem;
-  var elTopo=document.getElementById('qbContagemTopo');
-  if(elTopo) elTopo.innerHTML=txtContagem;
   return total;
 }
 function qbFiltroMudou(){ qbAtualizarFiltros(); }
@@ -6338,7 +6332,9 @@ function qbMostrarVerQuestoes(){
 }
 function qbLimparFiltros(){
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
-  qbAtualizarFiltros();
+  var q=document.getElementById('qbQtd'); if(q) q.value='10';
+  var o=document.getElementById('qbOrigem'); if(o) o.value='novas';
+  qbQtdMudou(); qbAtualizarFiltros();
 }
 /* Índice leve pré-gerado (qb-indice-1..6.js, ver gerar-qb-indice.js):
    campos de filtro + hash do enunciado de todas as questões, num
@@ -6446,14 +6442,23 @@ function qbHistoricoSets(){
   (DB.erros||[]).forEach(function(e){ if(e&&e.pergunta){ var k=qbHashTxt(qbNormTxt(e.pergunta)); erros[k]=1; feitas[k]=1; } });
   return {feitas:feitas,erros:erros};
 }
+var qbBuscando=false;
 async function qbBuscar(){
+  if(qbBuscando) return;
+  qbBuscando=true;
+  var _btn=document.getElementById('qbVerQuestoes');
+  if(_btn){_btn.disabled=true;_btn.textContent='⏳ Buscando questões…';}
+  try{ await qbBuscarInterno(); }
+  finally{ qbBuscando=false; if(_btn){_btn.disabled=false;_btn.textContent='👀 Ver questões';} }
+}
+async function qbBuscarInterno(){
   await qbCarregarOpcoes();
   var f=qbFiltrosAtuais();
   var qtdRaw=(document.getElementById('qbQtd')||{}).value;
   var qtd;
-  if(qtdRaw==='0') qtd=Infinity;
-  else if(qtdRaw==='custom'){ qtd=parseInt((document.getElementById('qbQtdCustom')||{}).value,10); if(!qtd||qtd<1){ toast('Digite quantas questões você quer 🔢'); var _inp=document.getElementById('qbQtdCustom'); if(_inp) _inp.focus(); return; } }
-  else qtd=parseInt(qtdRaw,10)||10;
+  if(qtdRaw==='0') qtd=200; /* teto por rodada: buscar 17 mil de uma vez travava o celular */
+  else if(qtdRaw==='custom'){ qtd=parseInt((document.getElementById('qbQtdCustom')||{}).value,10); if(!qtd||qtd<1){ toast('Digite quantas questões você quer 🔢'); var _inp=document.getElementById('qbQtdCustom'); if(_inp) _inp.focus(); return; } if(qtd>200){ qtd=200; toast('Máximo de 200 questões por rodada 📚'); } }
+  else qtd=Math.min(200,parseInt(qtdRaw,10)||10);
   var origem=(document.getElementById('qbOrigem')||{}).value||'novas';
   var st=document.getElementById('qbStatus');
   var candidatas=qbMeta.filter(function(m){return qbBate(m,f);});
@@ -6477,7 +6482,7 @@ async function qbBuscar(){
   var totalCandidatas=candidatas.length;
   candidatas=candidatas.slice().sort(function(){return Math.random()-0.5;});
   if(isFinite(qtd)) candidatas=candidatas.slice(0,qtd);
-  if(st) st.textContent='Buscando '+candidatas.length+' questão(ões) que batem com os filtros…';
+  if(st) st.textContent='Buscando '+candidatas.length.toLocaleString('pt-BR')+' questão(ões) para esta rodada…';
   var onlineIds=candidatas.filter(function(m){return m.origem==='online'&&m.id!=null;}).map(function(m){return m.id;});
   var onlinePorId={};
   if(onlineIds.length){
