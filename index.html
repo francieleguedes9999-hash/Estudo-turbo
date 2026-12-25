@@ -9055,6 +9055,7 @@ function chamarAnuncioNativo(tipo,local){
 var _bannerNativoAtivo=false, _bannerNativoSolicitado=false, _bannerRetryTimer=null;
 function esconderBannerNativo(){
   _bannerNativoAtivo=false; _bannerNativoSolicitado=false;
+  clearTimeout(_bannerRetryTimer); _bannerRetryTimer=null;
   var ponte=ponteAnuncios();
   try{ if(ponte && typeof ponte.hideBanner==='function') ponte.hideBanner(); }catch(e){}
   try{ if(ponte && typeof ponte.esconderBanner==='function') ponte.esconderBanner(); }catch(e){}
@@ -9069,6 +9070,7 @@ function ativarBannersAnuncio(){
   _bannerNativoSolicitado=true;
   chamarAnuncioNativo('banner','banner-embaixo').then(function(r){
     _bannerNativoSolicitado=false;
+    if(!anunciosAtivos()){ esconderBannerNativo(); atualizarAnuncios(); return; }
     if(r===true){
       _bannerNativoAtivo=true;
       document.querySelectorAll('.ad-slot').forEach(function(el){ el.classList.add('ad-native'); });
@@ -9099,6 +9101,13 @@ function anuncioHTML(local){
 }
 function atualizarAnuncios(){
   var mostrar=APP_CONFIG.ANUNCIOS && !isPremium();
+  if(!mostrar){
+    /* Premium (ou anúncios desligados): nenhum anúncio fica na tela,
+       nem banner nativo já ligado antes do login ser reconhecido,
+       nem tela cheia/premiado abertos. */
+    if(typeof esconderBannerNativo==='function') esconderBannerNativo();
+    ['anuncioIntersticial','anuncioPremiadoOverlay'].forEach(function(id){ var o=document.getElementById(id); if(o) o.remove(); });
+  }
   document.documentElement.classList.toggle('ads-on',!!mostrar);
   document.querySelectorAll('.ad-slot:not(#adSlot):not(#adBottom)').forEach(function(el){ el.style.display=mostrar?'flex':'none'; });
   /* Banner único fixo embaixo: o espaço antigo da tela inicial fica
@@ -9364,6 +9373,61 @@ async function garantirCorrecaoIAComAnuncio(local){
   return !!ok;
 }
 
+/* ===== Teste de anúncios (só dona/Premium grátis) =====
+   Prévia segura de cada formato, sem chamar anúncio de verdade:
+   clicar/assistir ao próprio anúncio real pode prejudicar a conta.
+   Anúncio real só roda no app Android instalado, depois da
+   publicação na Play e do vínculo com a loja. */
+function podeTestarAnuncios(){
+  try{
+    var emails=(APP_CONFIG.PREMIUM_GRATIS_EMAILS||[]).map(function(e){return String(e).toLowerCase();});
+    var meu='';
+    if(typeof Cloud!=='undefined' && Cloud.session && Cloud.session.user) meu=String(Cloud.session.user.email||'').toLowerCase();
+    if(!meu && DB.user) meu=String(DB.user.email||'').toLowerCase();
+    return !!(meu && emails.indexOf(meu)>=0);
+  }catch(e){ return false; }
+}
+function fecharTesteAnuncio(){ var o=document.getElementById('testeAnuncioOverlay'); if(o) o.remove(); }
+function testarAnuncio(tipo){
+  fecharTesteAnuncio();
+  var ov=document.createElement('div'); ov.id='testeAnuncioOverlay';
+  var titulo=tipo==='banner'?'Banner (embaixo)':(tipo==='intersticial'?'Tela cheia':'Premiado');
+  var quando=tipo==='banner'?'Fica fixo embaixo, em todas as telas, para quem não é Premium.'
+    :(tipo==='intersticial'?'Aparece sozinho em momentos definidos: depois das questões/prova, depois do cronograma, no Pomodoro e a cada 20 em flashcards/mapas/resumos/caderno de erros.'
+    :'A pessoa toca para assistir e libera: questões por 2 horas, ranking por hoje, cronograma e correção de redação/estudo de caso com IA. Essas travas estão suspensas até o anúncio real estar enchendo.');
+  if(tipo==='banner'){
+    ov.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:10001;padding:10px;box-sizing:border-box';
+    ov.innerHTML='<div class="card" style="max-width:520px;margin:0 auto;text-align:center" role="dialog" aria-label="Teste de banner">'
+      +'<div style="font-size:26px">📢</div><b>TESTE — '+titulo+'</b>'
+      +'<div class="muted" style="margin-top:6px;line-height:1.5">'+quando+'<br>Você é Premium: no uso normal ele não aparece para você.</div>'
+      +'<button type="button" class="btn" style="margin-top:12px" onclick="fecharTesteAnuncio()">Fechar teste</button></div>';
+  }else{
+    ov.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
+    ov.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center" role="dialog" aria-modal="true" aria-label="Teste de anúncio">'
+      +'<div style="font-size:44px">'+(tipo==='premiado'?'📺':'📢')+'</div><h3 style="margin:8px 0">TESTE — '+titulo+'</h3>'
+      +'<div class="muted" style="line-height:1.55">'+quando+'</div>'
+      +(tipo==='premiado'?'<div id="testePremiadoContagem" style="font-size:34px;font-weight:900;margin:14px 0">5</div>':'')
+      +'<button type="button" class="btn" id="testeAnuncioBtn" style="margin-top:14px" '+(tipo==='premiado'?'disabled':'')+' onclick="fecharTesteAnuncio()">'+(tipo==='premiado'?'⏳ Aguarde 5s…':'Fechar teste')+'</button>'
+      +'<div class="muted" style="margin-top:8px">Prévia segura: nenhum anúncio de verdade foi chamado.</div></div>';
+  }
+  document.body.appendChild(ov);
+  if(tipo==='premiado'){
+    var restante=5, btn=ov.querySelector('#testeAnuncioBtn'), cont=ov.querySelector('#testePremiadoContagem');
+    var timer=setInterval(function(){
+      if(!document.getElementById('testeAnuncioOverlay')){ clearInterval(timer); return; }
+      restante--;
+      if(restante>0){ cont.textContent=restante; btn.textContent='⏳ Aguarde '+restante+'s…'; }
+      else { clearInterval(timer); cont.textContent='✅'; btn.disabled=false; btn.textContent='✅ Liberar acesso (teste)'; }
+    },1000);
+  }
+}
+function estadoAnunciosTexto(){
+  var ponte=(typeof ponteAnuncios==='function' && ponteAnuncios())?'sim (app Android)':'não (navegador/web)';
+  return 'Premium: '+(isPremium()?'sim — sem anúncios':'não')
+    +' · Ponte do app Android: '+ponte
+    +' · Travas do premiado: '+(APP_CONFIG.TRAVAS_ANUNCIO?'ligadas':'suspensas até o anúncio real encher')
+    +' · Banner: '+(isPremium()?'escondido para você':'fixo embaixo');
+}
 function renderPremium(){
   var el=document.getElementById('premiumConteudo'); if(!el) return;
   var cfg=APP_CONFIG.PREMIUM, h='';
@@ -9379,6 +9443,14 @@ function renderPremium(){
         ? '<button class="btn" onclick="assinarPremium()">👑 Quero ser Premium</button>'
         : '<button class="btn" disabled style="opacity:.65">👑 Premium em breve</button>')+
       '<button class="btn ghost" onclick="restaurarPremium()">🔄 Já assinei — atualizar</button></div>';
+  }
+  if(podeTestarAnuncios()){
+    h+='<div class="card"><h4 style="margin-top:0">🧪 Testar anúncios (só você vê)</h4>'
+      +'<div class="muted" style="line-height:1.55">Você é Premium, então no uso normal nenhum anúncio aparece para você. Aqui você confere como cada um funciona, numa prévia segura — sem chamar anúncio de verdade, porque clicar/assistir ao próprio anúncio real pode prejudicar sua conta. O anúncio de verdade só roda no app Android instalado, depois da publicação na Play e do vínculo com a loja.</div>'
+      +'<div class="muted" style="margin-top:8px;line-height:1.55">'+escapeHtml(estadoAnunciosTexto())+'</div>'
+      +'<button class="btn ghost" style="margin-top:12px" onclick="testarAnuncio(\'banner\')">📢 Ver teste do banner</button>'
+      +'<button class="btn ghost" style="margin-top:8px" onclick="testarAnuncio(\'intersticial\')">🖥️ Ver teste da tela cheia</button>'
+      +'<button class="btn ghost" style="margin-top:8px" onclick="testarAnuncio(\'premiado\')">📺 Ver teste do premiado</button></div>';
   }
   if(cfg.modoTeste){
     h+='<div class="card"><div class="muted">Modo de teste (desative em APP_CONFIG.PREMIUM.modoTeste antes de publicar)</div><button class="btn ghost" onclick="alternarPremiumTeste()">🧪 '+(isPremium()?'Desativar':'Ativar')+' Premium (teste)</button></div>';
@@ -9550,6 +9622,7 @@ var Cloud={
         Cloud.client.auth.onAuthStateChange(function(ev,sess){
           Cloud.session=sess||null;
           Cloud._authReady=true;
+          if(typeof atualizarAnuncios==='function') atualizarAnuncios();
           if(sess) Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-login falhou',e);});
         });
         if(Cloud.session){
@@ -9579,7 +9652,9 @@ var Cloud={
     var u=Cloud.session.user, md=u.user_metadata||{};
     var nome=md.nome||md.full_name||md.name||(u.email||'').split('@')[0]||'Estudante';
     DB.user={nome:nome, email:u.email||'', provider:(u.app_metadata&&u.app_metadata.provider)||'email', id:u.id};
+    if(typeof atualizarAnuncios==='function') atualizarAnuncios();
     await Cloud.pull(); await Cloud.pullProfile();
+    if(typeof atualizarAnuncios==='function') atualizarAnuncios();
     Cloud.pushOk=await registrarPush();
   },
   loginOAuth:async function(provider){
