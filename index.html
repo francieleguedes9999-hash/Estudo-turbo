@@ -1083,7 +1083,7 @@ document.addEventListener('DOMContentLoaded',function(){
         </div>
         <div class="field-label">Ano</div>
         <select class="field" id="qbAno" onchange="qbFiltroMudou()"><option value="">Todos os anos</option></select>
-        <button type="button" class="btn ghost" style="margin-top:10px" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
+        <button type="button" class="btn ghost" id="qbLimparBtn" style="margin-top:10px" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
         <div class="field-label">Quais questões</div>
         <select class="field" id="qbOrigem" onchange="qbAtualizarFiltros()"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
         <div class="field-label">Quantidade na rodada</div>
@@ -7117,6 +7117,20 @@ function qbAtualizarFiltros(){
       if(v2) conts[falhas][v2]=(conts[falhas][v2]||0)+1;
     }
   });
+  /* Listas SEMPRE completas (2026-12-26): escolher um cargo encolhia
+     banca/orgao/materia/assunto so ao recorte e parecia que "so fica
+     aquele cargo". Valores vem do banco inteiro (so respeitando o
+     tipo de prova; assunto, so os da materia escolhida). */
+  var completos={};
+  QB_CAMPOS.forEach(function(par){ completos[par[0]]={}; });
+  qbMeta.forEach(function(m){
+    if(f.tipoProva&&f.tipoProva!=='todas'&&String(m.tipoProva||'concurso')!==String(f.tipoProva)) return;
+    QB_CAMPOS.forEach(function(par){
+      if(par[0]==='assunto'&&(!f.materia||m.materia!==f.materia)) return;
+      var v=String(m[par[0]]||'');
+      if(v) completos[par[0]][v]=1;
+    });
+  });
   QB_CAMPOS.forEach(function(par){
     var campo=par[0],sel=document.getElementById(par[1]);
     if(!sel) return;
@@ -7126,12 +7140,11 @@ function qbAtualizarFiltros(){
     else if(campo==='tipo') valores=['certo_errado','multipla'];
     else if(campo==='tipoProva') valores=['concurso','enem','todas'];
     else{
-      valores=Object.keys(cont);
+      valores=Object.keys(completos[campo]);
       if(campo==='ano') valores.sort(function(a,b){return Number(b)-Number(a);});
       else valores.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
     }
-    if(campo==='assunto'&&f.assunto&&valores.indexOf(f.assunto)<0) f.assunto='';
-    else if(f[campo]&&valores.indexOf(f[campo])<0) valores.push(f[campo]);
+    if(f[campo]&&valores.indexOf(f[campo])<0) valores.push(f[campo]);
     /* Só a matéria mostra contagem em cada opção (ex. "Português — 222 questões"),
        respeitando os outros filtros. Nos demais filtros, sem número nenhum. */
     if(campo==='assunto'&&!f.materia){
@@ -7169,12 +7182,22 @@ function qbAtualizarFiltros(){
   if(el) el.innerHTML=txtContagem;
   if(typeof qbAtualizarBotoesPicker==='function') qbAtualizarBotoesPicker();
   if(qbRestaurarFiltros()) return qbAtualizarFiltros();
+  if(_qbAssuntoRestaurar){
+    var _ass=_qbAssuntoRestaurar; _qbAssuntoRestaurar='';
+    var _selAss=document.getElementById('qbAssunto');
+    if(_selAss&&!_selAss.disabled){ _selAss.value=_ass; if(_selAss.value===_ass) return qbAtualizarFiltros(); }
+  }
+  qbAtualizarBotaoLimpar(f);
   qbSalvarFiltros();
   return total;
 }
 var _qbFiltrosRestaurados=false;
 function qbSalvarFiltros(){ if(!_qbFiltrosRestaurados) return; try{ var f=qbFiltrosAtuais(); f.origem=(document.getElementById('qbOrigem')||{}).value||''; f.qtd=(document.getElementById('qbQtd')||{}).value||''; localStorage.setItem('et_qb_filtros',JSON.stringify(f)); }catch(e){} }
-function qbRestaurarFiltros(){ if(_qbFiltrosRestaurados||!qbMetaCarregada) return false; _qbFiltrosRestaurados=true; try{ var f=JSON.parse(localStorage.getItem('et_qb_filtros')||'null'); if(!f) return false; QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el&&f[par[0]]!=null) el.value=f[par[0]]; }); var b=document.getElementById('qbBusca'); if(b&&f.busca) b.value=f.busca; var o=document.getElementById('qbOrigem'); if(o&&f.origem) o.value=f.origem; var q=document.getElementById('qbQtd'); if(q&&f.qtd) q.value=f.qtd; return true; }catch(e){ return false; } }
+var _qbAssuntoRestaurar='';
+function qbRestaurarFiltros(){ if(_qbFiltrosRestaurados||!qbMetaCarregada) return false; _qbFiltrosRestaurados=true; try{ var f=JSON.parse(localStorage.getItem('et_qb_filtros')||'null'); if(!f) return false; QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el&&f[par[0]]!=null) el.value=f[par[0]]; }); /* Assunto: a opcao so existe depois de remontar com a materia
+     restaurada; aplicar direto perdia o assunto (voltava p/ Todos). */
+  _qbAssuntoRestaurar=f.assunto||'';
+  var b=document.getElementById('qbBusca'); if(b&&f.busca) b.value=f.busca; var o=document.getElementById('qbOrigem'); if(o&&f.origem) o.value=f.origem; var q=document.getElementById('qbQtd'); if(q&&f.qtd) q.value=f.qtd; return true; }catch(e){ return false; } }
 function qbFiltroMudou(){ qbAtualizarFiltros(); qbSalvarFiltros(); }
 /* ===== Picker estilo "Disciplinas": Procurar no topo, caixinhas,
    letras A B C..., Limpar filtro / Concluir (matéria, assunto, cargo) ===== */
@@ -7227,7 +7250,12 @@ function qbPickerRender(){
   opcoes.sort(function(a,b){ return a.rotulo.localeCompare(b.rotulo,'pt-BR'); });
   var totalOpcoes=opcoes.length;
   if(opcoes.length>200) opcoes=opcoes.slice(0,200);
-  var html='',letraAtual='';
+  var html='';
+  if(!busca||qbNormTxt(cfg.todos).indexOf(busca)>=0){
+    var todosMarcado=!qbPickerTemp;
+    html+='<button type="button" class="qb-picker-item'+(todosMarcado?' marcado':'')+'" onclick="qbPickerLimpar()"><span class="qb-picker-caixa">'+(todosMarcado?'✓':'')+'</span><span><b>'+escapeHtml(cfg.todos)+'</b></span></button>';
+  }
+  var letraAtual='';
   opcoes.forEach(function(o){
     var letra=(qbNormTxt(o.rotulo).charAt(0)||'#').toUpperCase();
     if(!/[A-Z]/.test(letra)) letra='#';
@@ -7265,6 +7293,15 @@ function qbPickerConcluir(){
   qbFiltroMudou();
 }
 
+function qbAtualizarBotaoLimpar(f){
+  var btn=document.getElementById('qbLimparBtn'); if(!btn) return;
+  var n=0;
+  QB_CAMPOS.forEach(function(par){ if(par[0]!=='tipoProva'&&f[par[0]]) n++; });
+  if(f.busca) n++;
+  btn.textContent=n?('🧹 Limpar filtros ('+n+(n===1?' filtro ativo':' filtros ativos')+')'):'🧹 Limpar filtros';
+  btn.style.borderColor=n?'var(--gold)':'';
+  btn.style.fontWeight=n?'800':'';
+}
 function qbLimparFiltros(){
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
   var buscaEl=document.getElementById('qbBusca'); if(buscaEl) buscaEl.value='';
