@@ -9859,6 +9859,19 @@ var Cloud={
         Cloud.enabled=true;
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
+        if(!Cloud.session && (/[?&]code=/.test(location.search) || /access_token=/.test(location.hash))){
+          for(var _i=0;_i<25 && !Cloud.session;_i++){
+            await new Promise(function(res){setTimeout(res,200);});
+            try{ var _r2=await Cloud.client.auth.getSession(); Cloud.session=(_r2&&_r2.data&&_r2.data.session)||null; }catch(e){}
+          }
+          if(Cloud.session){ try{ history.replaceState({},'',location.pathname); }catch(e){} }
+        }
+        if(!Cloud.session){
+          try{
+            var _cb=localStorage.getItem('et_oauth_callback');
+            if(_cb){ setTimeout(function(){ Cloud.receberOAuthCallback(_cb); },300); }
+          }catch(e){}
+        }
         Cloud.agendarRenovacao();
         Cloud._authReady=true;
         if(!abrirRedefinicaoSePendente() && veioDeRedefinicao()){
@@ -9870,7 +9883,18 @@ var Cloud={
           else if(sess) abrirRedefinicaoSePendente();
           Cloud._authReady=true;
           if(typeof atualizarAnuncios==='function') atualizarAnuncios();
-          if(sess) Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-login falhou',e);});
+          if(sess){
+            /* Retorno do Google: a sessao chega aqui, depois da tela de
+               login ja mostrada. Sem entrarNoApp() a pessoa voltava para
+               "Entrar com o Google" mesmo logada (loop relatado). */
+            try{ localStorage.removeItem('et_oauth_pendente'); localStorage.removeItem('et_oauth_callback'); }catch(e){}
+            Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-login falhou',e);});
+            try{
+              var _lg=document.getElementById('login');
+              if(_lg && _lg.style.display!=='none' && !window.__etRedefinir && typeof entrarNoApp==='function') entrarNoApp();
+              if(/[?&]code=/.test(location.search) || /access_token=/.test(location.hash)) history.replaceState({},'',location.pathname);
+            }catch(e){}
+          }
         });
         if(Cloud.session){
           /* Sincroniza em segundo plano: segurar a abertura esperando
@@ -9919,10 +9943,12 @@ var Cloud={
     var u=Cloud.session.user, md=u.user_metadata||{};
     var nome=md.nome||md.full_name||md.name||(u.email||'').split('@')[0]||'Estudante';
     DB.user={nome:nome, email:u.email||'', provider:(u.app_metadata&&u.app_metadata.provider)||'email', id:u.id};
+    try{ salvar(); }catch(e){}
     if(typeof atualizarAnuncios==='function') atualizarAnuncios();
-    await Cloud.pull(); await Cloud.pullProfile();
+    try{ await Cloud.pull(); }catch(e){ console.error('Estudo Turbo: pull falhou; login mantido',e); }
+    try{ await Cloud.pullProfile(); }catch(e){}
     if(typeof atualizarAnuncios==='function') atualizarAnuncios();
-    Cloud.pushOk=await registrarPush();
+    try{ Cloud.pushOk=await registrarPush(); }catch(e){}
     })().finally(function(){ Cloud._aoLogarPromise=null; });
     return Cloud._aoLogarPromise;
   },
@@ -9936,6 +9962,7 @@ var Cloud={
       toast('No app instalado, entre com e-mail por enquanto. Se sua conta era pelo Google, toque em “Esqueci minha senha” para criar uma senha do app.');
       return;
     }
+    try{ localStorage.setItem('et_oauth_pendente',String(Date.now())); }catch(e){}
     var redirectTo=noApp ? 'https://estudo-turbo-30.vercel.app/login-callback.html' : location.origin+location.pathname;
     var r=await Cloud.client.auth.signInWithOAuth({provider:provider, options:{redirectTo:redirectTo, skipBrowserRedirect:noApp}});
     if(r.error){ toast('Não consegui entrar agora. Tente de novo em instantes.'); return; }
@@ -9947,6 +9974,7 @@ var Cloud={
     }
   },
   receberOAuthCallback:async function(url){
+    try{ localStorage.setItem('et_oauth_callback',url); }catch(e){}
     try{
       await Cloud.init();
       if(!Cloud.client) throw new Error('sem cliente');
@@ -9956,23 +9984,37 @@ var Cloud={
       erro=erro||frag.get('error_description')||frag.get('error');
       if(erro) throw new Error(erro);
       var code=u.searchParams.get('code');
-      var r;
-      if(code){
-        r=await Cloud.client.auth.exchangeCodeForSession(code);
-      }else if(frag.get('access_token') && frag.get('refresh_token')){
-        r=await Cloud.client.auth.setSession({access_token:frag.get('access_token'),refresh_token:frag.get('refresh_token')});
-      }else{
-        throw new Error('retorno sem sessao');
+      /* Mesmo retorno entregue 2x (deep link + recarregar): code ja usado
+         falha na troca, mas a sessao ja existe: entra, nao volta ao login. */
+      try{ var _ja=await Cloud.client.auth.getSession(); if(_ja&&_ja.data&&_ja.data.session) Cloud.session=_ja.data.session; }catch(e){}
+      if(!Cloud.session){
+        var r;
+        if(code){
+          r=await Cloud.client.auth.exchangeCodeForSession(code);
+        }else if(frag.get('access_token') && frag.get('refresh_token')){
+          r=await Cloud.client.auth.setSession({access_token:frag.get('access_token'),refresh_token:frag.get('refresh_token')});
+        }else{
+          throw new Error('retorno sem sessao');
+        }
+        if(r.error){
+          try{ var _dps=await Cloud.client.auth.getSession(); if(_dps&&_dps.data&&_dps.data.session) Cloud.session=_dps.data.session; }catch(e){}
+          if(!Cloud.session) throw r.error;
+        }else{
+          Cloud.session=(r.data && r.data.session)||Cloud.session;
+        }
       }
-      if(r.error) throw r.error;
-      Cloud.session=(r.data && r.data.session)||Cloud.session;
       if(!Cloud.session) throw new Error('sessao nao criada');
-      await Cloud.aoLogar();
-      salvar(); entrarNoApp();
+      try{ localStorage.removeItem('et_oauth_callback'); localStorage.removeItem('et_oauth_pendente'); }catch(e){}
+      /* Entra primeiro; sincroniza em segundo plano. Antes, uma falha na
+         sincronizacao jogava a pessoa de volta para a tela de login. */
+      var _sync=Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-Google falhou; login mantido',e);});
+      try{ salvar(); }catch(e){}
+      entrarNoApp();
       toast('Login feito! Bem-vindo(a) 🎉');
       return true;
     }catch(e){
       console.error('Estudo Turbo: retorno do login Google falhou',e);
+      try{ localStorage.removeItem('et_oauth_callback'); }catch(x){}
       toast('Não consegui concluir o login com o Google. Tente de novo ou entre com e-mail.');
       return false;
     }
