@@ -1021,10 +1021,10 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
         </div>
         <button class="btn" onclick="addQuestao()" data-i18n="quest_salvar_btn">💾 Salvar registro do dia</button>
         <div id="listaQuestoes"></div>
-        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('registro')">Fechar</button>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('registro')">Fechar registro</button>
         </div>
       </div>
-        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('desempenho')">Fechar</button>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('desempenho')">Fechar desempenho</button>
         </div>
       </div>
     </div>
@@ -2437,6 +2437,7 @@ function toggleEmailForm(){
   document.getElementById('oauthButtons').style.display=showing?'block':'none';
   atualizarBotoesLogin();
 }
+window.__estudoTurboOAuthCallback=function(url){ return Cloud.receberOAuthCallback(url); };
 function loginRapido(provider){
   if(!document.getElementById('aceiteTermos').checked){ toast('Aceite os Termos de Uso para continuar'); return; }
   if(Cloud.enabled){ Cloud.loginOAuth(provider.toLowerCase()); return; }
@@ -9614,7 +9615,7 @@ var Cloud={
       if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) return false;
       try{
         await Cloud.load();
-        Cloud.client=window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+        Cloud.client=window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
         Cloud.enabled=true;
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
@@ -9658,8 +9659,55 @@ var Cloud={
     Cloud.pushOk=await registrarPush();
   },
   loginOAuth:async function(provider){
-    var r=await Cloud.client.auth.signInWithOAuth({provider:provider, options:{redirectTo:location.origin+location.pathname}});
-    if(r.error) toast('Não consegui entrar agora. Tente de novo em instantes.');
+    var ponte=window.AndroidBridge;
+    var noApp=!!ponte;
+    // Google nao aceita OAuth dentro do WebView incorporado do Android.
+    // No app novo, a ponte abre a tela segura do navegador e volta por deep link.
+    if(noApp && typeof ponte.openOAuth!=='function'){
+      toggleEmailForm();
+      toast('No app instalado, entre com e-mail por enquanto. Se sua conta era pelo Google, toque em “Esqueci minha senha” para criar uma senha do app.');
+      return;
+    }
+    var redirectTo=noApp ? 'com.franguedes25.estudoturboia://login-callback' : location.origin+location.pathname;
+    var r=await Cloud.client.auth.signInWithOAuth({provider:provider, options:{redirectTo:redirectTo, skipBrowserRedirect:noApp}});
+    if(r.error){ toast('Não consegui entrar agora. Tente de novo em instantes.'); return; }
+    if(noApp){
+      var url=r.data && r.data.url;
+      var abriu=false;
+      try{ abriu=!!url && ponte.openOAuth(url); }catch(e){ abriu=false; }
+      if(!abriu) toast('Não consegui abrir a tela segura do Google. Entre com e-mail por enquanto.');
+    }
+  },
+  receberOAuthCallback:async function(url){
+    try{
+      await Cloud.init();
+      if(!Cloud.client) throw new Error('sem cliente');
+      var u=new URL(url);
+      var erro=u.searchParams.get('error_description')||u.searchParams.get('error');
+      var frag=new URLSearchParams((u.hash||'').replace(/^#/,''));
+      erro=erro||frag.get('error_description')||frag.get('error');
+      if(erro) throw new Error(erro);
+      var code=u.searchParams.get('code');
+      var r;
+      if(code){
+        r=await Cloud.client.auth.exchangeCodeForSession(code);
+      }else if(frag.get('access_token') && frag.get('refresh_token')){
+        r=await Cloud.client.auth.setSession({access_token:frag.get('access_token'),refresh_token:frag.get('refresh_token')});
+      }else{
+        throw new Error('retorno sem sessao');
+      }
+      if(r.error) throw r.error;
+      Cloud.session=(r.data && r.data.session)||Cloud.session;
+      if(!Cloud.session) throw new Error('sessao nao criada');
+      await Cloud.aoLogar();
+      salvar(); entrarNoApp();
+      toast('Login feito! Bem-vindo(a) 🎉');
+      return true;
+    }catch(e){
+      console.error('Estudo Turbo: retorno do login Google falhou',e);
+      toast('Não consegui concluir o login com o Google. Tente de novo ou entre com e-mail.');
+      return false;
+    }
   },
   loginEmail:async function(nome,email,senha,modo){
     function erroPT(msg){
