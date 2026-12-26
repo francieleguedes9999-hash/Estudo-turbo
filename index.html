@@ -6090,7 +6090,10 @@ function qgPausarTimer(){
   qgPausado=!qgPausado;
   document.getElementById('qgBtnPausar').textContent=qgPausado?T('qg_continuar'):T('qg_pausar');
 }
-function mostrarReLoginIA(repetir){
+async function mostrarReLoginIA(repetir){
+  /* Última renovação silenciosa: logada nunca vê este modal. */
+  try{ var _s=await Cloud.renovar(); if(_s && _s.access_token){ if(typeof repetir==='function') repetir(); return; } }catch(e){}
+  if(Cloud.temEntradaGuardada() && !Cloud._sessaoMorta){ toast('Não consegui conectar agora. Confira a internet e toque em Gerar questões de novo.'); return; }
   /* Entrada expirada de verdade: um toque para entrar de novo (e-mail
      ja preenchido) e, ao entrar, a geracao repete sozinha. Nada de
      ficar pedindo login em loop. */
@@ -6108,13 +6111,13 @@ function mostrarReLoginIA(repetir){
 }
 async function etIrReLoginGoogle(){
   var d=document.getElementById('etReLogin'); if(d) d.remove();
-  await sair();
+  /* Sem sair(): sair revogava a sessão guardada antes de entrar. */
   loginRapido('Google');
 }
 async function etIrReLogin(){
   var d=document.getElementById('etReLogin'); if(d) d.remove();
   var email=(typeof DB!=='undefined'&&DB.user&&DB.user.email)||'';
-  await sair();
+  document.getElementById('shell').style.display='none'; document.getElementById('login').style.display='flex';
   try{ toggleEmailForm(); }catch(e){}
   var inp=document.getElementById('loginEmail'); if(inp&&email) inp.value=email;
   var sen=document.getElementById('loginSenha'); if(sen) sen.focus();
@@ -9861,7 +9864,7 @@ var Cloud={
       if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) return false;
       try{
         await Cloud.load();
-        Cloud.client=window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',autoRefreshToken:false}});
+        Cloud.client=window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
         Cloud.enabled=true;
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
@@ -9884,7 +9887,8 @@ var Cloud={
           Cloud.waitReady(5000).then(function(sess){ if(sess) abrirRedefinicaoSePendente(); });
         }
         Cloud.client.auth.onAuthStateChange(function(ev,sess){
-          Cloud.session=sess||null; Cloud.agendarRenovacao();
+          if(sess) Cloud.session=sess; else if(ev==='SIGNED_OUT') Cloud.session=null; /* evento nulo transitório nunca derruba quem está logada */
+          Cloud.agendarRenovacao();
           if(ev==='PASSWORD_RECOVERY' && sess){ try{ localStorage.setItem('et_redefinir_senha','1'); }catch(e){} window.__etRedefinir=true; abrirRedefinicaoSePendente(); }
           else if(sess) abrirRedefinicaoSePendente();
           Cloud._authReady=true;
@@ -9933,7 +9937,8 @@ var Cloud={
       }
     }
     if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000)) return Cloud.session;
-    if(Cloud.session && Cloud.session.expires_at && Cloud.session.expires_at*1000<=Date.now()) Cloud.session=null;
+    /* Sessão vencida com refresh guardado NUNCA é apagada aqui: apagar
+       era o que transformava falha temporária em 'entre de novo'. */
     var espera=Cloud._authReady?Math.min(timeoutMs,800):timeoutMs;
     var started=Date.now();
     while(Date.now()-started<espera){
@@ -10046,17 +10051,57 @@ var Cloud={
     if(r.error){ toast(erroPT(r.error.message)); return false; }
     Cloud.session=r.data.session; if(!Cloud.session||!Cloud.session.access_token){ toast('Não consegui concluir a entrada. Toque em Entrar de novo.'); return false; } await Cloud.aoLogar(); return true;
   },
-  _refreshPromise:null,
+  _refreshPromise:null, _sessaoMorta:false,
+  sessaoGuardada:function(){
+    /* Lê a sessão persistida (localStorage do WebView) mesmo se a memória
+       foi limpa: quem está logada tem refresh token guardado aqui. */
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i);
+        if(k && /^sb-.*-auth-token$/.test(k)){
+          var v=JSON.parse(localStorage.getItem(k)||'null');
+          var sess=(v && v.currentSession) || v;
+          if(sess && sess.refresh_token) return sess;
+        }
+      }
+    }catch(e){}
+    return null;
+  },
+  temEntradaGuardada:function(){
+    return !!((Cloud.session && Cloud.session.refresh_token) || Cloud.sessaoGuardada() || (typeof DB!=='undefined' && DB.user && DB.user.email));
+  },
   renovar:function(){
     if(Cloud._refreshPromise) return Cloud._refreshPromise;
     Cloud._refreshPromise=(async function(){
-      try{ var rr=await Cloud.client.auth.refreshSession(); var nova=(rr&&rr.data&&rr.data.session)||null; if(nova){ Cloud.session=nova; Cloud.agendarRenovacao(); } else if(Cloud.session&&Cloud.session.expires_at&&Cloud.session.expires_at*1000<=Date.now()) Cloud.session=null; return nova; }
-      catch(e){ return null; }
+      if(!Cloud.client) return null;
+      if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000)) return Cloud.session;
+      var guardada=Cloud.sessaoGuardada();
+      var refresh=(guardada && guardada.refresh_token) || (Cloud.session && Cloud.session.refresh_token) || null;
+      if(!refresh) return null;
+      for(var tent=0;tent<3;tent++){
+        if(tent) await new Promise(function(r){setTimeout(r,800*tent);});
+        try{
+          var rr=await Cloud.client.auth.refreshSession({refresh_token:refresh});
+          var nova=(rr&&rr.data&&rr.data.session)||null;
+          if(nova){ Cloud.session=nova; Cloud._sessaoMorta=false; Cloud.agendarRenovacao(); return nova; }
+          var cod=(rr&&rr.error&&(rr.error.code||rr.error.message))||'';
+          if(/invalid_grant|refresh_token_not_found|refresh_token_already_used|validation_failed|refresh token.*(invalid|not found|revoked|already used)/i.test(String(cod))){
+            /* Só aqui a entrada morreu de verdade no servidor. */
+            Cloud._sessaoMorta=true; return null;
+          }
+          /* Erro transitório (rede/5xx): mantém a sessão guardada e tenta
+             de novo. Nunca vira pedido de login para quem está logada. */
+          var g2=Cloud.sessaoGuardada(); if(g2 && g2.refresh_token) refresh=g2.refresh_token;
+        }catch(e){
+          var g3=Cloud.sessaoGuardada(); if(g3 && g3.refresh_token) refresh=g3.refresh_token;
+        }
+      }
+      return null;
     })().finally(function(){ Cloud._refreshPromise=null; });
     return Cloud._refreshPromise;
   },
   _renTimer:null,
-  agendarRenovacao:function(){ clearTimeout(Cloud._renTimer); if(!Cloud.session||!Cloud.session.expires_at) return; var ms=Cloud.session.expires_at*1000-Date.now()-120000; if(ms<5000) ms=5000; Cloud._renTimer=setTimeout(function(){ Cloud.renovar(); },ms); },
+  agendarRenovacao:function(){ clearTimeout(Cloud._renTimer); if(!Cloud.session||!Cloud.session.expires_at) return; var ms=Cloud.session.expires_at*1000-Date.now()-120000; if(ms<5000) ms=5000; Cloud._renTimer=setTimeout(function(){ Cloud.renovar().then(function(n){ if(!n && !Cloud._sessaoMorta && Cloud.temEntradaGuardada()){ clearTimeout(Cloud._renTimer); Cloud._renTimer=setTimeout(function(){ Cloud.renovar(); },30000); } }); },ms); },
   sair:async function(){ clearTimeout(Cloud._renTimer); try{ await Cloud.client.auth.signOut({scope:'local'}); }catch(e){} Cloud.session=null; },
   pull:async function(){
     var uid=Cloud.session.user.id;
@@ -11667,7 +11712,7 @@ var IA={
        vez so, sem novas tentativas, e mostrava "entre na conta" para
        quem ja estava logada. */
     var sess=null;
-    try{ sess=await garantirIA(); }catch(e){ if(!e || e.message!=='LOGIN_NECESSARIO') throw e; }
+    try{ sess=await garantirIA(); }catch(e){ if(!e || e.message!=='LOGIN_NECESSARIO') throw e; if(Cloud.temEntradaGuardada() && !Cloud._sessaoMorta){ var _ec=new Error('SEM_CONEXAO_SESSAO'); throw _ec; } }
     /* Auditoria 2026-12-26: corretor de redacao e estudo de caso
        respondem sem sessao; quem bloqueava era esta trava quando a
        entrada expirava no aparelho. Sem sessao, chama so com a chave
@@ -11736,6 +11781,9 @@ async function garantirIA(){
       if(!Cloud.client){ Cloud._initPromise=null; Cloud._authReady=null; }
     }
     if(!Cloud.enabled || !Cloud.client) throw new Error('IA_INDISPONIVEL');
+    /* Quem está logada (entrada guardada) e só falhou a renovação por
+       rede/servidor NÃO recebe pedido de login: é erro de conexão. */
+    if(Cloud.temEntradaGuardada() && !Cloud._sessaoMorta) throw new Error('SEM_CONEXAO_SESSAO');
     throw new Error('LOGIN_NECESSARIO');
   }catch(e){ console.error('Estudo Turbo: garantirIA',e); throw e; }
 }
