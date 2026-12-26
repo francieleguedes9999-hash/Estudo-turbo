@@ -25,15 +25,15 @@ h1,h2,h3,h4{font-family:'Sora',system-ui,sans-serif;margin:0}
 button{font-family:inherit}
 input,textarea{font-family:inherit}
 
-#login{min-height:100vh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between;padding:0 26px 34px;position:relative;overflow:hidden}
+#login{min-height:100vh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;justify-content:flex-start;gap:28px;padding:0 26px 28px;position:relative;overflow:hidden}
 #login .glow{position:absolute;top:-120px;right:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,69,.35),transparent 70%);filter:blur(10px)}
 #login .glow2{position:absolute;bottom:-100px;left:-100px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(52,209,191,.25),transparent 70%);filter:blur(10px)}
-.login-top{padding-top:56px;position:relative;z-index:1}
-.appmark{width:64px;height:64px;border-radius:20px;background:linear-gradient(140deg,var(--coral),#FF9B6A);display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 14px 30px rgba(255,122,69,.35)}
-.login-top h1{font-size:30px;margin-top:22px;letter-spacing:-.5px;line-height:1.15}
-.login-top p{color:var(--ink-dim);font-size:14.5px;margin-top:10px;line-height:1.5;max-width:320px}
-.login-preview{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
-.chip-mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--ink-dim);display:flex;align-items:center;gap:6px}
+.login-top{padding-top:34px;position:relative;z-index:1}
+.appmark{width:52px;height:52px;border-radius:16px;background:linear-gradient(140deg,var(--coral),#FF9B6A);display:flex;align-items:center;justify-content:center;font-size:25px;box-shadow:0 14px 30px rgba(255,122,69,.35)}
+.login-top h1{font-size:27px;margin-top:14px;letter-spacing:-.5px;line-height:1.15}
+.login-top p{color:var(--ink-dim);font-size:13.5px;margin-top:7px;line-height:1.45;max-width:320px}
+.login-preview{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chip-mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:11.5px;color:var(--ink-dim);display:flex;align-items:center;gap:6px}
 .login-bottom{position:relative;z-index:1}
 .oauth-btn{width:100%;height:54px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;margin-bottom:12px}
 .oauth-btn:active{transform:scale(.98)}
@@ -686,7 +686,7 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
   <div class="login-top">
     <div class="appmark">⚡</div>
     <h1>Estudo Turbo</h1>
-    <p>Cronograma com IA, flashcards, questões, revisão espaçada e sua sequência de estudos — tudo em um só lugar.</p>
+    <p>Entre para continuar seus estudos: cronograma, questões, flashcards e revisão — tudo em um só lugar.</p>
     <div class="login-preview">
       <div class="chip-mini">🤖 IA gera seu plano</div>
       <div class="chip-mini">🔥 Sequência diária</div>
@@ -694,23 +694,20 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
   </div>
   <div class="login-bottom">
     <div id="emailForm" class="email-form">
-      <input class="login-input" id="loginNome" placeholder="Seu nome" oninput="atualizarBotoesLogin()">
+      <input class="login-input" id="loginNome" placeholder="Seu nome (só para criar conta nova)">
       <input class="login-input" id="loginEmail" placeholder="E-mail" type="email">
       <input class="login-input" id="loginSenha" placeholder="Senha" type="password">
-      <button class="oauth-btn primary" id="btnEntrarEmail" onclick="loginComEmail()">Entrar com e-mail</button>
-      <button class="oauth-btn" id="btnCriarConta" onclick="loginComEmail('cadastro')" style="margin-top:-2px">✨ Criar conta nova com e-mail</button>
+      <button class="oauth-btn primary" id="btnEntrarEmail" onclick="loginComEmail()">Entrar</button>
+      <button class="oauth-btn" id="btnCriarConta" onclick="loginComEmail('cadastro')" style="margin-top:-2px">✨ Criar conta nova</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="esqueciSenha()">🔑 Esqueci minha senha</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="toggleEmailForm()">← Voltar</button>
     </div>
     <div id="oauthButtons">
-      <button class="oauth-btn" id="btnGoogle" onclick="loginRapido('Google')" disabled><span class="gicon"></span> Continuar com o Google</button>
+      <button class="oauth-btn" id="btnGoogle" onclick="loginRapido('Google')"><span class="gicon"></span> Entrar com o Google</button>
       <div class="divider">ou</div>
-      <button class="oauth-btn primary" id="btnEmailToggle" onclick="toggleEmailForm()" disabled><span>✉️</span> Continuar com e-mail</button>
+      <button class="oauth-btn primary" id="btnEmailToggle" onclick="toggleEmailForm()"><span>✉️</span> Entrar com e-mail</button>
     </div>
-    <label class="checkline">
-      <input type="checkbox" id="aceiteTermos" onchange="atualizarBotoesLogin()" onclick="atualizarBotoesLogin()">
-      <span>Li e aceito os <a onclick="event.preventDefault();event.stopPropagation();abrirLegal('termos')">Termos de Uso</a> e a <a onclick="event.preventDefault();event.stopPropagation();abrirLegal('privacidade')">Política de Privacidade</a>.</span>
-    </label>
+    <div class="login-foot">Ao continuar, você aceita os <a style="color:var(--coral);text-decoration:underline;cursor:pointer" onclick="abrirLegal('termos')">Termos de Uso</a> e a <a style="color:var(--coral);text-decoration:underline;cursor:pointer" onclick="abrirLegal('privacidade')">Política de Privacidade</a>.</div>
   </div>
 </div>
 
@@ -2178,7 +2175,7 @@ var TRAD_AUTO={
   '🧠 Mapas Mentais':'🧠 Mind Maps','🔍 Ver mapa completo em tela cheia':'🔍 View full map in full screen','✕ Fechar':'✕ Close','⛶ Ajustar':'⛶ Fit',
   '📚 Resumir um PDF inteiro':'📚 Summarize a whole PDF','📕 Enviar PDF para resumir tudo':'📕 Send PDF to summarize everything',
   '⚖️ Vade Mecum':'⚖️ Law Library','Minhas marcações':'My highlights','Continuar lendo':'Continue reading','Favoritos':'Favorites','Todas':'All',
-  'Entrar com e-mail':'Sign in with email','✨ Criar conta nova com e-mail':'✨ Create new account with email','← Voltar':'← Back',
+  'Entrar':'Sign in','✨ Criar conta nova':'✨ Create new account','Entrar com o Google':'Sign in with Google','Entrar com e-mail':'Sign in with email','← Voltar':'← Back',
   'Cronograma inteligente de estudos':'Smart study schedule','Bom dia,':'Good morning,','Boa tarde,':'Good afternoon,','Boa noite,':'Good evening,',
   '📲 Instalar o app na tela inicial (sem a barra do navegador)':'📲 Install the app on your home screen (no browser bar)',
   '🎯 Cargo pretendido (obrigatório)':'🎯 Target position (required)','📋 Conteúdo programático':'📋 Exam syllabus','📄 Enviar PDF do conteúdo':'📄 Send syllabus PDF',
@@ -2193,7 +2190,7 @@ var TRAD_AUTO={
   '🧠 Mapas Mentais':'🧠 Mapas Mentales','🔍 Ver mapa completo em tela cheia':'🔍 Ver mapa completo en pantalla completa','✕ Fechar':'✕ Cerrar','⛶ Ajustar':'⛶ Ajustar',
   '📚 Resumir um PDF inteiro':'📚 Resumir un PDF entero','📕 Enviar PDF para resumir tudo':'📕 Enviar PDF para resumir todo',
   '⚖️ Vade Mecum':'⚖️ Biblioteca de Leyes','Minhas marcações':'Mis marcas','Continuar lendo':'Seguir leyendo','Favoritos':'Favoritos','Todas':'Todas',
-  'Entrar com e-mail':'Entrar con correo','✨ Criar conta nova com e-mail':'✨ Crear cuenta nueva con correo','← Voltar':'← Volver',
+  'Entrar':'Entrar','✨ Criar conta nova':'✨ Crear cuenta nueva','Entrar com o Google':'Entrar con Google','Entrar con correo':'Entrar con correo','Entrar com e-mail':'Entrar con correo','← Voltar':'← Volver',
   'Cronograma inteligente de estudos':'Cronograma inteligente de estudios','Bom dia,':'Buenos días,','Boa tarde,':'Buenas tardes,','Boa noite,':'Buenas noches,',
   '📲 Instalar o app na tela inicial (sem a barra do navegador)':'📲 Instalar la app en la pantalla de inicio (sin la barra del navegador)',
   '🎯 Cargo pretendido (obrigatório)':'🎯 Cargo deseado (obligatorio)','📋 Conteúdo programático':'📋 Temario del examen','📄 Enviar PDF do conteúdo':'📄 Enviar PDF del temario',
@@ -2421,14 +2418,11 @@ function fecharLegal(){ document.getElementById('legalScreen').style.display='no
 
 /* =================== LOGIN =================== */
 function atualizarBotoesLogin(){
-  var chk=document.getElementById('aceiteTermos'); if(!chk) return;
-  var aceite=chk.checked;
-  var g=document.getElementById('btnGoogle'); if(g) g.disabled=!aceite;
-  var e=document.getElementById('btnEmailToggle'); if(e) e.disabled=!aceite;
-  var entrar=document.getElementById('btnEntrarEmail'); if(entrar) entrar.disabled=false;
+  ['btnGoogle','btnEmailToggle','btnEntrarEmail','btnCriarConta'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.disabled=false;
+  });
 }
-/* O navegador pode restaurar o aceite já marcado ao reabrir/atualizar o app,
-   sem disparar onchange — sincroniza os botões na abertura e ao voltar à página. */
+/* Botões de login sempre habilitados: o aceite é o texto curto abaixo dos botões. */
 document.addEventListener('DOMContentLoaded', atualizarBotoesLogin);
 window.addEventListener('load', atualizarBotoesLogin);
 window.addEventListener('pageshow', atualizarBotoesLogin);
@@ -2440,7 +2434,6 @@ function toggleEmailForm(){
 }
 window.__estudoTurboOAuthCallback=function(url){ return Cloud.receberOAuthCallback(url); };
 function loginRapido(provider){
-  if(!document.getElementById('aceiteTermos').checked){ toast('Aceite os Termos de Uso para continuar'); return; }
   if(Cloud.enabled){ Cloud.loginOAuth(provider.toLowerCase()); return; }
   abrirFormulario('Continuar com '+provider, [
     {id:'nome', label:'Como podemos te chamar?', value:'', placeholder:'Seu nome'}
@@ -2508,7 +2501,6 @@ function pedirNovaSenha(){
 async function loginComEmail(modo){
   var nome=document.getElementById('loginNome').value.trim();
   var email=document.getElementById('loginEmail').value.trim();
-  if(!document.getElementById('aceiteTermos').checked){ toast('Aceite os Termos de Uso para continuar'); return; }
   if(modo==='cadastro' && !nome){ toast('Digite seu nome'); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite um e-mail válido'); return; }
   var senha=document.getElementById('loginSenha').value;
