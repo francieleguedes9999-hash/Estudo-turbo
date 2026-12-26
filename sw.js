@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v193";
+const CACHE = "estudo-turbo-v194";
 /* Abertura leve: instalar/atualizar nao baixa mais ~20 MB (dados +
    indice) de uma vez; o resto entra no cache conforme o uso. */
 const APP_SHELL = [
@@ -25,14 +25,19 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  /* Cache primeiro, rede em segundo plano: abrir nao espera baixar
+     o index de 3 MB de novo (era a tela preta demorada). */
   event.respondWith(
-    fetch(req).then(res => {
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then(cache => cache.put(req, copy));
-      }
-      return res;
-    }).catch(() => caches.match(req).then(cached => cached || caches.match("./index.html")))
+    caches.match(req, {ignoreSearch: req.mode === "navigate"}).then(cached => {
+      const rede = fetch(req).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(cache => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => cached || caches.match("./index.html"));
+      return cached || rede;
+    })
   );
 });
 

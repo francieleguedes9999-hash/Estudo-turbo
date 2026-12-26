@@ -6,7 +6,7 @@
 <title>Estudo Turbo IA — Cronograma Inteligente</title>
 <script>try{var _modoSalvo=localStorage.getItem('estudoturbo_modo');document.documentElement.classList.add(_modoSalvo==='claro'?'modo-claro':'modo-noturno');}catch(e){}try{var _q=new URLSearchParams(location.search),_h=new URLSearchParams((location.hash||'').replace(/^#/,''));window.__etRedefinir=(_q.get('redefinir')==='1'||_q.get('type')==='recovery'||_h.get('type')==='recovery'||localStorage.getItem('et_redefinir_senha')==='1');if(window.__etRedefinir)localStorage.setItem('et_redefinir_senha','1');}catch(e){window.__etRedefinir=false;}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#0E0F13; --surface:#17181F; --surface2:#1E2029; --surface3:#252733; --line:#2A2C38;
@@ -691,7 +691,11 @@ window.carregarDadosPesados=function(){
   return window.__etDadosPromise;
 };
 document.addEventListener('DOMContentLoaded',function(){
-  setTimeout(function(){ window.carregarDadosPesados(); },60);
+  /* Dados pesados (~7 MB) fora do caminho da abertura: so quando o
+     aparelho estiver ocioso, ou sob demanda ao abrir a ferramenta. */
+  var _pesados=function(){ window.carregarDadosPesados(); };
+  if(window.requestIdleCallback) requestIdleCallback(_pesados,{timeout:6000});
+  else setTimeout(_pesados,3500);
 });
 </script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -13047,9 +13051,9 @@ if ('serviceWorker' in navigator) {
     var _tinhaControle=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if(!_tinhaControle) return; /* primeira instalacao: nao recarregar (tela preta) */
-      if (_recarregou) return; _recarregou=true;
-      try{ if(sessionStorage.getItem('et_sw_reload')==='1') return; sessionStorage.setItem('et_sw_reload','1'); }catch(e){}
-      location.reload();
+      /* Sem recarregar: recarregar era a segunda tela preta na abertura.
+         A versao nova entra na proxima abertura, do cache. */
+      _recarregou=true;
     });
     navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(function(reg){
       if(reg) reg.update().catch(function(){});
