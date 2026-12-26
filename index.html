@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Estudo Turbo IA — Cronograma Inteligente</title>
-<script>try{var _modoSalvo=localStorage.getItem('estudoturbo_modo');document.documentElement.classList.add(_modoSalvo==='claro'?'modo-claro':'modo-noturno');}catch(e){}</script>
+<script>try{var _modoSalvo=localStorage.getItem('estudoturbo_modo');document.documentElement.classList.add(_modoSalvo==='claro'?'modo-claro':'modo-noturno');}catch(e){}try{var _q=new URLSearchParams(location.search),_h=new URLSearchParams((location.hash||'').replace(/^#/,''));window.__etRedefinir=(_q.get('redefinir')==='1'||_q.get('type')==='recovery'||_h.get('type')==='recovery'||localStorage.getItem('et_redefinir_senha')==='1');if(window.__etRedefinir)localStorage.setItem('et_redefinir_senha','1');}catch(e){window.__etRedefinir=false;}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -2456,13 +2456,17 @@ async function reenviarConfirmacao(){
 async function esqueciSenha(){
   var email=document.getElementById('loginEmail').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite seu e-mail acima primeiro'); return; }
+  try{ localStorage.setItem('et_redefinir_senha','1'); }catch(e){}
   try{ await Cloud.init(); if(!Cloud.client) throw 0; }catch(e){ toast('Não consegui conectar agora'); return; }
   var r=await Cloud.client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?redefinir=1'});
+  if(r.error){ try{ localStorage.removeItem('et_redefinir_senha'); }catch(e){} }
   toast(r.error?'Não consegui enviar agora. Tente de novo em instantes.':'E-mail enviado 📩 Abra o link para criar uma senha nova. Confira também o spam.');
 }
 
 function veioDeRedefinicao(){
   try{
+    if(window.__etRedefinir) return true;
+    if(localStorage.getItem('et_redefinir_senha')==='1') return true;
     var q=new URLSearchParams(location.search);
     if(q.get('redefinir')==='1') return true;
     if(q.get('type')==='recovery') return true;
@@ -2472,12 +2476,23 @@ function veioDeRedefinicao(){
   return false;
 }
 function limparParamRedefinicao(){
+  window.__etRedefinir=false;
+  try{ localStorage.removeItem('et_redefinir_senha'); }catch(e){}
   try{
     var u=new URL(location.href);
     u.searchParams.delete('redefinir');
     if(u.searchParams.get('type')==='recovery') u.searchParams.delete('type');
     history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
   }catch(e){}
+}
+var _redefinicaoAberta=false;
+function abrirRedefinicaoSePendente(){
+  if(_redefinicaoAberta || !veioDeRedefinicao()) return false;
+  if(!Cloud.session) return false;
+  _redefinicaoAberta=true;
+  limparParamRedefinicao();
+  setTimeout(function(){ pedirNovaSenha(); },600);
+  return true;
 }
 async function criarOuTrocarSenha(){
   try{ await Cloud.init(); }catch(e){}
@@ -2493,6 +2508,7 @@ function pedirNovaSenha(){
     if(vals.senha!==vals.confirma){ toast('As senhas não são iguais'); pedirNovaSenha(); return; }
     var r=await Cloud.client.auth.updateUser({password:vals.senha});
     if(r.error){ toast('Não consegui salvar a senha. Abra o link do e-mail de novo.'); return; }
+    limparParamRedefinicao();
     toast('Senha criada! Agora você já pode entrar no aplicativo com seu e-mail e essa senha 🎉');
     entrarNoApp();
   });
@@ -9660,14 +9676,13 @@ var Cloud={
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
         Cloud._authReady=true;
-        if(veioDeRedefinicao() && Cloud.session){
-          limparParamRedefinicao();
-          setTimeout(function(){ pedirNovaSenha(); },600);
+        if(!abrirRedefinicaoSePendente() && veioDeRedefinicao()){
+          Cloud.waitReady(5000).then(function(sess){ if(sess) abrirRedefinicaoSePendente(); });
         }
         Cloud.client.auth.onAuthStateChange(function(ev,sess){
           Cloud.session=sess||null;
-          if(ev==='PASSWORD_RECOVERY' && sess) setTimeout(function(){ pedirNovaSenha(); },300);
-          else if(sess && veioDeRedefinicao()){ limparParamRedefinicao(); setTimeout(function(){ pedirNovaSenha(); },600); }
+          if(ev==='PASSWORD_RECOVERY' && sess){ try{ localStorage.setItem('et_redefinir_senha','1'); }catch(e){} window.__etRedefinir=true; abrirRedefinicaoSePendente(); }
+          else if(sess) abrirRedefinicaoSePendente();
           Cloud._authReady=true;
           if(typeof atualizarAnuncios==='function') atualizarAnuncios();
           if(sess) Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-login falhou',e);});
