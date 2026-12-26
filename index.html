@@ -4870,7 +4870,7 @@ async function pesquisarConteudoProgramaticoIA(forcarNovaPesquisa){
     var fontesWeb='';
     try{
       if(out) out.innerHTML='<div class="muted">⏳ Buscando o conteúdo de <b>'+escapeHtml(cargo)+'</b>...</div>';
-      var rw=await IA.chamar('pesquisar-conteudo-web',payload,{timeoutMs:60000});
+      var rw=null; /* pesquisar-conteudo-web nao esta publicada (404 em 2026-12-26): nao gastar tempo/erro, vale ia-pesquisar-conteudo */ throw new Error('pesquisa-web-indisponivel');
       var candWeb=interpretarPesquisaConteudoIA(rw);
       if(candWeb.texto && candWeb.texto.length>300){
         fontesWeb=candWeb.texto;
@@ -7892,8 +7892,10 @@ async function pcComentarIA(){
   var payload={acao:'comentar_gabarito_prova',prova:pcTitulo(pcAtual),resultado:pcResultado,questoes:revisar,
     instrucao:'Comente o gabarito desta prova para a pessoa estudar. Para cada questão errada ou em branco, diga o número, por que a alternativa correta é a certa e qual foi o provável erro de quem marcou a outra. Seja claro e direto, em português do Brasil. Não invente questão nem gabarito.'};
   var r=null,erro=null;
-  try{r=await IA.chamar('ia-analisar-gabarito',payload);}
-  catch(e){erro=e;try{r=await IA.chamar('ia-gerar-questoes',Object.assign({contexto:payload.instrucao+'\n'+JSON.stringify(revisar)},payload));}catch(e2){erro=e2;}}
+  /* ia-analisar-gabarito exige arquivo/texto da prova e recusava este
+     payload (400 reproduzido): comenta pela funcao de caso, que responde. */
+  try{r=await IA.chamar('ia-avaliar-caso',{enunciado:payload.instrucao+'\n\n'+JSON.stringify(revisar),resposta:'Comente cada questão errada ou em branco.',instrucao:payload.instrucao},{timeoutMs:90000});}
+  catch(e){erro=e;}
   if(!r){out.innerHTML='<div class="muted">⚠️ A IA não respondeu agora. O gabarito com as explicações continua abaixo; tente de novo em instantes.</div>';return;}
   var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
   var texto=String(d.comentario||d.explicacao||d.analise||d.texto||r.comentario||r.explicacao||r.texto||'').trim();
@@ -10120,7 +10122,7 @@ var Cloud={
       for(var tent=0;tent<3;tent++){
         if(tent) await new Promise(function(r){setTimeout(r,800*tent);});
         try{
-          var rr=await Cloud.client.auth.refreshSession({refresh_token:refresh});
+          var rr=await Cloud.client.auth.refreshSession(); if(!(rr&&rr.data&&rr.data.session) && refresh) rr=await Cloud.client.auth.refreshSession({refresh_token:refresh});
           var nova=(rr&&rr.data&&rr.data.session)||null;
           if(nova){ Cloud.session=nova; Cloud._sessaoMorta=false; Cloud.agendarRenovacao(); return nova; }
           var cod=(rr&&rr.error&&(rr.error.code||rr.error.message))||'';
@@ -11794,6 +11796,10 @@ var IA={
       }
       if(r.status===401) throw new Error('LOGIN_NECESSARIO');
     }
+    if(r.status>=500){ /* falha temporaria do servidor: repete uma vez */
+      await new Promise(function(res){setTimeout(res,1200);});
+      try{ var _r5=await tentar(sess?sess.access_token:null); if(_r5.status<500) r=_r5; }catch(_){}
+    }
     var raw=''; try{ raw=await r.text(); }catch(_){ raw=''; }
     var data=null; try{ data=raw?JSON.parse(raw):null; }catch(_){ data=raw; }
     if(!r.ok){
@@ -11983,7 +11989,16 @@ function qgNormalizarQuestaoIA(q,tipoQ,i){
   return {id:i, pergunta:String(q.pergunta||''), ops:ops, correta:v, explicacao:String(q.explicacao||''), viaIA:true, doBanco:!!q.doBanco};
 }
 async function qgGerarIA(mat,ass,banca,tipo,ctxExtra,tipoQ,qtd,nivel){
-  var r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:120000});
+  /* A funcao de questoes falha de forma intermitente (500 apos ~30s
+     reproduzido em 2026-12-26): tenta de novo sozinho, reduzindo a
+     quantidade, antes de mostrar erro para quem esta logada. */
+  var r=null, ultimoErro=null;
+  for(var _tent=0;_tent<3&&!r;_tent++){
+    var _qtd=_tent===0?qtd:Math.min(qtd,5);
+    try{ r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:_qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:60000}); }
+    catch(e){ ultimoErro=e; if(e&&e.message==='LOGIN_NECESSARIO') throw e; if(_tent<2) await new Promise(function(res){setTimeout(res,1200*(_tent+1));}); }
+  }
+  if(!r) throw ultimoErro||new Error('Resposta vazia da IA');
   if(!r || !r.questoes || !r.questoes.length) throw new Error('Resposta vazia da IA');
   var qs=r.questoes.map(function(q,i){ return qgNormalizarQuestaoIA(q,tipoQ,i); });
   if(tipoQ==='ce') qs=qs.map(function(q){ q.ops={Certo:q.ops.Certo||'Certo',Errado:q.ops.Errado||'Errado'}; if(q.correta!=='Certo'&&q.correta!=='Errado') q.correta='Certo'; return q; });
