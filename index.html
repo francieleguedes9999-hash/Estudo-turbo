@@ -7689,11 +7689,21 @@ function qgEscolher(letra){
   qgRespostas[qgIdx]={escolhida:letra, correta:letra===qgBanco[qgIdx].correta, confirmada:false};
   qgRenderQuestao();
 }
+function qgSalvarErro(q,r){
+  if(!q || (r&&r.correta)) return false;
+  DB.erros=DB.erros||[];
+  if(DB.erros.some(function(e){ return e.origem==='questoes' && e.pergunta===q.pergunta; })) return false;
+  var materiaLabel=q.materia||(document.getElementById('qgMateria').value.trim()||'Geral');
+  DB.erros.unshift({id:Date.now()+Math.floor(Math.random()*1000), materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
+  salvar(); renderErros();
+  return true;
+}
 function qgAcaoPrincipal(){
   var r=qgRespostas[qgIdx];
   if(!r){ toast(T('qg_escolha')); return; }
   if(!r.confirmada){
     r.confirmada=true; qgTempos[qgIdx]=qgSeg;
+    if(!r.correta) qgSalvarErro(qgBanco[qgIdx],r);
     if(qgModo==='simulado'){ qgIdx++; qgSeg=0; qgRenderQuestao(); return; }
     qgRenderQuestao();
   } else {
@@ -7703,7 +7713,7 @@ function qgAcaoPrincipal(){
   }
 }
 function qgVoltarQ(){ if(qgIdx<=0) return; qgIdx--; qgSeg=qgTempos[qgIdx]||0; clearInterval(qgTimerInt); qgRenderQuestao(); }
-function qgPularQ(){ qgTempos[qgIdx]=qgSeg; qgIdx++; if(qgIdx<qgBanco.length && !(qgRespostas[qgIdx]&&qgRespostas[qgIdx].confirmada)) qgStartTimer(); qgRenderQuestao(); }
+function qgPularQ(){ qgTempos[qgIdx]=qgSeg; if(!qgRespostas[qgIdx]) qgSalvarErro(qgBanco[qgIdx],null); qgIdx++; if(qgIdx<qgBanco.length && !(qgRespostas[qgIdx]&&qgRespostas[qgIdx].confirmada)) qgStartTimer(); qgRenderQuestao(); }
 function qgMostrarResultado(){
   clearInterval(qgTimerInt);
   qgTela='result';
