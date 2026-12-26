@@ -145,7 +145,7 @@ textarea.field{min-height:88px;resize:vertical}
 .qb-picker-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:13px 14px;margin-bottom:8px;font-size:14.5px;cursor:pointer}
 .qb-picker-caixa{flex:0 0 auto;width:24px;height:24px;border-radius:7px;border:2px solid var(--ink-dim);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#1A0E07}
 .qb-picker-item.marcado .qb-picker-caixa{background:linear-gradient(135deg,var(--gold),var(--coral));border-color:transparent}
-.qb-picker-rodape{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.qb-picker-rodape{display:flex;gap:10px;padding:12px 16px calc(96px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
 .qb-picker-rodape .btn{flex:1;margin-top:0}
 button.field{text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .toast{position:fixed;left:50%;bottom:100px;z-index:720;transform:translateX(-50%);background:var(--surface3);border:1px solid var(--line);color:var(--ink);padding:12px 18px;border-radius:14px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:80%;text-align:center}
@@ -670,21 +670,30 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
 .musica-importar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:16px;border:2px dashed #B388FF;background:var(--surface2);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
 
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="editais-facil.js"></script>
-<script src="editais-novos.js"></script>
-<script src="enem-questoes.js"></script>
-<script src="militar-questoes.js"></script>
-<script src="textos-base.js"></script>
-<script src="materias-corrigidas.js"></script>
-<script src="videoaulas.js"></script>
-<script src="provas-completas-1.js"></script>
-<script src="provas-completas-2.js"></script>
-<script src="provas-completas-3.js"></script>
-<script src="provas-completas-4.js"></script>
-<script src="provas-completas-5.js"></script>
-<script src="provas-completas-6.js"></script>
-<script src="provas-completas.js"></script>
+<script>
+/* Abertura leve (2026-12-26): os arquivos de dados (~7 MB) nao bloqueiam
+   mais a primeira tela (era a tela preta demorando). Carregam em segundo
+   plano, na ordem, depois que o app ja apareceu. O leitor de PDF ja
+   carregava a biblioteca dele sob demanda. */
+window.__etDadosPromise=null;
+window.carregarDadosPesados=function(){
+  if(window.__etDadosPromise) return window.__etDadosPromise;
+  var arquivos=['editais-facil.js','editais-novos.js','enem-questoes.js','militar-questoes.js','textos-base.js','materias-corrigidas.js','videoaulas.js','provas-completas-1.js','provas-completas-2.js','provas-completas-3.js','provas-completas-4.js','provas-completas-5.js','provas-completas-6.js','provas-completas.js'];
+  window.__etDadosPromise=arquivos.reduce(function(prom,arq){
+    return prom.then(function(){ return new Promise(function(res){
+      var sc=document.createElement('script'); sc.src=arq; sc.onload=res; sc.onerror=res; document.head.appendChild(sc);
+    });});
+  },Promise.resolve()).then(function(){
+    /* Se o banco de questoes ja tinha montado sem os dados locais, remonta. */
+    try{ if(typeof qbMetaCarregada!=='undefined' && qbMetaCarregada && typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(true); }catch(e){}
+    try{ if(typeof renderToolGrid==='function') renderToolGrid(); }catch(e){}
+  });
+  return window.__etDadosPromise;
+};
+document.addEventListener('DOMContentLoaded',function(){
+  setTimeout(function(){ window.carregarDadosPesados(); },60);
+});
+</script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0E0F13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -693,6 +702,11 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
   <link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body>
+<div id="etSplash" style="position:fixed;inset:0;z-index:900;background:#0E0F13;color:#F4F3F1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif">
+  <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,#FF7A45,#FF9B6A);display:flex;align-items:center;justify-content:center;font-size:30px">⚡</div>
+  <div style="font-weight:800;font-size:20px">Estudo Turbo IA</div>
+  <div style="color:#9A9AA6;font-size:13px">Carregando…</div>
+</div>
 
 <div id="login">
   <div class="glow"></div><div class="glow2"></div>
@@ -2459,16 +2473,15 @@ function toggleEmailForm(){
   atualizarBotoesLogin();
 }
 window.__estudoTurboOAuthCallback=function(url){ return Cloud.receberOAuthCallback(url); };
-function loginRapido(provider){
-  if(Cloud.enabled){ Cloud.loginOAuth(provider.toLowerCase()); return; }
-  abrirFormulario('Continuar com '+provider, [
-    {id:'nome', label:'Como podemos te chamar?', value:'', placeholder:'Seu nome'}
-  ], function(vals){
-    var nome=(vals.nome||'').trim();
-    if(!nome){ toast('Digite seu nome'); return; }
-    DB.user={nome:nome, email:nome.toLowerCase().replace(/\s+/g,'.')+'@'+provider.toLowerCase()+'.com', provider:provider};
-    salvar(); entrarNoApp();
-  });
+async function loginRapido(provider){
+  /* Nunca login falso local: se a nuvem ainda esta carregando, espera.
+     Antes, tocar no Google cedo demais abria um formulario de nome e
+     entrava sem sessao nenhuma; a IA pedia login para sempre, mesmo
+     saindo e entrando de novo. */
+  toast('Aguarde, conectando...');
+  try{ await Cloud.init(); }catch(e){}
+  if(Cloud.enabled && Cloud.client){ Cloud.loginOAuth(provider.toLowerCase()); return; }
+  toast('Não consegui conectar. Confira sua internet e toque de novo, ou entre com e-mail.');
 }
 
 async function reenviarConfirmacao(){
@@ -2559,9 +2572,14 @@ function entrarNoApp(){
   document.getElementById('login').style.display='none';
   document.getElementById('shell').style.display='block';
   renderTudo();
+  if(window._etRepetirIA){ var _rep=window._etRepetirIA; window._etRepetirIA=null; setTimeout(function(){ try{ navigate('screen-quest'); }catch(e){} _rep(); },600); }
 }
-function sair(){
-  if(Cloud.enabled) Cloud.sair();
+async function sair(){
+  /* Aguardar sair de verdade: antes o signOut terminava DEPOIS do novo
+     login e apagava a sessao nova; a IA pedia login no mesmo instante
+     em que a pessoa tinha acabado de entrar. */
+  try{ await Cloud.init(); }catch(e){}
+  if(Cloud.enabled) { try{ await Cloud.sair(); }catch(e){} }
   document.getElementById('shell').style.display='none';
   document.getElementById('login').style.display='flex';
   document.getElementById('oauthButtons').style.display='block';
@@ -6071,6 +6089,29 @@ function qgPausarTimer(){
   qgPausado=!qgPausado;
   document.getElementById('qgBtnPausar').textContent=qgPausado?T('qg_continuar'):T('qg_pausar');
 }
+function mostrarReLoginIA(repetir){
+  /* Entrada expirada de verdade: um toque para entrar de novo (e-mail
+     ja preenchido) e, ao entrar, a geracao repete sozinha. Nada de
+     ficar pedindo login em loop. */
+  window._etRepetirIA=(typeof repetir==='function')?repetir:null;
+  var antigo=document.getElementById('etReLogin'); if(antigo) antigo.remove();
+  var d=document.createElement('div'); d.id='etReLogin';
+  d.style.cssText='position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:22px';
+  d.innerHTML='<div style="background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:380px;width:100%">'
+    +'<div style="font-size:17px;font-weight:800;margin-bottom:8px">Sua entrada expirou neste aparelho</div>'
+    +'<div class="muted" style="font-size:13px;line-height:1.5">Seus dados continuam guardados. Entre de novo com o mesmo e-mail e eu gero as questões em seguida, sem você precisar tocar de novo.</div>'
+    +'<button class="btn" style="margin-top:16px" onclick="etIrReLogin()">Entrar de novo</button>'
+    +'<button class="btn ghost" style="margin-top:10px" onclick="document.getElementById(\'etReLogin\').remove()">Agora não</button></div>';
+  document.body.appendChild(d);
+}
+async function etIrReLogin(){
+  var d=document.getElementById('etReLogin'); if(d) d.remove();
+  var email=(typeof DB!=='undefined'&&DB.user&&DB.user.email)||'';
+  await sair();
+  try{ toggleEmailForm(); }catch(e){}
+  var inp=document.getElementById('loginEmail'); if(inp&&email) inp.value=email;
+  var sen=document.getElementById('loginSenha'); if(sen) sen.focus();
+}
 async function qgGerar(){
   qgMoverRodada('ia');
   qAbrirSecao('ia');
@@ -6118,7 +6159,7 @@ async function qgGerar(){
     console.error(e);
     if(loading) loading.style.display='none';
     document.getElementById('qgTelaForm').style.display='block';
-    toast((e&&e.message==='LOGIN_NECESSARIO')?((typeof DB!=='undefined'&&DB.user)?'Sua conta está salva aqui, mas a entrada expirou neste aparelho. Em Perfil, toque em “Sair da conta” e entre de novo — seus dados continuam guardados.':'Entre na sua conta para gerar questões novas com IA.'):'Não consegui gerar agora. Confira a internet e toque em Gerar questões de novo.');
+    if(e&&e.message==='LOGIN_NECESSARIO'){ mostrarReLoginIA(function(){ qgGerar(); }); } else { toast('Não consegui gerar agora. Confira a internet e toque em Gerar questões de novo.'); }
   }
 }
 function qgGerarAmostra(){
@@ -7179,10 +7220,18 @@ function qbPickerRender(){
 function qbPickerMarcar(el){
   var v=el.getAttribute('data-valor');
   qbPickerTemp=(qbPickerTemp===v)?'':v;
+  /* Marcar JA salva no filtro (2026-12-26: selecao nao ficava salva se
+     a pessoa voltava sem tocar Concluir, que podia ficar atras do
+     banner). Concluir agora so fecha. */
+  if(qbPickerCampo){
+    var cfg=QB_PICKER[qbPickerCampo],sel=document.getElementById(cfg.sel);
+    if(sel){ sel.value=qbPickerTemp; qbFiltroMudou(); qbAtualizarBotoesPicker(); }
+  }
   qbPickerRender();
 }
 function qbPickerLimpar(){
   qbPickerTemp='';
+  if(qbPickerCampo){ var cfgL=QB_PICKER[qbPickerCampo],selL=document.getElementById(cfgL.sel); if(selL){ selL.value=''; qbFiltroMudou(); } }
   document.getElementById('qbPickerBusca').value='';
   qbPickerRender();
 }
@@ -7241,6 +7290,7 @@ function qbDecodificarIndice(ind){
   });
 }
 async function qbCarregarOpcoes(forcar){
+  if(window.carregarDadosPesados) { try{ await window.carregarDadosPesados(); }catch(e){} }
   if(qbMetaCarregando) return qbMetaCarregando;
   if(qbMetaCarregada&&!forcar){ qbAtualizarFiltros(); return; }
   qbAtualizarFiltros();
@@ -9833,10 +9883,10 @@ var Cloud={
       /* Sem sessao guardada nao adianta renovar: era uma ida ao servidor
          a toa em cada tentativa, segurando a resposta. */
       if(Cloud.session && Cloud.session.refresh_token){
-        try{ var rr=await Cloud.client.auth.refreshSession(); if(rr&&rr.data&&rr.data.session){ Cloud.session=rr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
+        try{ var novaSess=await Cloud.renovar(); if(novaSess){ return novaSess; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
       }
     }
-    if(Cloud.session) return Cloud.session;
+    if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now())) return Cloud.session;
     var espera=Cloud._authReady?Math.min(timeoutMs,800):timeoutMs;
     var started=Date.now();
     while(Date.now()-started<espera){
@@ -9929,7 +9979,16 @@ var Cloud={
     if(!email||!senha){ toast('Digite e-mail e senha'); return false; }
     var r=await Cloud.client.auth.signInWithPassword({email:email,password:senha});
     if(r.error){ toast(erroPT(r.error.message)); return false; }
-    Cloud.session=r.data.session; await Cloud.aoLogar(); return true;
+    Cloud.session=r.data.session; if(!Cloud.session||!Cloud.session.access_token){ toast('Não consegui concluir a entrada. Toque em Entrar de novo.'); return false; } await Cloud.aoLogar(); return true;
+  },
+  _refreshPromise:null,
+  renovar:function(){
+    if(Cloud._refreshPromise) return Cloud._refreshPromise;
+    Cloud._refreshPromise=(async function(){
+      try{ var rr=await Cloud.client.auth.refreshSession(); var nova=(rr&&rr.data&&rr.data.session)||null; if(nova) Cloud.session=nova; return nova; }
+      catch(e){ return null; }
+    })().finally(function(){ Cloud._refreshPromise=null; });
+    return Cloud._refreshPromise;
   },
   sair:async function(){ try{ await Cloud.client.auth.signOut(); }catch(e){} Cloud.session=null; },
   pull:async function(){
@@ -11569,11 +11628,17 @@ var IA={
       /* Token vencido ou rotacionado: renova a sessao e repete uma vez.
          So vira LOGIN_NECESSARIO se continuar recusando com 401. */
       var nova=null;
-      try{ var rr=await Cloud.client.auth.refreshSession(); nova=(rr&&rr.data&&rr.data.session)||null; }catch(_){}
+      try{ nova=await Cloud.renovar(); }catch(_){}
       if(!nova){ try{ nova=await Cloud.waitReady(8000); }catch(_){} }
       if(nova && nova.access_token && (!sess || nova.access_token!==sess.access_token)){
         Cloud.session=nova;
         try{ r=await tentar(nova.access_token); }catch(net2){ throw erroRede(net2); }
+      }
+      if(r.status===401 && sess){
+        /* Token vencido/invalido derrubava ate funcao que funciona sem
+           login (redacao/caso). Tenta sem token: quem exige conta
+           (questoes IA) devolve 401 de novo e ai sim pedimos login. */
+        try{ r=await tentar(null); }catch(net3){ throw erroRede(net3); }
       }
       if(r.status===401) throw new Error('LOGIN_NECESSARIO');
     }
@@ -11599,7 +11664,7 @@ async function garantirIA(){
       if(tentativa) await new Promise(function(r){setTimeout(r,700);});
       await Cloud.init();
       sess=await Cloud.waitReady(8000);
-      if(sess && sess.access_token) return sess;
+      if(sess && sess.access_token && (!sess.expires_at || sess.expires_at*1000>Date.now())) return sess;
       if(!Cloud.client){ Cloud._initPromise=null; Cloud._authReady=null; }
     }
     if(!Cloud.enabled || !Cloud.client) throw new Error('IA_INDISPONIVEL');
@@ -12733,6 +12798,7 @@ function textoTimerStart(k){var t=textoTimers[k];if(t.on){t.on=false;clearInterv
 function textoTimerReset(k){var t=textoTimers[k];t.on=false;clearInterval(t.t);t.sec=0;textoTimerPaint(k);}
 /* =================== INICIALIZAÇÃO =================== */
 document.addEventListener('DOMContentLoaded', function(){
+  try{ var _sp=document.getElementById('etSplash'); if(_sp) _sp.remove(); }catch(e){}
   try{ history.replaceState({s:'screen-home'},''); }catch(e){}
   iniciarUndo();
   qgCheckOutro();
@@ -12760,7 +12826,9 @@ document.addEventListener('DOMContentLoaded', function(){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     var _recarregou=false;
+    var _tinhaControle=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if(!_tinhaControle) return; /* primeira instalacao: nao recarregar (tela preta) */
       if (_recarregou) return; _recarregou=true;
       try{ if(sessionStorage.getItem('et_sw_reload')==='1') return; sessionStorage.setItem('et_sw_reload','1'); }catch(e){}
       location.reload();

@@ -1,27 +1,9 @@
-const CACHE = "estudo-turbo-v183";
+const CACHE = "estudo-turbo-v184";
+/* Abertura leve: instalar/atualizar nao baixa mais ~20 MB (dados +
+   indice) de uma vez; o resto entra no cache conforme o uso. */
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./editais-facil.js",
-  "./editais-novos.js",
-  "./enem-questoes.js",
-  "./militar-questoes.js",
-  "./textos-base.js",
-  "./materias-corrigidas.js",
-  "./videoaulas.js",
-  "./provas-completas-1.js",
-"./provas-completas-2.js",
-"./provas-completas-3.js",
-"./provas-completas-4.js",
-"./provas-completas-5.js",
-"./provas-completas-6.js",
-  "./provas-completas.js",
-  "./qb-indice-1.js",
-  "./qb-indice-2.js",
-  "./qb-indice-3.js",
-  "./qb-indice-4.js",
-  "./qb-indice-5.js",
-  "./qb-indice-6.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
