@@ -9668,7 +9668,7 @@ var Cloud={
       toast('No app instalado, entre com e-mail por enquanto. Se sua conta era pelo Google, toque em “Esqueci minha senha” para criar uma senha do app.');
       return;
     }
-    var redirectTo=noApp ? 'com.franguedes25.estudoturboia://login-callback' : location.origin+location.pathname;
+    var redirectTo=noApp ? 'https://estudo-turbo-30.vercel.app/login-callback.html' : location.origin+location.pathname;
     var r=await Cloud.client.auth.signInWithOAuth({provider:provider, options:{redirectTo:redirectTo, skipBrowserRedirect:noApp}});
     if(r.error){ toast('Não consegui entrar agora. Tente de novo em instantes.'); return; }
     if(noApp){
