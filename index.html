@@ -19,7 +19,7 @@
 html,body{margin:0;padding:0}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
 h1,h2,h3,h4{font-family:'Sora',system-ui,sans-serif;margin:0}
-#shell{max-width:480px;margin:0 auto;min-height:100vh;position:relative;background:var(--bg);padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+#shell{max-width:480px;margin:0 auto;min-height:100vh;position:relative;background:var(--bg);padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
 @media(min-width:700px){#shell{max-width:860px}.nav{max-width:860px;margin:0 auto}}
 @media(min-width:1100px){#shell{max-width:980px}.nav{max-width:980px}}
 button{font-family:inherit}
@@ -282,7 +282,7 @@ button.field{text-align:left;cursor:pointer;display:flex;justify-content:space-b
 .ad-slot.ad-native small{display:none}
 .ad-slot.ad-bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:59;width:min(448px,calc(100% - 32px));margin:0;min-height:50px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .ad-slot.ad-bottom.ad-native{display:none!important}
-html.ads-on #shell .screen{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+html.ads-on #shell .screen{padding-bottom:calc(204px + env(safe-area-inset-bottom,0px))}
 html.ads-on .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .acesso-anuncio{border:1px solid var(--gold)!important;background:linear-gradient(150deg,var(--surface),var(--coral-dim) 175%)}
 .acesso-anuncio .acesso-status{font-weight:800;margin-top:6px}
@@ -652,8 +652,8 @@ html.ads-on .mini-player{bottom:calc(134px + env(safe-area-inset-bottom,0px))}
 .mini-player .mp-txt small{display:block;color:var(--ink-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-player button{width:40px;height:40px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .mini-player button.mp-principal{background:linear-gradient(135deg,#B388FF,#FF4D9E);color:#fff;border:none}
-html.musica-on #shell .screen{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
-html.ads-on.musica-on #shell .screen{padding-bottom:calc(240px + env(safe-area-inset-bottom,0px))}
+html.musica-on #shell .screen{padding-bottom:calc(204px + env(safe-area-inset-bottom,0px))}
+html.ads-on.musica-on #shell .screen{padding-bottom:calc(268px + env(safe-area-inset-bottom,0px))}
 html.musica-on .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 html.ads-on.musica-on .toast{bottom:calc(204px + env(safe-area-inset-bottom,0px))}
 .eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:6px;vertical-align:middle}
@@ -1103,7 +1103,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <div class="qb-picker" id="qbPicker" role="dialog" aria-modal="true">
           <div class="qb-picker-top">
             <div class="qb-picker-titulo"><button type="button" class="qb-picker-voltar" onclick="qbFecharPicker()" aria-label="Voltar">←</button><span id="qbPickerTitulo">Disciplinas</span></div>
-            <input class="field" id="qbPickerBusca" type="search" autocomplete="off" placeholder="🔎 Procurar" oninput="qbPickerRender()">
+            <input class="field" id="qbPickerBusca" type="search" autocomplete="off" placeholder="🔎 Procurar" oninput="qbPickerBuscaMudou()">
           </div>
           <div class="qb-picker-lista" id="qbPickerLista"></div>
           <div class="qb-picker-rodape">
@@ -1260,7 +1260,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_redacao_l">Corretor de Redação</h2><div class="sub">Nota estimada, erros e sugestões</div></div></div>
 <div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Para qual prova?</b><span>Tipo de prova, cargo, banca e tema</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Para qual prova?</h4>
       <div class="field-label">Tipo de prova</div>
-      <select class="field" id="rdTipo" onchange="rdToggleCargo()"><option value="enem">ENEM</option><option value="concurso">Concurso Público</option><option value="vestibular">Vestibular</option><option value="outro">Outro</option></select>
+      <select class="field" id="rdTipo" onchange="window._rdTipoEscolhido=true;rdToggleCargo()"><option value="enem">ENEM</option><option value="concurso">Concurso Público</option><option value="vestibular">Vestibular</option><option value="outro">Outro</option></select>
       <div id="rdBoxCargo" style="display:none">
         <div class="field-label">Cargo</div>
         <input class="field" id="rdCargo" placeholder="Ex: Analista Judiciário, Técnico Administrativo...">
@@ -2479,7 +2479,7 @@ async function loginRapido(provider){
      entrava sem sessao nenhuma; a IA pedia login para sempre, mesmo
      saindo e entrando de novo. */
   toast('Aguarde, conectando...');
-  try{ await Cloud.init(); }catch(e){}
+  try{ await Promise.race([Cloud.init(),new Promise(function(r){setTimeout(r,6000);})]); }catch(e){}
   if(Cloud.enabled && Cloud.client){ Cloud.loginOAuth(provider.toLowerCase()); return; }
   toast('Não consegui conectar. Confira sua internet e toque de novo, ou entre com e-mail.');
 }
@@ -2562,7 +2562,7 @@ async function loginComEmail(modo){
   var senha=document.getElementById('loginSenha').value;
   if(!senha || senha.length<6){ toast('A senha precisa ter pelo menos 6 caracteres'); return; }
   toast('Aguarde, conectando...');
-  try{ await Cloud.init(); }catch(e){}
+  try{ await Promise.race([Cloud.init(),new Promise(function(r){setTimeout(r,6000);})]); }catch(e){}
   if(Cloud.enabled && Cloud.client){ var ok=await Cloud.loginEmail(nome,email,senha,modo); if(ok){ salvar(); entrarNoApp(); } return; }
   toast('Não consegui conectar. Confira sua internet e tente de novo.'); return;
   DB.user={nome:nome, email:email||'sememail@estudoturbo.com', provider:'email'};
@@ -2815,9 +2815,9 @@ function renderVideoaulas(){
       +'<div class="q-acc-body">'+itens.map(function(a){
         var idx=VIDEOAULAS.indexOf(a);
         return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vaAssistir('+idx+')">'
-          +'<img src="https://i.ytimg.com/vi/'+a.videoId+'/hqdefault.jpg" alt="" loading="lazy" style="width:96px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0">'
+          +'<img src="https://i.ytimg.com/vi/'+a.videoId+'/mqdefault.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+a.videoId+'/hqdefault.jpg\'" style="width:96px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0;background:var(--surface3)">'
           +'<div style="flex:1;min-width:0"><b style="font-size:13.5px">'+escapeHtml(a.assunto)+'</b>'
-          +'<div class="muted" style="font-size:12px;margin-top:2px">'+escapeHtml(a.titulo)+(a.canal?' · '+escapeHtml(a.canal):'')+'</div></div>'
+          +'<div class="muted" style="font-size:12px;margin-top:2px">'+escapeHtml(String(a.titulo||'').replace(/\s+/g,' ').replace(/theoria/gi,'teoria'))+(a.canal?' · '+escapeHtml(a.canal):'')+'</div></div>'
           +'<div style="font-size:20px">▶️</div></div>';
       }).join('')+'</div></div>';
   }).join(''):'<div class="card"><div class="muted">Nenhuma videoaula com essa busca ainda. Tente outra palavra.</div></div>';
@@ -2831,7 +2831,7 @@ function vaAssistir(idx){
     +'<iframe src="https://www.youtube-nocookie.com/embed/'+a.videoId+'?autoplay=1&rel=0" title="'+escapeHtml(a.titulo)+'" '
     +'style="position:absolute;inset:0;width:100%;height:100%;border:0" '
     +'allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'
-    +'<div class="muted" style="margin-top:8px">'+escapeHtml(a.titulo)+(a.canal?' · '+escapeHtml(a.canal):'')+'</div>'
+    +'<div class="muted" style="margin-top:8px">'+escapeHtml(String(a.titulo||'').replace(/\s+/g,' ').replace(/theoria/gi,'teoria'))+(a.canal?' · '+escapeHtml(a.canal):'')+'</div>'
     +'<a class="btn ghost sm" style="margin-top:8px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+a.videoId+'">Abrir no YouTube</a></div>';
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -5936,7 +5936,7 @@ function qAbrirSecao(id,rolar){
   if(id==='banco'&&typeof qbCarregarOpcoes==='function') qbCarregarOpcoes();
   if(id==='ia'&&typeof qgPopularEdital==='function') qgPopularEdital();
   /* Rodada do banco real esconde o formulário da IA; ao abrir a IA de novo, ele volta. */
-  if(id==='ia'&&typeof qgSecaoRodada!=='undefined'&&qgSecaoRodada!=='ia'){ var qgForm=document.getElementById('qgTelaForm'); if(qgForm) qgForm.style.display='block'; }
+  if(id==='ia'){ var qgForm=document.getElementById('qgTelaForm'); if(qgForm) qgForm.style.display='block'; }
   if(rolar){
     var card=document.getElementById('qAcc-'+id);
     if(card) setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},30);
@@ -5973,6 +5973,7 @@ function qVoltarFiltros(){
   if(typeof qgTela!=='undefined'&&qgTela==='prova'&&!qgPausado&&typeof qgPausarTimer==='function') qgPausarTimer();
   if(typeof pcAtual!=='undefined'&&pcAtual&&typeof pcPausado!=='undefined') pcPausado=true;
   window._qRetornoFiltros=true;
+  var _qf=document.getElementById('qgTelaForm'); if(_qf) _qf.style.display='block';
   navigate('screen-quest');
   qAbrirSecao((typeof pcAtual!=='undefined'&&pcAtual)?'prova':qgSecaoRodada,true);
 }
@@ -7158,9 +7159,14 @@ function qbAtualizarFiltros(){
   var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.';
   if(el) el.innerHTML=txtContagem;
   if(typeof qbAtualizarBotoesPicker==='function') qbAtualizarBotoesPicker();
+  if(qbRestaurarFiltros()) return qbAtualizarFiltros();
+  qbSalvarFiltros();
   return total;
 }
-function qbFiltroMudou(){ qbAtualizarFiltros(); }
+var _qbFiltrosRestaurados=false;
+function qbSalvarFiltros(){ if(!_qbFiltrosRestaurados) return; try{ var f=qbFiltrosAtuais(); f.origem=(document.getElementById('qbOrigem')||{}).value||''; f.qtd=(document.getElementById('qbQtd')||{}).value||''; localStorage.setItem('et_qb_filtros',JSON.stringify(f)); }catch(e){} }
+function qbRestaurarFiltros(){ if(_qbFiltrosRestaurados||!qbMetaCarregada) return false; _qbFiltrosRestaurados=true; try{ var f=JSON.parse(localStorage.getItem('et_qb_filtros')||'null'); if(!f) return false; QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el&&f[par[0]]!=null) el.value=f[par[0]]; }); var b=document.getElementById('qbBusca'); if(b&&f.busca) b.value=f.busca; var o=document.getElementById('qbOrigem'); if(o&&f.origem) o.value=f.origem; var q=document.getElementById('qbQtd'); if(q&&f.qtd) q.value=f.qtd; return true; }catch(e){ return false; } }
+function qbFiltroMudou(){ qbAtualizarFiltros(); qbSalvarFiltros(); }
 /* ===== Picker estilo "Disciplinas": Procurar no topo, caixinhas,
    letras A B C..., Limpar filtro / Concluir (matéria, assunto, cargo) ===== */
 var QB_PICKER={cargo:{sel:'qbCargo',btn:'qbCargoBtn',titulo:'Cargos',todos:'Todos os cargos'},
@@ -7194,6 +7200,8 @@ function qbFecharPicker(){
   document.getElementById('qbPicker').style.display='none';
   qbPickerCampo=null;
 }
+var _qbPickerTimer=null;
+function qbPickerBuscaMudou(){ clearTimeout(_qbPickerTimer); _qbPickerTimer=setTimeout(qbPickerRender,180); }
 function qbPickerRender(){
   if(!qbPickerCampo) return;
   var cfg=QB_PICKER[qbPickerCampo],sel=document.getElementById(cfg.sel);
@@ -7206,6 +7214,8 @@ function qbPickerRender(){
     opcoes.push({valor:o.value,rotulo:o.textContent});
   }
   opcoes.sort(function(a,b){ return a.rotulo.localeCompare(b.rotulo,'pt-BR'); });
+  var totalOpcoes=opcoes.length;
+  if(opcoes.length>200) opcoes=opcoes.slice(0,200);
   var html='',letraAtual='';
   opcoes.forEach(function(o){
     var letra=(qbNormTxt(o.rotulo).charAt(0)||'#').toUpperCase();
@@ -7214,6 +7224,7 @@ function qbPickerRender(){
     var marcado=qbPickerTemp===o.valor;
     html+='<button type="button" class="qb-picker-item'+(marcado?' marcado':'')+'" onclick="qbPickerMarcar(this)" data-valor="'+escapeHtml(o.valor)+'"><span class="qb-picker-caixa">'+(marcado?'✓':'')+'</span><span>'+escapeHtml(o.rotulo)+'</span></button>';
   });
+  if(totalOpcoes>200) html+='<div class="muted" style="padding:14px 2px">Mostrando os 200 primeiros de '+totalOpcoes.toLocaleString('pt-BR')+'. Digite no Procurar para achar o seu.</div>';
   if(!opcoes.length) html='<div class="muted" style="padding:18px 2px">Nada encontrado com esse nome. Apague um pouco da pesquisa.</div>';
   document.getElementById('qbPickerLista').innerHTML=html;
 }
@@ -7246,6 +7257,7 @@ function qbPickerConcluir(){
 function qbLimparFiltros(){
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
   var buscaEl=document.getElementById('qbBusca'); if(buscaEl) buscaEl.value='';
+  _qbFiltrosRestaurados=true; try{ localStorage.removeItem('et_qb_filtros'); }catch(e){}
   qbAtualizarFiltros();
 }
 /* Índice leve pré-gerado (qb-indice-1..6.js, ver gerar-qb-indice.js):
@@ -7290,7 +7302,10 @@ function qbDecodificarIndice(ind){
   });
 }
 async function qbCarregarOpcoes(forcar){
-  if(window.carregarDadosPesados) { try{ await window.carregarDadosPesados(); }catch(e){} }
+  /* Indice primeiro: esperar os ~7MB de dados locais deixava o banco
+     10-15s em Carregando. Dados pesados seguem em segundo plano e
+     remontam ao chegar (carregarDadosPesados ja chama de novo). */
+  if(window.carregarDadosPesados) { try{ window.carregarDadosPesados(); }catch(e){} }
   if(qbMetaCarregando) return qbMetaCarregando;
   if(qbMetaCarregada&&!forcar){ qbAtualizarFiltros(); return; }
   qbAtualizarFiltros();
@@ -7306,7 +7321,7 @@ async function qbCarregarOpcoes(forcar){
         totalBanco=ind.total;
         /* Só as questões que entraram depois do índice são buscadas. */
         try{
-          var totalAgora=await qbFetchCount('select=id');
+          var totalAgora=await Promise.race([qbFetchCount('select=id'),new Promise(function(r){setTimeout(function(){r(ind.total);},2500);})]);
           if(totalAgora>ind.total){
             var novas=await qbFetchTudo(cols+'&id=gt.'+ind.maxId,totalAgora-ind.total);
             rows=rows.concat(novas||[]);
@@ -9844,12 +9859,13 @@ var Cloud={
         Cloud.enabled=true;
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
+        Cloud.agendarRenovacao();
         Cloud._authReady=true;
         if(!abrirRedefinicaoSePendente() && veioDeRedefinicao()){
           Cloud.waitReady(5000).then(function(sess){ if(sess) abrirRedefinicaoSePendente(); });
         }
         Cloud.client.auth.onAuthStateChange(function(ev,sess){
-          Cloud.session=sess||null;
+          Cloud.session=sess||null; Cloud.agendarRenovacao();
           if(ev==='PASSWORD_RECOVERY' && sess){ try{ localStorage.setItem('et_redefinir_senha','1'); }catch(e){} window.__etRedefinir=true; abrirRedefinicaoSePendente(); }
           else if(sess) abrirRedefinicaoSePendente();
           Cloud._authReady=true;
@@ -9879,18 +9895,19 @@ var Cloud={
     }
     if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000)) return Cloud.session;
     if(Cloud.client){
-      try{ var sr=await Cloud.client.auth.getSession(); if(sr&&sr.data&&sr.data.session){ Cloud.session=sr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível recuperar a sessão',e); }
+      try{ var sr=await Cloud.client.auth.getSession(); if(sr&&sr.data&&sr.data.session){ Cloud.session=sr.data.session; if(!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000) return Cloud.session; /* sessao vencida/para vencer: renova ja, nao devolve vencida (era o Entrar de novo logada) */ var _ren=await Cloud.renovar(); if(_ren && _ren.access_token) return _ren; } }catch(e){ console.error('Estudo Turbo: não foi possível recuperar a sessão',e); }
       /* Sem sessao guardada nao adianta renovar: era uma ida ao servidor
          a toa em cada tentativa, segurando a resposta. */
       if(Cloud.session && Cloud.session.refresh_token){
         try{ var novaSess=await Cloud.renovar(); if(novaSess){ return novaSess; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
       }
     }
-    if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now())) return Cloud.session;
+    if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000)) return Cloud.session;
+    if(Cloud.session && Cloud.session.expires_at && Cloud.session.expires_at*1000<=Date.now()) Cloud.session=null;
     var espera=Cloud._authReady?Math.min(timeoutMs,800):timeoutMs;
     var started=Date.now();
     while(Date.now()-started<espera){
-      if(Cloud.session) return Cloud.session;
+      if(Cloud.session && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now())) return Cloud.session;
       await new Promise(function(r){setTimeout(r,120);});
     }
     return Cloud.session||null;
@@ -9985,12 +10002,14 @@ var Cloud={
   renovar:function(){
     if(Cloud._refreshPromise) return Cloud._refreshPromise;
     Cloud._refreshPromise=(async function(){
-      try{ var rr=await Cloud.client.auth.refreshSession(); var nova=(rr&&rr.data&&rr.data.session)||null; if(nova) Cloud.session=nova; return nova; }
+      try{ var _rt=Cloud.session&&Cloud.session.refresh_token; var rr=_rt?await Cloud.client.auth.refreshSession({refresh_token:_rt}):await Cloud.client.auth.refreshSession(); var nova=(rr&&rr.data&&rr.data.session)||null; if(nova){ Cloud.session=nova; Cloud.agendarRenovacao(); } else if(Cloud.session&&Cloud.session.expires_at&&Cloud.session.expires_at*1000<=Date.now()) Cloud.session=null; return nova; }
       catch(e){ return null; }
     })().finally(function(){ Cloud._refreshPromise=null; });
     return Cloud._refreshPromise;
   },
-  sair:async function(){ try{ await Cloud.client.auth.signOut(); }catch(e){} Cloud.session=null; },
+  _renTimer:null,
+  agendarRenovacao:function(){ clearTimeout(Cloud._renTimer); if(!Cloud.session||!Cloud.session.expires_at) return; var ms=Cloud.session.expires_at*1000-Date.now()-120000; if(ms<5000) ms=5000; Cloud._renTimer=setTimeout(function(){ Cloud.renovar(); },ms); },
+  sair:async function(){ clearTimeout(Cloud._renTimer); try{ await Cloud.client.auth.signOut(); }catch(e){} Cloud.session=null; },
   pull:async function(){
     var uid=Cloud.session.user.id;
     var r=await Cloud.client.from('user_state').select('data,updated_at').eq('user_id',uid).maybeSingle();
@@ -10290,6 +10309,7 @@ function evolucaoNotasHTML(lista,maxPadrao){
 }
 function renderRedacao(manterResultado){
   var el=document.getElementById('rdHistorico'); if(!el) return;
+  try{ var _sel=document.getElementById('rdTipo'); var _ativo=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null; if(_sel&&!window._rdTipoEscolhido&&_ativo&&_ativo.cargo){ _sel.value='concurso'; var _cg=document.getElementById('rdCargo'); if(_cg&&!_cg.value) _cg.value=_ativo.cargo; } }catch(e){}
   rdToggleCargo();
   var lista=DB.redacoes||[];
   if(!lista.length){ el.innerHTML=''; return; }
@@ -10340,7 +10360,7 @@ async function cxGerar(){
       if(ai&&ai.enunciado){
         document.getElementById('cxEnunciado').value=ai.enunciado;
         document.getElementById('cxResposta').value=''; document.getElementById('cxResultado').innerHTML=''; cxContar();
-        var mot=(ai.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:6px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('');
+        var mot=(ai.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:6px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('');
         if(mot) document.getElementById('cxResultado').innerHTML='<div class="card"><h4>📚 Textos motivadores</h4>'+mot+'</div>';
         toast('Caso gerado pela IA'); return;
       }
@@ -10405,7 +10425,7 @@ var CX_AREAS=[
 function renderCxAreas(){
   var el=document.getElementById('cxAreasRow'); if(!el||el.innerHTML) return;
   el.innerHTML=CX_AREAS.map(function(a,i){
-    return '<span class="pill" onclick="cxUsarArea('+i+')">'+escapeHtml(a[0].replace('Direito ',''))+'</span>';
+    return '<span class="pill" onclick="cxUsarArea('+i+')">'+escapeHtml(a[0].replace('Direito ','')+' · '+a[1])+'</span>';
   }).join('');
 }
 function cxUsarArea(i){
@@ -11630,7 +11650,7 @@ var IA={
       var nova=null;
       try{ nova=await Cloud.renovar(); }catch(_){}
       if(!nova){ try{ nova=await Cloud.waitReady(8000); }catch(_){} }
-      if(nova && nova.access_token && (!sess || nova.access_token!==sess.access_token)){
+      if(nova && nova.access_token && (!nova.expires_at || nova.expires_at*1000>Date.now())){
         Cloud.session=nova;
         try{ r=await tentar(nova.access_token); }catch(net2){ throw erroRede(net2); }
       }
@@ -11965,7 +11985,7 @@ async function rdGerarTemas(){
   /* sem trava de login: a funcao responde e, se exigir conta, IA.chamar avisa */
   var tipo=rdTipoAtual(), banca=(document.getElementById('rdBanca')||{}).value||'', cargo=(document.getElementById('rdCargo')||{}).value||'', concurso=(document.getElementById('rdConcurso')||{}).value||'';
   var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
-  try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(((t.textosMotivadores&&t.textosMotivadores.length)?t.textosMotivadores:(t.justificativa?[t.justificativa]:[])).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join(''))+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
+  try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(((t.textosMotivadores&&t.textosMotivadores.length)?t.textosMotivadores:(t.justificativa?[t.justificativa]:[])).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join(''))+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 function rdUsarTema(i){var t=(window._rdTemas||[])[i];if(!t)return;document.getElementById('rdTema').value=t.tema||'';toast('Tema selecionado');}
 function rdRenderIA(r,cfg,texto,ideias){
   var h='<div class="card"><h4>📝 Resultado (corrigido por IA)</h4><div class="statgrid"><div class="statbox"><b class="rd-score">'+r.nota+'<span style="font-size:13px;color:var(--ink-faint)"> /'+r.notaMax+'</span></b><small>nota da IA</small></div><div class="statbox"><b>'+rdPalavras(texto).length+'</b><small>palavras</small></div></div></div>';
@@ -11982,7 +12002,7 @@ function rdRenderIA(r,cfg,texto,ideias){
 async function cxGerarTemas(){
   /* sem trava de login: a funcao responde e, se exigir conta, IA.chamar avisa */
   var el=document.getElementById('cxTemasGerados');el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
-  try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});window._cxTemas=r.temas||[];var h='<div class="card"><h4>🎯 Temas de estudo de caso</h4>';window._cxTemas.forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('')+'</div>';});h+='</div>';el.innerHTML=h;}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
+  try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});window._cxTemas=r.temas||[];var h='<div class="card"><h4>🎯 Temas de estudo de caso</h4>';window._cxTemas.forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('')+'</div>';});h+='</div>';el.innerHTML=h;}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 function cxUsarTema(i){var t=(window._cxTemas||[])[i];if(!t)return;document.getElementById('cxEnunciado').value=t.enunciado||'';cxContar();toast('Caso selecionado');}
 async function cxAvaliarIA(){
   var enun=document.getElementById('cxEnunciado').value.trim(), resp=document.getElementById('cxResposta').value.trim();
@@ -12052,9 +12072,9 @@ async function rkCarregarCompeticao(){
     var nome=(document.getElementById('rkNomeCandidato').value||'').trim();
     var r=await rankingApi({action:'ranking',nome_exibicao:nome||undefined});
     var me=r.meu_resumo||{};if(document.getElementById('rkNomeCandidato') && !document.getElementById('rkNomeCandidato').value)document.getElementById('rkNomeCandidato').value=me.nome_exibicao||'';
-    if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>🏆 POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>⭐ PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>👥 PARTICIPANTES</small></div></div><div class="rk-atividades"><span>📝 '+Number(me.questoes||0)+' questões</span><span>🔁 '+Number(me.revisoes||0)+' revisões</span><span>🧠 '+Number(me.flashcards||0)+' flashcards</span><span>⏱️ '+Number(me.pomodoros||0)+' Pomodoros</span></div>';
+    if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>🏆 POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>⭐ PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>👥 PARTICIPANTES</small></div></div><div class="rk-atividades"><span>📝 '+Number(me.questoes||0)+' questões</span><span>🔁 '+Number(me.revisoes||0)+' revisões</span><span>🧠 '+Number(me.flashcards||0)+' flashcards</span><span>⏱️ '+Number(me.pomodoros||0)+' Pomodoros</span></div><div class="muted" style="margin-top:6px">Estes números são só das atividades registradas na competição; podem diferir do seu desempenho total no aparelho.</div>';
     var rows=r.ranking||[];window._rkMeuResumo=me;window._rkRankingRows=rows;if(typeof rkRenderVagaStatus==='function')rkRenderVagaStatus();
-    if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=x.posicao||i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=me.posicao===pos && me.nome_exibicao===x.nome_exibicao;return '<div class="rk-rank-item'+(pos===1?' top1':'')+(mine?' mine':'')+'"><div style="display:flex;gap:10px;align-items:center"><span class="rk-rank-pos">'+medal+'</span><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+(mine?' <span style="color:var(--teal)">(você)</span>':'')+'</b><div class="muted">'+Number(x.questoes||0)+' questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><span class="rk-rank-pts">'+Number(x.pontos||0)+' pts</span></div></div>';}).join(''):'<div class="rk-vazio"><span class="ic">🏆</span>A competição ainda está começando.<br>Faça atividades de estudo para conquistar os primeiros pontos!</div>';
+    if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=x.posicao||i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=me.posicao===pos && me.nome_exibicao===x.nome_exibicao;return '<div class="rk-rank-item'+(pos===1?' top1':'')+(mine?' mine':'')+'"><div style="display:flex;gap:10px;align-items:center"><span class="rk-rank-pos">'+medal+'</span><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+(mine?' <span style="color:var(--teal)">(você)</span>':'')+'</b><div class="muted">'+Number(x.questoes||0)+' questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><span class="rk-rank-pts">'+Number(x.pontos||0)+(Number(x.pontos||0)===1?' pt':' pts')+'</span></div></div>';}).join(''):'<div class="rk-vazio"><span class="ic">🏆</span>A competição ainda está começando.<br>Faça atividades de estudo para conquistar os primeiros pontos!</div>';
   }catch(e){if(lista)lista.innerHTML='<div class="muted">'+(e.message==='LOGIN_NECESSARIO'?(DB.user?'Sua conta está salva aqui, mas a entrada expirou neste aparelho. Em Perfil, toque em “Sair da conta” e entre de novo — seus dados continuam guardados.':'Entre na sua conta em Perfil para participar da competição.'):'Não consegui carregar o ranking agora. Tente novamente.')+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="rkCarregarCompeticao()">Tentar de novo</button>'+(e.message==='LOGIN_NECESSARIO'?'<button class="btn sm ghost" onclick="navigate(\'screen-perfil\')">Entrar em Perfil</button>':'')+'</div></div>';}
 }
 function rkNivel(pontos){
@@ -12921,7 +12941,7 @@ var VADE_LEIS=[
  {nome:"EC 103/2019 — Reforma da Previdência",area:"Previdenciário",desc:"Altera o sistema de previdência social",url:"https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc103.htm"},
  {nome:"Código de Defesa do Consumidor (Lei 8.078/1990)",area:"Consumidor",desc:"Direitos de quem compra produtos e serviços",url:"https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm"},
  {nome:"Lei 12.414/2011 — Cadastro Positivo",area:"Consumidor",desc:"Histórico de crédito",url:"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12414.htm"},
- {nome:"ECA — Estatuto da Criança e do Adolescente (Lei 8.069/1990)",area:"Consumidor",desc:"Direitos da criança e do adolescente",url:"https://www.planalto.gov.br/ccivil_03/leis/l8069compilado.htm"},
+ {nome:"ECA — Estatuto da Criança e do Adolescente (Lei 8.069/1990)",area:"Civil",desc:"Direitos da criança e do adolescente",url:"https://www.planalto.gov.br/ccivil_03/leis/l8069compilado.htm"},
  {nome:"Estatuto do Idoso (Lei 10.741/2003)",area:"Consumidor",desc:"Direitos da pessoa idosa",url:"https://www.planalto.gov.br/ccivil_03/leis/2003/l10741.htm"},
  {nome:"Lei 13.146/2015 — Inclusão da Pessoa com Deficiência",area:"Consumidor",desc:"Estatuto da pessoa com deficiência",url:"https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm"},
  {nome:"Lei 12.288/2010 — Igualdade Racial",area:"Consumidor",desc:"Estatuto da igualdade racial",url:"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2010/lei/l12288.htm"},
@@ -13716,11 +13736,11 @@ function renderContinuarDeOndeParei(){
       if(prox) itens.push({ico:'📅',cls:'',titulo:'Próxima tarefa: '+(prox.tarefas[0].materia||''),sub:(prox.dataBR||'')+' — '+(prox.tarefas[0].topico||''),ir:'crono'});
     }
   }
-  var revs=[]; try{ revs=(typeof revisoesPendentes==='function')?revisoesPendentes():[]; }catch(e){}
+  var revs=[]; try{ revs=(typeof l3FilaRevisao==='function')?l3FilaRevisao():((typeof revisoesPendentes==='function')?revisoesPendentes():[]); }catch(e){}
   if(revs.length){
     var atrasadas=revs.filter(function(r){return r.atrasada;}).length;
     itens.push({ico:'🔁',cls:'gold',titulo:revs.length+(revs.length===1?' revisão esperando':' revisões esperando'),
-      sub:(atrasadas?atrasadas+' vencida(s) • ':'')+'revisão de 1, 7 e 21 dias',ir:'revisao'});
+      sub:(atrasadas?atrasadas+' vencida(s) • ':'')+'fila única de revisão',ir:'revisao'});
   }
   _contPdf=ultimoPdfLido();
   if(_contPdf) itens.push({ico:'📕',cls:'',titulo:_contPdf.nome,
