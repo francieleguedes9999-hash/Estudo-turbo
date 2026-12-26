@@ -6101,9 +6101,15 @@ function mostrarReLoginIA(repetir){
   d.innerHTML='<div style="background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:380px;width:100%">'
     +'<div style="font-size:17px;font-weight:800;margin-bottom:8px">Sua entrada expirou neste aparelho</div>'
     +'<div class="muted" style="font-size:13px;line-height:1.5">Seus dados continuam guardados. Entre de novo com o mesmo e-mail e eu gero as questões em seguida, sem você precisar tocar de novo.</div>'
-    +'<button class="btn" style="margin-top:16px" onclick="etIrReLogin()">Entrar de novo</button>'
+    +'<button class="btn" style="margin-top:16px" onclick="etIrReLoginGoogle()">Entrar de novo com o Google</button>'
+    +'<button class="btn ghost" style="margin-top:10px" onclick="etIrReLogin()">Entrar com e-mail</button>'
     +'<button class="btn ghost" style="margin-top:10px" onclick="document.getElementById(\'etReLogin\').remove()">Agora não</button></div>';
   document.body.appendChild(d);
+}
+async function etIrReLoginGoogle(){
+  var d=document.getElementById('etReLogin'); if(d) d.remove();
+  await sair();
+  loginRapido('Google');
 }
 async function etIrReLogin(){
   var d=document.getElementById('etReLogin'); if(d) d.remove();
@@ -9855,7 +9861,7 @@ var Cloud={
       if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) return false;
       try{
         await Cloud.load();
-        Cloud.client=window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+        Cloud.client=window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',autoRefreshToken:false}});
         Cloud.enabled=true;
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
@@ -10044,14 +10050,14 @@ var Cloud={
   renovar:function(){
     if(Cloud._refreshPromise) return Cloud._refreshPromise;
     Cloud._refreshPromise=(async function(){
-      try{ var _rt=Cloud.session&&Cloud.session.refresh_token; var rr=_rt?await Cloud.client.auth.refreshSession({refresh_token:_rt}):await Cloud.client.auth.refreshSession(); var nova=(rr&&rr.data&&rr.data.session)||null; if(nova){ Cloud.session=nova; Cloud.agendarRenovacao(); } else if(Cloud.session&&Cloud.session.expires_at&&Cloud.session.expires_at*1000<=Date.now()) Cloud.session=null; return nova; }
+      try{ var rr=await Cloud.client.auth.refreshSession(); var nova=(rr&&rr.data&&rr.data.session)||null; if(nova){ Cloud.session=nova; Cloud.agendarRenovacao(); } else if(Cloud.session&&Cloud.session.expires_at&&Cloud.session.expires_at*1000<=Date.now()) Cloud.session=null; return nova; }
       catch(e){ return null; }
     })().finally(function(){ Cloud._refreshPromise=null; });
     return Cloud._refreshPromise;
   },
   _renTimer:null,
   agendarRenovacao:function(){ clearTimeout(Cloud._renTimer); if(!Cloud.session||!Cloud.session.expires_at) return; var ms=Cloud.session.expires_at*1000-Date.now()-120000; if(ms<5000) ms=5000; Cloud._renTimer=setTimeout(function(){ Cloud.renovar(); },ms); },
-  sair:async function(){ clearTimeout(Cloud._renTimer); try{ await Cloud.client.auth.signOut(); }catch(e){} Cloud.session=null; },
+  sair:async function(){ clearTimeout(Cloud._renTimer); try{ await Cloud.client.auth.signOut({scope:'local'}); }catch(e){} Cloud.session=null; },
   pull:async function(){
     var uid=Cloud.session.user.id;
     var r=await Cloud.client.from('user_state').select('data,updated_at').eq('user_id',uid).maybeSingle();
@@ -12877,7 +12883,7 @@ document.addEventListener('DOMContentLoaded', function(){
   if(DB.user){ entrarNoApp(); } else { renderToolGrid(); }
   renderPremium();
   setInterval(checarLembrete,30000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) checarLembrete(); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ checarLembrete(); try{ if(Cloud.session&&Cloud.session.expires_at&&Cloud.session.expires_at*1000<Date.now()+300000) Cloud.renovar(); }catch(e){} } });
   Cloud.init().then(function(ok){
     if(ok && Cloud.session){ try{ var m3=localStorage.getItem('estudoturbo_modo'); if(m3) DB.modoClaro=(m3==='claro'); }catch(e){} aplicarTema(temaAtual().id,true); entrarNoApp(); renderPremium(); renderTemas(); }
     checarLembrete();
