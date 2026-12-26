@@ -9807,7 +9807,9 @@ var Cloud={
           if(sess) Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-login falhou',e);});
         });
         if(Cloud.session){
-          try{ await Cloud.aoLogar(); }catch(e){ console.error('Estudo Turbo: sincronização inicial falhou; sessão preservada',e); }
+          /* Sincroniza em segundo plano: segurar a abertura esperando
+             baixar dados deixava a entrada lenta. */
+          Cloud.aoLogar().catch(function(e){ console.error('Estudo Turbo: sincronização inicial falhou; sessão preservada',e); });
         }
         return true;
       }catch(e){ console.error('Estudo Turbo: falha ao inicializar Supabase',e); Cloud.enabled=false; Cloud.client=null; Cloud.session=null; Cloud._authReady=false; return false; }
@@ -9816,31 +9818,37 @@ var Cloud={
   },
   waitReady:async function(timeoutMs){
     timeoutMs=timeoutMs||10000;
+    /* Caminho rapido: sessao valida em memoria volta na hora, sem rede.
+       Antes toda chamada conferia/renovava no servidor e a IA e a
+       entrada demoravam. */
+    if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000)) return Cloud.session;
     await Cloud.init();
     if(!Cloud.client){
-      /* A primeira inicializacao pode falhar (rede/CDN dentro do WebView)
-         e a promessa ficava guardada para sempre: toda ferramenta de IA
-         dizia "entre na conta" mesmo para quem estava logada. Limpa a
-         tentativa falha e inicializa de novo. */
       Cloud._initPromise=null; Cloud._authReady=null;
       await Cloud.init();
     }
+    if(Cloud.session && Cloud.session.access_token && (!Cloud.session.expires_at || Cloud.session.expires_at*1000>Date.now()+60000)) return Cloud.session;
     if(Cloud.client){
       try{ var sr=await Cloud.client.auth.getSession(); if(sr&&sr.data&&sr.data.session){ Cloud.session=sr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível recuperar a sessão',e); }
-      try{ var rr=await Cloud.client.auth.refreshSession(); if(rr&&rr.data&&rr.data.session){ Cloud.session=rr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
+      /* Sem sessao guardada nao adianta renovar: era uma ida ao servidor
+         a toa em cada tentativa, segurando a resposta. */
+      if(Cloud.session && Cloud.session.refresh_token){
+        try{ var rr=await Cloud.client.auth.refreshSession(); if(rr&&rr.data&&rr.data.session){ Cloud.session=rr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
+      }
     }
     if(Cloud.session) return Cloud.session;
-    /* Sessao ja conferida e ausente: nao esperar o timeout inteiro.
-       Quem chama com novas tentativas (garantirIA) tenta de novo. */
-    var espera=Cloud._authReady?Math.min(timeoutMs,1500):timeoutMs;
+    var espera=Cloud._authReady?Math.min(timeoutMs,800):timeoutMs;
     var started=Date.now();
     while(Date.now()-started<espera){
       if(Cloud.session) return Cloud.session;
-      await new Promise(function(r){setTimeout(r,150);});
+      await new Promise(function(r){setTimeout(r,120);});
     }
     return Cloud.session||null;
   },
-  aoLogar:async function(){
+  _aoLogarPromise:null,
+  aoLogar:function(){
+    if(Cloud._aoLogarPromise) return Cloud._aoLogarPromise;
+    Cloud._aoLogarPromise=(async function(){
     var u=Cloud.session.user, md=u.user_metadata||{};
     var nome=md.nome||md.full_name||md.name||(u.email||'').split('@')[0]||'Estudante';
     DB.user={nome:nome, email:u.email||'', provider:(u.app_metadata&&u.app_metadata.provider)||'email', id:u.id};
@@ -9848,6 +9856,8 @@ var Cloud={
     await Cloud.pull(); await Cloud.pullProfile();
     if(typeof atualizarAnuncios==='function') atualizarAnuncios();
     Cloud.pushOk=await registrarPush();
+    })().finally(function(){ Cloud._aoLogarPromise=null; });
+    return Cloud._aoLogarPromise;
   },
   loginOAuth:async function(provider){
     var ponte=window.AndroidBridge;
@@ -11529,10 +11539,17 @@ var IA={
        precisa entrar. Antes, o gerador de questoes chamava waitReady uma
        vez so, sem novas tentativas, e mostrava "entre na conta" para
        quem ja estava logada. */
-    var sess=await garantirIA();
+    var sess=null;
+    try{ sess=await garantirIA(); }catch(e){ if(!e || e.message!=='LOGIN_NECESSARIO') throw e; }
+    /* Auditoria 2026-12-26: corretor de redacao e estudo de caso
+       respondem sem sessao; quem bloqueava era esta trava quando a
+       entrada expirava no aparelho. Sem sessao, chama so com a chave
+       publica: funcao que exige conta (questoes IA) devolve 401 e ai
+       sim pedimos login. */
     var url=APP_CONFIG.SUPABASE_URL+'/functions/v1/'+encodeURIComponent(nome);
     var tentar=async function(token){
-      var fetchOpts={method:'POST',headers:{'Content-Type':'application/json','apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+token},body:JSON.stringify(payload||{})};
+      var _h={'Content-Type':'application/json','apikey':APP_CONFIG.SUPABASE_ANON_KEY}; if(token) _h['Authorization']='Bearer '+token;
+      var fetchOpts={method:'POST',headers:_h,body:JSON.stringify(payload||{})};
       var timer=null;
       if(opts.timeoutMs && typeof AbortController!=='undefined'){
         var ctrl=new AbortController(); fetchOpts.signal=ctrl.signal;
@@ -11547,14 +11564,14 @@ var IA={
       var ne=new Error('Não consegui conectar agora. Confira a internet e tente de novo.'); ne.edgeFunction=nome; ne.cause=net; return ne;
     };
     var r;
-    try{ r=await tentar(sess.access_token); }catch(net){ throw erroRede(net); }
+    try{ r=await tentar(sess?sess.access_token:null); }catch(net){ throw erroRede(net); }
     if(r.status===401 || r.status===403){
       /* Token vencido ou rotacionado: renova a sessao e repete uma vez.
          So vira LOGIN_NECESSARIO se continuar recusando com 401. */
       var nova=null;
       try{ var rr=await Cloud.client.auth.refreshSession(); nova=(rr&&rr.data&&rr.data.session)||null; }catch(_){}
       if(!nova){ try{ nova=await Cloud.waitReady(8000); }catch(_){} }
-      if(nova && nova.access_token && nova.access_token!==sess.access_token){
+      if(nova && nova.access_token && (!sess || nova.access_token!==sess.access_token)){
         Cloud.session=nova;
         try{ r=await tentar(nova.access_token); }catch(net2){ throw erroRede(net2); }
       }
@@ -11578,8 +11595,8 @@ async function garantirIA(){
   try{
     if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) throw new Error('IA_INDISPONIVEL');
     var sess=null;
-    for(var tentativa=0;tentativa<3;tentativa++){
-      if(tentativa) await new Promise(function(r){setTimeout(r,tentativa===1?1200:2500);});
+    for(var tentativa=0;tentativa<2;tentativa++){
+      if(tentativa) await new Promise(function(r){setTimeout(r,700);});
       await Cloud.init();
       sess=await Cloud.waitReady(8000);
       if(sess && sess.access_token) return sess;
@@ -11880,10 +11897,10 @@ async function rdCorrigirIA(){
   }catch(e){ console.error(e); toast('Corrigindo agora para você não ficar esperando.'); rdCorrigir(); }
 }
 async function rdGerarTemas(){
-  try{await garantirIA();}catch(e){toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar temas com IA':'Não consegui conectar agora. Confira a internet e tente de novo.');return;}
+  /* sem trava de login: a funcao responde e, se exigir conta, IA.chamar avisa */
   var tipo=rdTipoAtual(), banca=(document.getElementById('rdBanca')||{}).value||'', cargo=(document.getElementById('rdCargo')||{}).value||'', concurso=(document.getElementById('rdConcurso')||{}).value||'';
   var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
-  try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('')+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
+  try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(((t.textosMotivadores&&t.textosMotivadores.length)?t.textosMotivadores:(t.justificativa?[t.justificativa]:[])).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join(''))+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 function rdUsarTema(i){var t=(window._rdTemas||[])[i];if(!t)return;document.getElementById('rdTema').value=t.tema||'';toast('Tema selecionado');}
 function rdRenderIA(r,cfg,texto,ideias){
   var h='<div class="card"><h4>📝 Resultado (corrigido por IA)</h4><div class="statgrid"><div class="statbox"><b class="rd-score">'+r.nota+'<span style="font-size:13px;color:var(--ink-faint)"> /'+r.notaMax+'</span></b><small>nota da IA</small></div><div class="statbox"><b>'+rdPalavras(texto).length+'</b><small>palavras</small></div></div></div>';
@@ -11898,7 +11915,7 @@ function rdRenderIA(r,cfg,texto,ideias){
   DB.redacoes=DB.redacoes.slice(0,15); salvar(); renderRedacao();
 }
 async function cxGerarTemas(){
-  try{await garantirIA();}catch(e){toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar temas com IA':'Não consegui conectar agora. Confira a internet e tente de novo.');return;}
+  /* sem trava de login: a funcao responde e, se exigir conta, IA.chamar avisa */
   var el=document.getElementById('cxTemasGerados');el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
   try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});window._cxTemas=r.temas||[];var h='<div class="card"><h4>🎯 Temas de estudo de caso</h4>';window._cxTemas.forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('')+'</div>';});h+='</div>';el.innerHTML=h;}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 function cxUsarTema(i){var t=(window._cxTemas||[])[i];if(!t)return;document.getElementById('cxEnunciado').value=t.enunciado||'';cxContar();toast('Caso selecionado');}
