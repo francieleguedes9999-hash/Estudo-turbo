@@ -2496,7 +2496,8 @@ function abrirRedefinicaoSePendente(){
 }
 async function criarOuTrocarSenha(){
   try{ await Cloud.init(); }catch(e){}
-  if(!Cloud.client || !Cloud.session){ toast('Entre na sua conta primeiro para criar ou trocar a senha'); return; }
+  var sess=null; try{ sess=await Cloud.waitReady(8000); }catch(e){}
+  if(!Cloud.client || !sess){ toast('Entre na sua conta primeiro para criar ou trocar a senha'); return; }
   pedirNovaSenha();
 }
 function pedirNovaSenha(){
@@ -11432,6 +11433,7 @@ async function garantirIA(){
     if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) throw new Error('IA_INDISPONIVEL');
     await Cloud.init();
     var sess=await Cloud.waitReady(10000);
+    if(!sess || !sess.access_token){ await new Promise(function(r){setTimeout(r,1200);}); sess=await Cloud.waitReady(8000); }
     if(!Cloud.enabled || !Cloud.client) throw new Error('IA_INDISPONIVEL');
     if(!sess || !sess.access_token) throw new Error('LOGIN_NECESSARIO');
     return sess;
@@ -11728,7 +11730,7 @@ async function rdCorrigirIA(){
   }catch(e){ console.error(e); toast('Corrigindo agora para você não ficar esperando.'); rdCorrigir(); }
 }
 async function rdGerarTemas(){
-  try{await garantirIA();}catch(e){toast('Entre na sua conta para gerar temas com IA');return;}
+  try{await garantirIA();}catch(e){toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar temas com IA':'Não consegui conectar agora. Confira a internet e tente de novo.');return;}
   var tipo=rdTipoAtual(), banca=(document.getElementById('rdBanca')||{}).value||'', cargo=(document.getElementById('rdCargo')||{}).value||'', concurso=(document.getElementById('rdConcurso')||{}).value||'';
   var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
   try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('')+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
@@ -11746,7 +11748,7 @@ function rdRenderIA(r,cfg,texto,ideias){
   DB.redacoes=DB.redacoes.slice(0,15); salvar(); renderRedacao();
 }
 async function cxGerarTemas(){
-  try{await garantirIA();}catch(e){toast('Entre na sua conta para gerar temas com IA');return;}
+  try{await garantirIA();}catch(e){toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar temas com IA':'Não consegui conectar agora. Confira a internet e tente de novo.');return;}
   var el=document.getElementById('cxTemasGerados');el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
   try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});window._cxTemas=r.temas||[];var h='<div class="card"><h4>🎯 Temas de estudo de caso</h4>';window._cxTemas.forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(x)+'</div>';}).join('')+'</div>';});h+='</div>';el.innerHTML=h;}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 function cxUsarTema(i){var t=(window._cxTemas||[])[i];if(!t)return;document.getElementById('cxEnunciado').value=t.enunciado||'';cxContar();toast('Caso selecionado');}
@@ -14189,7 +14191,7 @@ async function l3RdCorrigirFoto(){
   var st=document.getElementById('l3RdFotoStatus');
   if(!_l3RdFotos.length){ toast('Tire ou escolha a foto da redação primeiro 📸'); return; }
   var cfg={tipo:rdTipoAtual(),tema:document.getElementById('rdTema').value.trim(),cargo:document.getElementById('rdCargo').value.trim(),escol:document.getElementById('rdEscol').value};
-  try{ await garantirIA(); }catch(e){ toast('Entre na sua conta para corrigir a foto com IA'); return; }
+  try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para corrigir a foto com IA':'Não consegui conectar agora. Confira a internet e tente de novo.'); return; }
   if(typeof garantirCorrecaoIAComAnuncio==='function' && !(await garantirCorrecaoIAComAnuncio('liberar-redacao-foto-ia'))) return;
   window._rdFotoLiberada=true;
   if(st) st.textContent='⏳ Lendo sua letra…';
