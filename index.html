@@ -147,7 +147,7 @@ textarea.field{min-height:88px;resize:vertical}
 .qb-picker-item.marcado .qb-picker-caixa{background:linear-gradient(135deg,var(--gold),var(--coral));border-color:transparent}
 .qb-picker-rodape{display:flex;gap:10px;padding:12px 16px calc(96px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
 .qb-picker-rodape .btn{flex:1;margin-top:0}
-button.field{text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.field{width:100%;max-width:100%;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:13px 14px;font-size:14px;font-family:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px}button.field>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.field>span:last-child{flex:0 0 auto;color:var(--ink-dim)}
 .toast{position:fixed;left:50%;bottom:100px;z-index:720;transform:translateX(-50%);background:var(--surface3);border:1px solid var(--line);color:var(--ink);padding:12px 18px;border-radius:14px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:80%;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
 .progress-outer{height:9px;background:var(--surface3);border-radius:999px;margin-top:8px;overflow:hidden}
@@ -1066,8 +1066,8 @@ document.addEventListener('DOMContentLoaded',function(){
         <div class="field-label">🔎 Pesquisar cargo, matéria, assunto, banca ou órgão</div>
         <input class="field" id="qbBusca" type="search" autocomplete="off" placeholder="Ex.: Auditor Fiscal, Português, Crase, INSS, Cebraspe…" oninput="qbBuscaMudou()">
         <div class="row" style="margin-top:4px">
-          <div><div class="field-label">Banca</div><select class="field" id="qbBanca" onchange="qbFiltroMudou()"><option value="">Todas as bancas</option></select></div>
-          <div><div class="field-label">Concurso / órgão</div><select class="field" id="qbOrgao" onchange="qbFiltroMudou()"><option value="">Todos os concursos/órgãos</option></select></div>
+          <div><div class="field-label">Banca</div><button type="button" class="field" id="qbBancaBtn" onclick="qbAbrirPicker('banca')"><span>Todas as bancas</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbBanca" onchange="qbFiltroMudou()" style="display:none"><option value="">Todas as bancas</option></select></div>
+          <div><div class="field-label">Concurso / órgão</div><button type="button" class="field" id="qbOrgaoBtn" onclick="qbAbrirPicker('orgao')"><span>Todos os concursos/órgãos</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbOrgao" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os concursos/órgãos</option></select></div>
         </div>
         <div class="field-label">Cargo</div>
         <button type="button" class="field" id="qbCargoBtn" onclick="qbAbrirPicker('cargo')"><span>Todos os cargos</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbCargo" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os cargos</option></select>
@@ -7178,7 +7178,9 @@ function qbRestaurarFiltros(){ if(_qbFiltrosRestaurados||!qbMetaCarregada) retur
 function qbFiltroMudou(){ qbAtualizarFiltros(); qbSalvarFiltros(); }
 /* ===== Picker estilo "Disciplinas": Procurar no topo, caixinhas,
    letras A B C..., Limpar filtro / Concluir (matéria, assunto, cargo) ===== */
-var QB_PICKER={cargo:{sel:'qbCargo',btn:'qbCargoBtn',titulo:'Cargos',todos:'Todos os cargos'},
+var QB_PICKER={banca:{sel:'qbBanca',btn:'qbBancaBtn',titulo:'Bancas',todos:'Todas as bancas'},
+  orgao:{sel:'qbOrgao',btn:'qbOrgaoBtn',titulo:'Concursos / órgãos',todos:'Todos os concursos/órgãos'},
+  cargo:{sel:'qbCargo',btn:'qbCargoBtn',titulo:'Cargos',todos:'Todos os cargos'},
   materia:{sel:'qbMateria',btn:'qbMateriaBtn',titulo:'Disciplinas',todos:'Todas as matérias'},
   assunto:{sel:'qbAssunto',btn:'qbAssuntoBtn',titulo:'Assuntos',todos:'Todos os assuntos'}};
 var qbPickerCampo=null,qbPickerTemp='';
@@ -7251,7 +7253,7 @@ function qbPickerMarcar(el){
 }
 function qbPickerLimpar(){
   qbPickerTemp='';
-  if(qbPickerCampo){ var cfgL=QB_PICKER[qbPickerCampo],selL=document.getElementById(cfgL.sel); if(selL){ selL.value=''; qbFiltroMudou(); } }
+  if(qbPickerCampo){ var cfgL=QB_PICKER[qbPickerCampo],selL=document.getElementById(cfgL.sel); if(selL){ selL.value=''; qbFiltroMudou(); qbAtualizarBotoesPicker(); } }
   document.getElementById('qbPickerBusca').value='';
   qbPickerRender();
 }
