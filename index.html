@@ -961,7 +961,7 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
   </div>
 
   <div class="screen" id="screen-quest">
-    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Banco real, IA, foto e seu desempenho — abra um card de cada vez</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Pesquise cargo, matéria e assunto no Banco de questões reais</div></div></div>
     <div class="card acesso-anuncio" id="questAcessoCard">
       <h4>📺 Acesso às questões</h4>
       <div class="muted" style="margin-top:6px;line-height:1.55">Assista a um anúncio premiado para liberar as questões por <b>2 horas</b>. Se não houver anúncio disponível, libera mesmo assim. Premium entra direto, sem anúncio.</div>
@@ -2852,7 +2852,7 @@ function navigate(id){
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
-  if(id==='screen-quest'){ if(window._qRetornoFiltros){ window._qRetornoFiltros=false; } else if(typeof pcAtual!=='undefined'&&pcAtual) qAbrirSecao('prova'); else if(qgTela!=='form') qgVoltarInicio(); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
+  if(id==='screen-quest'){ var _qb=document.getElementById('qAcc-banco'),_qf=document.getElementById('qAcc-foto'); if(_qb&&_qf&&_qf.parentNode) _qf.parentNode.insertBefore(_qb,_qf); if(window._qRetornoFiltros){ window._qRetornoFiltros=false; } else if(typeof pcAtual!=='undefined'&&pcAtual) qAbrirSecao('prova'); else if(qgTela!=='form') qgVoltarInicio(); else qAbrirSecao('banco'); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
   if(id==='screen-flash') renderFlashcards();
   if(id==='screen-redacao') renderRedacao();
   if(id==='screen-premium') renderPremium();
@@ -12742,7 +12742,15 @@ document.addEventListener('DOMContentLoaded', function(){
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js').catch(function (err) {
+    var _recarregou=false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (_recarregou) return; _recarregou=true;
+      try{ if(sessionStorage.getItem('et_sw_reload')==='1') return; sessionStorage.setItem('et_sw_reload','1'); }catch(e){}
+      location.reload();
+    });
+    navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(function(reg){
+      if(reg) reg.update().catch(function(){});
+    }).catch(function (err) {
       console.warn('Estudo Turbo: service worker não registrado', err);
     });
   });
