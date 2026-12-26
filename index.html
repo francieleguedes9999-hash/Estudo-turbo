@@ -1667,6 +1667,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
         <span class="pill" id="perfilModo-avancado" onclick="setModoUso('avancado')">🛠️ Avançado</span>
       </div>
       <button class="btn ghost" onclick="navigate('screen-premium')">👑 Premium — sem anúncios</button>
+      <button class="btn ghost" onclick="criarOuTrocarSenha()">🔑 Criar ou trocar senha</button>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📱</span><span class="q-acc-txt"><b>App</b><span>Temas, primeiro uso e instalar</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
@@ -2463,10 +2464,33 @@ async function esqueciSenha(){
   var email=document.getElementById('loginEmail').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite seu e-mail acima primeiro'); return; }
   try{ await Cloud.init(); if(!Cloud.client) throw 0; }catch(e){ toast('Não consegui conectar agora'); return; }
-  var r=await Cloud.client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  var r=await Cloud.client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?redefinir=1'});
   toast(r.error?'Não consegui enviar agora. Tente de novo em instantes.':'E-mail enviado 📩 Abra o link para criar uma senha nova. Confira também o spam.');
 }
 
+function veioDeRedefinicao(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('redefinir')==='1') return true;
+    if(q.get('type')==='recovery') return true;
+    var h=new URLSearchParams((location.hash||'').replace(/^#/,''));
+    if(h.get('type')==='recovery') return true;
+  }catch(e){}
+  return false;
+}
+function limparParamRedefinicao(){
+  try{
+    var u=new URL(location.href);
+    u.searchParams.delete('redefinir');
+    if(u.searchParams.get('type')==='recovery') u.searchParams.delete('type');
+    history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
+  }catch(e){}
+}
+async function criarOuTrocarSenha(){
+  try{ await Cloud.init(); }catch(e){}
+  if(!Cloud.client || !Cloud.session){ toast('Entre na sua conta primeiro para criar ou trocar a senha'); return; }
+  pedirNovaSenha();
+}
 function pedirNovaSenha(){
   abrirFormulario('Criar senha nova',[
     {id:'senha',label:'Senha nova (pelo menos 6 caracteres)',value:'',type:'password',placeholder:'Digite a senha nova'},
@@ -9644,9 +9668,14 @@ var Cloud={
         var r=await Cloud.client.auth.getSession();
         Cloud.session=(r && r.data && r.data.session)||null;
         Cloud._authReady=true;
+        if(veioDeRedefinicao() && Cloud.session){
+          limparParamRedefinicao();
+          setTimeout(function(){ pedirNovaSenha(); },600);
+        }
         Cloud.client.auth.onAuthStateChange(function(ev,sess){
           Cloud.session=sess||null;
           if(ev==='PASSWORD_RECOVERY' && sess) setTimeout(function(){ pedirNovaSenha(); },300);
+          else if(sess && veioDeRedefinicao()){ limparParamRedefinicao(); setTimeout(function(){ pedirNovaSenha(); },600); }
           Cloud._authReady=true;
           if(typeof atualizarAnuncios==='function') atualizarAnuncios();
           if(sess) Cloud.aoLogar().catch(function(e){console.error('Estudo Turbo: sincronização pós-login falhou',e);});
