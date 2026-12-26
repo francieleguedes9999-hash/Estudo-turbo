@@ -6093,7 +6093,7 @@ async function qgGerar(){
     console.error(e);
     if(loading) loading.style.display='none';
     document.getElementById('qgTelaForm').style.display='block';
-    toast((e&&e.message==='LOGIN_NECESSARIO')?'Entre na sua conta para gerar questões novas com IA.':'Não consegui gerar agora. Confira a internet e toque em Gerar questões de novo.');
+    toast((e&&e.message==='LOGIN_NECESSARIO')?((typeof DB!=='undefined'&&DB.user)?'Sua conta está salva aqui, mas a entrada expirou neste aparelho. Em Perfil, toque em “Sair da conta” e entre de novo — seus dados continuam guardados.':'Entre na sua conta para gerar questões novas com IA.'):'Não consegui gerar agora. Confira a internet e toque em Gerar questões de novo.');
   }
 }
 function qgGerarAmostra(){
@@ -9699,18 +9699,29 @@ var Cloud={
   },
   waitReady:async function(timeoutMs){
     timeoutMs=timeoutMs||10000;
-    if(Cloud._initPromise) await Cloud._initPromise; else await Cloud.init();
+    await Cloud.init();
+    if(!Cloud.client){
+      /* A primeira inicializacao pode falhar (rede/CDN dentro do WebView)
+         e a promessa ficava guardada para sempre: toda ferramenta de IA
+         dizia "entre na conta" mesmo para quem estava logada. Limpa a
+         tentativa falha e inicializa de novo. */
+      Cloud._initPromise=null; Cloud._authReady=null;
+      await Cloud.init();
+    }
     if(Cloud.client){
       try{ var sr=await Cloud.client.auth.getSession(); if(sr&&sr.data&&sr.data.session){ Cloud.session=sr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível recuperar a sessão',e); }
       try{ var rr=await Cloud.client.auth.refreshSession(); if(rr&&rr.data&&rr.data.session){ Cloud.session=rr.data.session; return Cloud.session; } }catch(e){ console.error('Estudo Turbo: não foi possível renovar a sessão',e); }
     }
     if(Cloud.session) return Cloud.session;
+    /* Sessao ja conferida e ausente: nao esperar o timeout inteiro.
+       Quem chama com novas tentativas (garantirIA) tenta de novo. */
+    var espera=Cloud._authReady?Math.min(timeoutMs,1500):timeoutMs;
     var started=Date.now();
-    while(Date.now()-started<timeoutMs){
+    while(Date.now()-started<espera){
       if(Cloud.session) return Cloud.session;
       await new Promise(function(r){setTimeout(r,150);});
     }
-    return null;
+    return Cloud.session||null;
   },
   aoLogar:async function(){
     var u=Cloud.session.user, md=u.user_metadata||{};
@@ -11395,25 +11406,42 @@ var IA={
   _cache:{},
   chamar:async function(nome, payload, opts){
     opts=opts||{};
-    if(!IA.disponivel()) await Cloud.init();
     if(!IA.disponivel()) throw new Error('IA_INDISPONIVEL');
-    var sess=await Cloud.waitReady(10000);
-    if(!sess || !sess.access_token) throw new Error('LOGIN_NECESSARIO');
+    /* Mesmo caminho de sessao do corretor e do cronograma (garantirIA):
+       aguarda a sessao ficar pronta e tenta de novo antes de dizer que
+       precisa entrar. Antes, o gerador de questoes chamava waitReady uma
+       vez so, sem novas tentativas, e mostrava "entre na conta" para
+       quem ja estava logada. */
+    var sess=await garantirIA();
     var url=APP_CONFIG.SUPABASE_URL+'/functions/v1/'+encodeURIComponent(nome);
-    var r;
-    try{
-      var fetchOpts={method:'POST',headers:{'Content-Type':'application/json','apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+sess.access_token},body:JSON.stringify(payload||{})};
+    var tentar=async function(token){
+      var fetchOpts={method:'POST',headers:{'Content-Type':'application/json','apikey':APP_CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+token},body:JSON.stringify(payload||{})};
       var timer=null;
       if(opts.timeoutMs && typeof AbortController!=='undefined'){
         var ctrl=new AbortController(); fetchOpts.signal=ctrl.signal;
         timer=setTimeout(function(){ try{ctrl.abort();}catch(_){} },opts.timeoutMs);
       }
-      try{ r=await fetch(url,fetchOpts); } finally { if(timer) clearTimeout(timer); }
-    }catch(net){
+      try{ return await fetch(url,fetchOpts); } finally { if(timer) clearTimeout(timer); }
+    };
+    var erroRede=function(net){
       if(net && (net.name==='AbortError' || /abort/i.test(String(net.message||'')))){
-        var te=new Error('TEMPO_ESGOTADO'); te.edgeFunction=nome; te.cause=net; throw te;
+        var te=new Error('TEMPO_ESGOTADO'); te.edgeFunction=nome; te.cause=net; return te;
       }
-      var ne=new Error('Não consegui conectar agora. Confira a internet e tente de novo.'); ne.edgeFunction=nome; ne.cause=net; throw ne;
+      var ne=new Error('Não consegui conectar agora. Confira a internet e tente de novo.'); ne.edgeFunction=nome; ne.cause=net; return ne;
+    };
+    var r;
+    try{ r=await tentar(sess.access_token); }catch(net){ throw erroRede(net); }
+    if(r.status===401 || r.status===403){
+      /* Token vencido ou rotacionado: renova a sessao e repete uma vez.
+         So vira LOGIN_NECESSARIO se continuar recusando com 401. */
+      var nova=null;
+      try{ var rr=await Cloud.client.auth.refreshSession(); nova=(rr&&rr.data&&rr.data.session)||null; }catch(_){}
+      if(!nova){ try{ nova=await Cloud.waitReady(8000); }catch(_){} }
+      if(nova && nova.access_token && nova.access_token!==sess.access_token){
+        Cloud.session=nova;
+        try{ r=await tentar(nova.access_token); }catch(net2){ throw erroRede(net2); }
+      }
+      if(r.status===401) throw new Error('LOGIN_NECESSARIO');
     }
     var raw=''; try{ raw=await r.text(); }catch(_){ raw=''; }
     var data=null; try{ data=raw?JSON.parse(raw):null; }catch(_){ data=raw; }
@@ -11432,12 +11460,16 @@ var IA={
 async function garantirIA(){
   try{
     if(!APP_CONFIG.SUPABASE_URL || !APP_CONFIG.SUPABASE_ANON_KEY) throw new Error('IA_INDISPONIVEL');
-    await Cloud.init();
-    var sess=await Cloud.waitReady(10000);
-    if(!sess || !sess.access_token){ await new Promise(function(r){setTimeout(r,1200);}); sess=await Cloud.waitReady(8000); }
+    var sess=null;
+    for(var tentativa=0;tentativa<3;tentativa++){
+      if(tentativa) await new Promise(function(r){setTimeout(r,tentativa===1?1200:2500);});
+      await Cloud.init();
+      sess=await Cloud.waitReady(8000);
+      if(sess && sess.access_token) return sess;
+      if(!Cloud.client){ Cloud._initPromise=null; Cloud._authReady=null; }
+    }
     if(!Cloud.enabled || !Cloud.client) throw new Error('IA_INDISPONIVEL');
-    if(!sess || !sess.access_token) throw new Error('LOGIN_NECESSARIO');
-    return sess;
+    throw new Error('LOGIN_NECESSARIO');
   }catch(e){ console.error('Estudo Turbo: garantirIA',e); throw e; }
 }
 
