@@ -1273,7 +1273,7 @@ document.addEventListener('DOMContentLoaded',function(){
       </div>
       <div class="field-label">Tema da redação</div>
       <input class="field" id="rdTema" placeholder="Ex: Desafios para combater a desinformação no Brasil">
-      <button class="btn ghost" style="margin-top:8px" onclick="rdGerarTemas()">🎯 Gerar temas atuais + textos motivadores <span class="ia-badge">IA</span></button>
+      <button class="btn ghost" style="margin-top:8px" onclick="rdGerarTemas()">🎯 Gerar temas + textos motivadores (500 guardados)</button>
       <button class="btn ghost" onclick="rdTemasProntos()">📚 Temas que caem em concurso</button>
       <div id="rdTemasGerados"></div>
     </div></div></div>
@@ -1324,7 +1324,7 @@ Para combater esse problema, é preciso investir em educação e checagem de fat
       <div class="field-label">Áreas que caem em concurso (toque para preencher)</div>
       <div class="pillrow" id="cxAreasRow"></div>
       <button class="btn ghost" onclick="cxGerar()">🎲 Gerar um caso para mim</button>
-      <button class="btn ghost" onclick="cxGerarTemas()">🎯 Gerar temas + textos motivadores <span class="ia-badge">IA</span></button>
+      <button class="btn ghost" onclick="cxGerarTemas()">🎯 Gerar temas + textos motivadores (500 guardados)</button>
       <div id="cxTemasGerados"></div>
     </div></div></div>
     <div class="card">
@@ -10488,6 +10488,16 @@ async function cxGerar(){
     'Após uma mudança recente relacionada a '+ass+' ('+mat+'), '+papel.toLowerCase()+' percebe que um procedimento antigo deixou de estar em conformidade. Há pessoas afetadas, possibilidade de prejuízo e dúvida sobre quem responde por eventuais falhas.\n\nQuestões: (1) Identifique o problema e os envolvidos. (2) Fundamente a análise em conceitos de '+ass+'. (3) Proponha medidas corretivas e preventivas. (4) Indique responsabilidades e consequências possíveis.',
     papel+' precisa orientar uma situação prática de '+ass+' ('+mat+'): o caso chegou com informações conflitantes e sem histórico claro. Antes de agir, é preciso decidir o que apurar, qual base normativa/teórica usar e como comunicar a decisão.\n\nQuestões: (1) Que pontos precisam ser esclarecidos? (2) Qual base normativa ou teórica se aplica? (3) Que decisão você adotaria? (4) Como justificaria essa decisão por escrito?'
   ];
+  try{
+    var doBanco=await cxTemasDoBanco();
+    if(doBanco&&doBanco.length){
+      var casoBanco=doBanco[0];
+      document.getElementById('cxEnunciado').value=casoBanco.enunciado||'';
+      document.getElementById('cxResposta').value=''; cxContar();
+      document.getElementById('cxResultado').innerHTML='<div class="card"><h4>📚 Textos motivadores</h4>'+(casoBanco.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:6px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('')+'</div>';
+      toast('Caso dos temas guardados (500 no app)'); return;
+    }
+  }catch(e){ console.warn(e); }
   if(IA.disponivel()){
     try{
       var ai=await IA.chamar('ia-avaliar-caso',{acao:'gerar_caso',tipo:tipo,materia:mat,assunto:ass,banca:(document.getElementById('cxBanca')||{}).value||'',cargo:cargo,concurso:(document.getElementById('cxConcurso')||{}).value||''});
@@ -11988,24 +11998,53 @@ function qgNormalizarQuestaoIA(q,tipoQ,i){
   }
   return {id:i, pergunta:String(q.pergunta||''), ops:ops, correta:v, explicacao:String(q.explicacao||''), viaIA:true, doBanco:!!q.doBanco};
 }
+
+/* Questões IA guardadas (ia_questoes_banco): primeiro usa as que já
+   tem dentro; só gera novas para completar o que faltar. */
+async function qgBuscarBancoIA(mat,ass,tipoQ,qtd){
+  try{
+    await Cloud.init();
+    if(!Cloud.client) return [];
+    var vistos=[]; try{ vistos=JSON.parse(localStorage.getItem('et_ia_questoes_vistas')||'[]'); }catch(e){}
+    var q=Cloud.client.from('ia_questoes_banco').select('id,materia,assunto,questao').limit(Math.max(qtd*4,20));
+    if(tipoQ) q=q.eq('tipo_questao',tipoQ);
+    if(mat && mat!=='Geral') q=q.ilike('materia','%'+mat+'%');
+    if(ass && ass!=='Conhecimentos gerais') q=q.ilike('assunto','%'+ass+'%');
+    var r=await q;
+    if(r.error || !r.data || !r.data.length) return [];
+    var rows=r.data.filter(function(x){ return vistos.indexOf(x.id)<0; });
+    if(rows.length<qtd) rows=rows.concat(r.data.filter(function(x){ return vistos.indexOf(x.id)>=0; }));
+    rows.sort(function(){ return Math.random()-0.5; });
+    var escolhidas=rows.slice(0,qtd);
+    try{ localStorage.setItem('et_ia_questoes_vistas',JSON.stringify(vistos.concat(escolhidas.map(function(x){return x.id;})).slice(-500))); }catch(e){}
+    return escolhidas.map(function(x,i){
+      var questao=(x.questao&&typeof x.questao==='object')?x.questao:{};
+      questao.doBanco=true;
+      return qgNormalizarQuestaoIA(questao,tipoQ,i);
+    }).filter(function(q){ return q.pergunta && (tipoQ==='ce' || (q.ops.A&&q.ops.B&&q.ops.C&&q.ops.D&&q.ops.E&&/^[ABCDE]$/.test(q.correta))); });
+  }catch(e){ console.warn('Banco de questões IA indisponível',e); return []; }
+}
 async function qgGerarIA(mat,ass,banca,tipo,ctxExtra,tipoQ,qtd,nivel){
   /* A funcao de questoes falha de forma intermitente (500 apos ~30s
      reproduzido em 2026-12-26): tenta de novo sozinho, reduzindo a
      quantidade, antes de mostrar erro para quem esta logada. */
+  var doBanco=await qgBuscarBancoIA(mat,ass,tipoQ,qtd);
+  if(doBanco.length>=qtd) return doBanco.slice(0,qtd);
+  var faltam=qtd-doBanco.length;
   var r=null, ultimoErro=null;
   for(var _tent=0;_tent<3&&!r;_tent++){
-    var _qtd=_tent===0?qtd:Math.min(qtd,5);
+    var _qtd=_tent===0?faltam:Math.min(faltam,5);
     try{ r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:_qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:60000}); }
     catch(e){ ultimoErro=e; if(e&&e.message==='LOGIN_NECESSARIO') throw e; if(_tent<2) await new Promise(function(res){setTimeout(res,1200*(_tent+1));}); }
   }
-  if(!r) throw ultimoErro||new Error('Resposta vazia da IA');
+  if(!r){ if(doBanco.length) return doBanco; throw ultimoErro||new Error('Resposta vazia da IA'); }
   if(!r || !r.questoes || !r.questoes.length) throw new Error('Resposta vazia da IA');
   var qs=r.questoes.map(function(q,i){ return qgNormalizarQuestaoIA(q,tipoQ,i); });
   if(tipoQ==='ce') qs=qs.map(function(q){ q.ops={Certo:q.ops.Certo||'Certo',Errado:q.ops.Errado||'Errado'}; if(q.correta!=='Certo'&&q.correta!=='Errado') q.correta='Certo'; return q; });
   else qs=qs.filter(function(q){ return q.ops.A&&q.ops.B&&q.ops.C&&q.ops.D&&q.ops.E&&/^[ABCDE]$/.test(q.correta); });
   qs.forEach(function(q){ Object.keys(q.ops).forEach(function(k){ q.ops[k]=String(q.ops[k]).replace(/^\s*[A-E]\)\s*/,''); }); q.explicacao=String(q.explicacao||'').split(/\n\s*Fontes?\b/i)[0].trim(); });
-  if(!qs.length) throw new Error('A IA não retornou questões no formato solicitado');
-  return qs;
+  if(!qs.length && !doBanco.length) throw new Error('A IA não retornou questões no formato solicitado');
+  return doBanco.concat(qs).slice(0,qtd);
 }
 
 /* =================== REDAÇÃO / CASO: corrigir com IA =================== */
@@ -12131,12 +12170,98 @@ async function rdCorrigirIA(){
     rdRenderIA(r,cfg,texto,ideias);
   }catch(e){ console.error(e); toast('Corrigindo agora para você não ficar esperando.'); rdCorrigir(); }
 }
-async function rdGerarTemas(){
+
+/* ===== Banco guardado de temas: 500 redação + 500 estudo de caso,
+   todos com textos motivadores (temas-banco.js, sob demanda).
+   Primeiro usa os que já tem guardados; a IA só entra se não tiver
+   tema compatível ou se a pessoa pedir temas novos à IA. ===== */
+var _temasBancoPromise=null;
+function carregarTemasBanco(){
+  if(window.TEMAS_BANCO) return Promise.resolve(window.TEMAS_BANCO);
+  if(_temasBancoPromise) return _temasBancoPromise;
+  _temasBancoPromise=new Promise(function(resolve,reject){
+    var sc=document.createElement('script'); sc.src='temas-banco.js';
+    sc.onload=function(){ window.TEMAS_BANCO?resolve(window.TEMAS_BANCO):reject(new Error('banco vazio')); };
+    sc.onerror=function(){ _temasBancoPromise=null; reject(new Error('banco indisponível')); };
+    document.head.appendChild(sc);
+  });
+  return _temasBancoPromise;
+}
+function temasSortear(indices,chave,qtd){
+  var vistos=[]; try{ vistos=JSON.parse(localStorage.getItem(chave)||'[]'); }catch(e){}
+  var novos=indices.filter(function(i){ return vistos.indexOf(i)<0; });
+  if(novos.length<qtd){ vistos=[]; novos=indices.slice(); }
+  novos.sort(function(){ return Math.random()-0.5; });
+  var escolhidos=novos.slice(0,qtd);
+  try{ localStorage.setItem(chave,JSON.stringify(vistos.concat(escolhidos))); }catch(e){}
+  return escolhidos;
+}
+function temasNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+async function rdTemasDoBanco(){
+  var banco=await carregarTemasBanco();
+  var tipo=rdTipoAtual();
+  var indices=banco.redacao.map(function(t,i){ return i; }).filter(function(i){
+    var tt=banco.redacao[i][0]; return tt==='ambos'||tt===tipo||tipo==='vestibular'||tipo==='outro';
+  });
+  if(!indices.length) return null;
+  return temasSortear(indices,'et_temas_rd_vistos',2).map(function(i){
+    var t=banco.redacao[i];
+    return {tema:t[1],textosMotivadores:[t[2],t[3]],doBanco:true};
+  });
+}
+async function cxTemasDoBanco(){
+  var banco=await carregarTemasBanco();
+  var mat=temasNorm(document.getElementById('cxMateria').value.trim());
+  var ass=temasNorm(document.getElementById('cxAssunto').value.trim());
+  var indices=banco.caso.map(function(t,i){ return i; }).filter(function(i){
+    var t=banco.caso[i];
+    if(mat && temasNorm(t[0]).indexOf(mat)<0 && mat.indexOf(temasNorm(t[0]))<0) return false;
+    if(ass && temasNorm(t[1]).indexOf(ass)<0 && ass.indexOf(temasNorm(t[1]))<0) return false;
+    return true;
+  });
+  if(!indices.length) return null;
+  return temasSortear(indices,'et_temas_cx_vistos',2).map(function(i){
+    var t=banco.caso[i];
+    return {tema:t[2],enunciado:t[3],textosMotivadores:[t[4],t[5]],doBanco:true};
+  });
+}
+function rdMostrarTemas(temas,fonte){
+  var el=document.getElementById('rdTemasGerados');
+  window._rdTemas=temas;
+  var h='<div class="card"><h4>🎯 Temas '+(fonte==='banco'?'guardados (500 no app)':'gerados pela IA')+'</h4>';
+  temas.forEach(function(t,i){
+    h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTemaGerado('+i+')">Usar tema</button>'
+      +(((t.textosMotivadores&&t.textosMotivadores.length)?t.textosMotivadores:(t.justificativa?[t.justificativa]:[])).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join(''))
+      +'</div>';
+  });
+  h+='<button class="btn ghost" onclick="rdGerarTemas()">🔁 Outros temas guardados</button>'
+    +'<button class="btn ghost" onclick="rdGerarTemasIA()">🤖 Pedir temas novos à IA</button></div>';
+  el.innerHTML=h;
+}
+function cxMostrarTemas(temas,fonte){
+  var el=document.getElementById('cxTemasGerados');
+  window._cxTemas=temas;
+  var h='<div class="card"><h4>🎯 Temas de estudo de caso '+(fonte==='banco'?'guardados (500 no app)':'gerados pela IA')+'</h4>';
+  temas.forEach(function(t,i){
+    h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'
+      +(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('')
+      +'</div>';
+  });
+  h+='<button class="btn ghost" onclick="cxGerarTemas()">🔁 Outros temas guardados</button>'
+    +'<button class="btn ghost" onclick="cxGerarTemasIA()">🤖 Pedir temas novos à IA</button></div>';
+  el.innerHTML=h;
+}
+async function rdGerarTemasIA(){
   /* sem trava de login: a funcao responde e, se exigir conta, IA.chamar avisa */
   var tipo=rdTipoAtual(), banca=(document.getElementById('rdBanca')||{}).value||'', cargo=(document.getElementById('rdCargo')||{}).value||'', concurso=(document.getElementById('rdConcurso')||{}).value||'';
   var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
-  try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});var h='<div class="card"><h4>🎯 Temas gerados</h4>';(r.temas||[]).forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTema('+i+')">Usar tema</button>'+(t.justificativa?'<div class="muted" style="margin-top:5px">'+escapeHtml(t.justificativa)+'</div>':'')+'<div style="margin-top:7px">'+(((t.textosMotivadores&&t.textosMotivadores.length)?t.textosMotivadores:(t.justificativa?[t.justificativa]:[])).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join(''))+'</div></div>';});h+='</div>';el.innerHTML=h;window._rdTemas=r.temas||[];}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
-function rdUsarTema(i){var t=(window._rdTemas||[])[i];if(!t)return;document.getElementById('rdTema').value=t.tema||'';toast('Tema selecionado');}
+  try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});if(r.temas&&r.temas.length)rdMostrarTemas(r.temas,'ia');else throw new Error('sem temas');}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
+async function rdGerarTemas(){
+  var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Buscando temas guardados...</div>';
+  try{ var temas=await rdTemasDoBanco(); if(temas&&temas.length){ rdMostrarTemas(temas,'banco'); return; } }catch(e){ console.warn(e); }
+  return rdGerarTemasIA();
+}
+function rdUsarTemaGerado(i){var t=(window._rdTemas||[])[i];if(!t)return;document.getElementById('rdTema').value=t.tema||'';toast('Tema selecionado');}
 function rdRenderIA(r,cfg,texto,ideias){
   var h='<div class="card"><h4>📝 Resultado (corrigido por IA)</h4><div class="statgrid"><div class="statbox"><b class="rd-score">'+r.nota+'<span style="font-size:13px;color:var(--ink-faint)"> /'+r.notaMax+'</span></b><small>nota da IA</small></div><div class="statbox"><b>'+rdPalavras(texto).length+'</b><small>palavras</small></div></div></div>';
   if(r.competencias&&r.competencias.length){ h+='<div class="card">'+r.competencias.map(function(c){ var pct=Math.round(c.nota/c.max*100); return '<div class="rd-bar"><div class="l"><span>'+escapeHtml(c.nome)+'</span><span>'+c.nota+'/'+c.max+'</span></div><div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div></div>'; }).join('')+'</div>'; }
@@ -12149,10 +12274,15 @@ function rdRenderIA(r,cfg,texto,ideias){
   DB.redacoes=DB.redacoes||[]; DB.redacoes.unshift({id:rdId,data:todayISO(),tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nota:r.nota,max:r.notaMax,palavras:rdPalavras(texto).length,texto:texto,viaIA:true});
   DB.redacoes=DB.redacoes.slice(0,15); salvar(); renderRedacao();
 }
-async function cxGerarTemas(){
+async function cxGerarTemasIA(){
   /* sem trava de login: a funcao responde e, se exigir conta, IA.chamar avisa */
   var el=document.getElementById('cxTemasGerados');el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
-  try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});window._cxTemas=r.temas||[];var h='<div class="card"><h4>🎯 Temas de estudo de caso</h4>';window._cxTemas.forEach(function(t,i){h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'+(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('')+'</div>';});h+='</div>';el.innerHTML=h;}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
+  try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});if(r.temas&&r.temas.length)cxMostrarTemas(r.temas,'ia');else throw new Error('sem temas');}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
+async function cxGerarTemas(){
+  var el=document.getElementById('cxTemasGerados'); el.innerHTML='<div class="card">⏳ Buscando temas guardados...</div>';
+  try{ var temas=await cxTemasDoBanco(); if(temas&&temas.length){ cxMostrarTemas(temas,'banco'); return; } }catch(e){ console.warn(e); }
+  return cxGerarTemasIA();
+}
 function cxUsarTema(i){var t=(window._cxTemas||[])[i];if(!t)return;document.getElementById('cxEnunciado').value=t.enunciado||'';cxContar();toast('Caso selecionado');}
 async function cxAvaliarIA(){
   var enun=document.getElementById('cxEnunciado').value.trim(), resp=document.getElementById('cxResposta').value.trim();
