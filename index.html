@@ -1037,6 +1037,8 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
         <div class="q-acc-body" id="qAccBody-banco">
         <div id="qBancoRealCard">
         <div class="muted" style="margin-top:10px">Questões que já caíram em concurso, com banca e ano. Monte o filtro do seu jeito, como nos grandes sites de questões.</div>
+        <div class="field-label">🔎 Pesquisar cargo, matéria, assunto, banca ou órgão</div>
+        <input class="field" id="qbBusca" type="search" autocomplete="off" placeholder="Ex.: Auditor Fiscal, Português, Crase, INSS, Cebraspe…" oninput="qbBuscaMudou()">
         <div class="row" style="margin-top:4px">
           <div><div class="field-label">Banca</div><select class="field" id="qbBanca" onchange="qbFiltroMudou()"><option value="">Todas as bancas</option></select></div>
           <div><div class="field-label">Concurso / órgão</div><select class="field" id="qbOrgao" onchange="qbFiltroMudou()"><option value="">Todos os concursos/órgãos</option></select></div>
@@ -6959,9 +6961,24 @@ function qbFiltrosAtuais(){
   var f={};
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); f[par[0]]=el?el.value:''; });
   if(!f.tipoProva) f.tipoProva='concurso';
+  var buscaEl=document.getElementById('qbBusca');
+  f.busca=buscaEl?qbNormTxt(buscaEl.value):'';
   return f;
 }
+/* Pesquisa digitada: cada palavra precisa aparecer no cargo, matéria,
+   assunto, banca, órgão ou ano da questão (sem acento, sem maiúscula). */
+function qbBateBusca(m,busca){
+  if(!busca) return true;
+  if(m._buscaTxt==null) m._buscaTxt=qbNormTxt([m.cargo,m.materia,m.assunto,m.banca,m.orgao,m.ano].filter(Boolean).join(' '));
+  return busca.split(' ').every(function(p){ return !p||m._buscaTxt.indexOf(p)>=0; });
+}
+var _qbBuscaTimer=null;
+function qbBuscaMudou(){
+  clearTimeout(_qbBuscaTimer);
+  _qbBuscaTimer=setTimeout(function(){ qbAtualizarFiltros(); },250);
+}
 function qbBate(m,f,ignorar){
+  if(!qbBateBusca(m,f.busca)) return false;
   return QB_CAMPOS.every(function(par){
     var campo=par[0];
     if(campo==='tipoProva') return campo===ignorar||!f[campo]||f[campo]==='todas'||String(m.tipoProva||'concurso')===String(f[campo]);
@@ -7005,6 +7022,7 @@ function qbAtualizarFiltros(){
   var conts={},total=0;
   QB_CAMPOS.forEach(function(par){ conts[par[0]]={}; });
   qbMeta.forEach(function(m){
+    if(!qbBateBusca(m,f.busca)) return;
     var falhas=null,nFalhas=0;
     for(var i=0;i<QB_CAMPOS.length;i++){
       var campo=QB_CAMPOS[i][0],fv=f[campo];
@@ -7080,6 +7098,7 @@ function qbAtualizarFiltros(){
 function qbFiltroMudou(){ qbAtualizarFiltros(); }
 function qbLimparFiltros(){
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
+  var buscaEl=document.getElementById('qbBusca'); if(buscaEl) buscaEl.value='';
   qbAtualizarFiltros();
 }
 /* Índice leve pré-gerado (qb-indice-1..6.js, ver gerar-qb-indice.js):
