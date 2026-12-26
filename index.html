@@ -136,6 +136,18 @@ textarea.field{min-height:88px;resize:vertical}
 .trophy .em{font-size:26px}
 
 .rev-group-title{padding:16px 20px 4px;font-size:12.5px;font-weight:800;color:var(--gold)}
+.qb-picker{position:fixed;inset:0;background:var(--bg);z-index:700;display:none;flex-direction:column;max-width:480px;margin:0 auto}
+.qb-picker-top{padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+.qb-picker-titulo{font-size:19px;font-weight:800;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.qb-picker-voltar{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:38px;height:38px;font-size:17px;cursor:pointer}
+.qb-picker-lista{flex:1;overflow:auto;padding:6px 16px 16px}
+.qb-picker-letra{font-size:13px;font-weight:800;color:var(--gold);padding:14px 2px 6px}
+.qb-picker-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:13px 14px;margin-bottom:8px;font-size:14.5px;cursor:pointer}
+.qb-picker-caixa{flex:0 0 auto;width:24px;height:24px;border-radius:7px;border:2px solid var(--ink-dim);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#1A0E07}
+.qb-picker-item.marcado .qb-picker-caixa{background:linear-gradient(135deg,var(--gold),var(--coral));border-color:transparent}
+.qb-picker-rodape{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.qb-picker-rodape .btn{flex:1;margin-top:0}
+button.field{text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .toast{position:fixed;left:50%;bottom:100px;z-index:720;transform:translateX(-50%);background:var(--surface3);border:1px solid var(--line);color:var(--ink);padding:12px 18px;border-radius:14px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:80%;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
 .progress-outer{height:9px;background:var(--surface3);border-radius:999px;margin-top:8px;overflow:hidden}
@@ -1044,13 +1056,13 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
           <div><div class="field-label">Concurso / órgão</div><select class="field" id="qbOrgao" onchange="qbFiltroMudou()"><option value="">Todos os concursos/órgãos</option></select></div>
         </div>
         <div class="field-label">Cargo</div>
-        <select class="field" id="qbCargo" onchange="qbFiltroMudou()"><option value="">Todos os cargos</option></select>
+        <button type="button" class="field" id="qbCargoBtn" onclick="qbAbrirPicker('cargo')"><span>Todos os cargos</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbCargo" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os cargos</option></select>
         <div class="row">
           <div><div class="field-label">Nível de escolaridade</div><select class="field" id="qbNivel" onchange="qbFiltroMudou()"><option value="">Todos os níveis</option><option value="fundamental">Fundamental</option><option value="medio">Médio</option><option value="superior">Superior</option></select></div>
-          <div><div class="field-label">Matéria</div><select class="field" id="qbMateria" onchange="qbFiltroMudou()"><option value="">Todas as matérias</option></select></div>
+          <div><div class="field-label">Matéria</div><button type="button" class="field" id="qbMateriaBtn" onclick="qbAbrirPicker('materia')"><span>Todas as matérias</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbMateria" onchange="qbFiltroMudou()" style="display:none"><option value="">Todas as matérias</option></select></div>
         </div>
         <div class="field-label">Assunto</div>
-        <select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled><option value="">Escolha uma matéria primeiro</option></select>
+        <button type="button" class="field" id="qbAssuntoBtn" onclick="qbAbrirPicker('assunto')"><span>Escolha uma matéria primeiro</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled style="display:none"><option value="">Escolha uma matéria primeiro</option></select>
         <div class="row">
           <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso" selected>Concurso</option><option value="enem">ENEM</option><option value="todas">Todas as provas</option></select></div>
           <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todas</option><option value="certo_errado">Certo ou errado</option><option value="multipla">Múltipla escolha</option></select></div>
@@ -1073,6 +1085,17 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
         <div class="muted" id="l3QbOfflineInfo" style="margin-top:8px"></div>
         <div id="qbAnuncio" style="margin-top:8px"></div>
         <div class="muted" style="margin-top:6px;font-size:11.5px">O nível é identificado pelo cargo quando dá para saber. Questão sem nível identificado aparece só em “Todos os níveis”.</div>
+        </div>
+        <div class="qb-picker" id="qbPicker" role="dialog" aria-modal="true">
+          <div class="qb-picker-top">
+            <div class="qb-picker-titulo"><button type="button" class="qb-picker-voltar" onclick="qbFecharPicker()" aria-label="Voltar">←</button><span id="qbPickerTitulo">Disciplinas</span></div>
+            <input class="field" id="qbPickerBusca" type="search" autocomplete="off" placeholder="🔎 Procurar" oninput="qbPickerRender()">
+          </div>
+          <div class="qb-picker-lista" id="qbPickerLista"></div>
+          <div class="qb-picker-rodape">
+            <button type="button" class="btn ghost" onclick="qbPickerLimpar()">Limpar filtro</button>
+            <button type="button" class="btn" onclick="qbPickerConcluir()">Concluir</button>
+          </div>
         </div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('banco')">Fechar</button>
         </div>
@@ -7093,9 +7116,84 @@ function qbAtualizarFiltros(){
   var rotuloOrigem={novas:'novas para você',feitas:'já feitas por você',erros:'do seu caderno de erros'}[origemC];
   var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.';
   if(el) el.innerHTML=txtContagem;
+  if(typeof qbAtualizarBotoesPicker==='function') qbAtualizarBotoesPicker();
   return total;
 }
 function qbFiltroMudou(){ qbAtualizarFiltros(); }
+/* ===== Picker estilo "Disciplinas": Procurar no topo, caixinhas,
+   letras A B C..., Limpar filtro / Concluir (matéria, assunto, cargo) ===== */
+var QB_PICKER={cargo:{sel:'qbCargo',btn:'qbCargoBtn',titulo:'Cargos',todos:'Todos os cargos'},
+  materia:{sel:'qbMateria',btn:'qbMateriaBtn',titulo:'Disciplinas',todos:'Todas as matérias'},
+  assunto:{sel:'qbAssunto',btn:'qbAssuntoBtn',titulo:'Assuntos',todos:'Todos os assuntos'}};
+var qbPickerCampo=null,qbPickerTemp='';
+function qbAtualizarBotoesPicker(){
+  Object.keys(QB_PICKER).forEach(function(campo){
+    var cfg=QB_PICKER[campo],sel=document.getElementById(cfg.sel),btn=document.getElementById(cfg.btn);
+    if(!sel||!btn) return;
+    var rotulo=cfg.todos;
+    if(sel.value){
+      for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===sel.value){ rotulo=sel.options[i].textContent; break; } }
+    }else if(campo==='assunto'&&sel.disabled) rotulo='Escolha uma matéria primeiro';
+    btn.innerHTML='<span>'+escapeHtml(rotulo)+'</span><span aria-hidden="true">⌄</span>';
+  });
+}
+function qbAbrirPicker(campo){
+  var cfg=QB_PICKER[campo]; if(!cfg) return;
+  var sel=document.getElementById(cfg.sel);
+  if(campo==='assunto'&&sel&&sel.disabled){ toast('Escolha uma matéria primeiro 📚'); return; }
+  if(!qbMetaCarregada){ toast('Carregando questões... 🔎'); qbCarregarOpcoes(); return; }
+  qbPickerCampo=campo;
+  qbPickerTemp=sel?sel.value:'';
+  document.getElementById('qbPickerTitulo').textContent=cfg.titulo;
+  document.getElementById('qbPickerBusca').value='';
+  document.getElementById('qbPicker').style.display='flex';
+  qbPickerRender();
+}
+function qbFecharPicker(){
+  document.getElementById('qbPicker').style.display='none';
+  qbPickerCampo=null;
+}
+function qbPickerRender(){
+  if(!qbPickerCampo) return;
+  var cfg=QB_PICKER[qbPickerCampo],sel=document.getElementById(cfg.sel);
+  var busca=qbNormTxt(document.getElementById('qbPickerBusca').value);
+  var opcoes=[];
+  if(sel) for(var i=0;i<sel.options.length;i++){
+    var o=sel.options[i];
+    if(!o.value) continue;
+    if(busca&&qbNormTxt(o.textContent).indexOf(busca)<0&&qbNormTxt(o.value).indexOf(busca)<0) continue;
+    opcoes.push({valor:o.value,rotulo:o.textContent});
+  }
+  opcoes.sort(function(a,b){ return a.rotulo.localeCompare(b.rotulo,'pt-BR'); });
+  var html='',letraAtual='';
+  opcoes.forEach(function(o){
+    var letra=(qbNormTxt(o.rotulo).charAt(0)||'#').toUpperCase();
+    if(!/[A-Z]/.test(letra)) letra='#';
+    if(letra!==letraAtual){ letraAtual=letra; html+='<div class="qb-picker-letra">'+letra+'</div>'; }
+    var marcado=qbPickerTemp===o.valor;
+    html+='<button type="button" class="qb-picker-item'+(marcado?' marcado':'')+'" onclick="qbPickerMarcar(this)" data-valor="'+escapeHtml(o.valor)+'"><span class="qb-picker-caixa">'+(marcado?'✓':'')+'</span><span>'+escapeHtml(o.rotulo)+'</span></button>';
+  });
+  if(!opcoes.length) html='<div class="muted" style="padding:18px 2px">Nada encontrado com esse nome. Apague um pouco da pesquisa.</div>';
+  document.getElementById('qbPickerLista').innerHTML=html;
+}
+function qbPickerMarcar(el){
+  var v=el.getAttribute('data-valor');
+  qbPickerTemp=(qbPickerTemp===v)?'':v;
+  qbPickerRender();
+}
+function qbPickerLimpar(){
+  qbPickerTemp='';
+  document.getElementById('qbPickerBusca').value='';
+  qbPickerRender();
+}
+function qbPickerConcluir(){
+  if(!qbPickerCampo){ qbFecharPicker(); return; }
+  var cfg=QB_PICKER[qbPickerCampo],sel=document.getElementById(cfg.sel);
+  if(sel) sel.value=qbPickerTemp;
+  qbFecharPicker();
+  qbFiltroMudou();
+}
+
 function qbLimparFiltros(){
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
   var buscaEl=document.getElementById('qbBusca'); if(buscaEl) buscaEl.value='';
