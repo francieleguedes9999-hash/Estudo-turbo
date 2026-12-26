@@ -1141,79 +1141,6 @@ document.addEventListener('DOMContentLoaded',function(){
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('prova')">Fechar</button>
         </div>
       </div>
-      <div class="card q-acc" id="qAcc-ia">
-        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-ia" onclick="qAlternarSecao('ia')">
-          <span class="q-acc-ico">🤖</span>
-          <span class="q-acc-txt"><b>Gerador de questões com IA</b><span>Questões novas por matéria, assunto e banca</span></span>
-          <span class="q-acc-seta" aria-hidden="true">⌄</span>
-        </button>
-        <div class="q-acc-body" id="qAccBody-ia">
-      <div id="qgTelaForm">
-        <div class="muted" style="margin-top:10px" data-i18n="qg_form_sub">Escolha matéria, assunto e banca — gere até 20 questões inéditas</div>
-        <div class="field-label" style="margin-top:12px" data-i18n="qg_idioma_label">🌐 Idioma das questões</div>
-        <div class="pillrow">
-          <span class="pill on" id="qgLang-pt" onclick="qgSetIdioma('pt')">🇧🇷 Português</span>
-          <span class="pill" id="qgLang-en" onclick="qgSetIdioma('en')">🇺🇸 English</span>
-          <span class="pill" id="qgLang-es" onclick="qgSetIdioma('es')">🇪🇸 Español</span>
-        </div>
-        <div class="field-label" data-i18n="qg_materia_label">Matéria</div>
-        <input class="field" id="qgMateria" placeholder="Ex: Matemática, Direito Constitucional...">
-        <div class="field-label" data-i18n="qg_assunto_label">Assunto</div>
-        <input class="field" id="qgAssunto" placeholder="Ex: Equação do 2º grau">
-        <div class="field-label">📚 Do meu edital / cronograma</div>
-        <div class="row">
-          <select class="field" id="qgEditalMateria" onchange="qgEscolherEditalMateria()"><option value="">Matéria do cronograma…</option></select>
-          <select class="field" id="qgEditalTopico" onchange="qgEscolherEditalTopico()"><option value="">Tópico…</option></select>
-        </div>
-        <div class="field-label">Modo</div>
-        <div class="pillrow">
-          <span class="pill on" id="qgModo-treino" onclick="qgSetModo('treino')">🎯 Treino (explicação na hora)</span>
-          <span class="pill" id="qgModo-simulado" onclick="qgSetModo('simulado')">⏱️ Simulado cronometrado</span>
-        </div>
-        <div class="field-label">Filtro</div>
-        <select class="field" id="qgFiltro"><option value="novas">✨ Só questões novas</option><option value="todas">Todas</option><option value="erradas">❌ Só as que eu errei</option></select>
-        <div class="row" style="margin-top:8px">
-          <div>
-            <div class="field-label" style="margin-top:0" data-i18n="qg_nivel_label">Nível</div>
-            <select class="field" id="qgNivel"><option data-i18n="qg_nivel_facil">Fácil</option><option selected data-i18n="qg_nivel_medio">Médio</option><option data-i18n="qg_nivel_dificil">Difícil</option><option data-i18n="qg_nivel_muitodificil">Muito Difícil</option></select>
-          </div>
-          <div>
-            <div class="field-label" style="margin-top:0" data-i18n="qg_banca_label">Banca</div>
-            <input class="field" id="qgBanca" placeholder="Ex: CESPE, FCC, ENEM...">
-          </div>
-        </div>
-        <div class="field-label" data-i18n="qg_tipoprova_label">Tipo de prova</div>
-        <select class="field" id="qgTipoProva" onchange="qgCheckOutro()">
-          <option>ENEM</option><option selected data-i18n="qg_concurso">Concurso Público</option><option data-i18n="qg_vestibular">Vestibular</option><option>OAB</option><option>SAT</option><option>ACT</option><option>GRE</option><option>ENARM</option><option>MIR</option><option data-i18n="qg_outro">Outro</option>
-        </select>
-        <div id="qgBoxOutro" style="display:none">
-          <div class="field-label" data-i18n="qg_qual_label">Qual?</div>
-          <input class="field" id="qgOutroTipo" placeholder="Digite...">
-        </div>
-        <div id="qgBoxCargo" style="display:none">
-          <div class="field-label" data-i18n="qg_cargo_label">Cargo</div>
-          <input class="field" id="qgCargo" autocomplete="off" placeholder="Anote o cargo (ex: Analista Judiciário)">
-          <div class="field-label" data-i18n="qg_escol_label">Nível do cargo</div>
-          <select class="field" id="qgEscol"><option value="fundamental" data-i18n="qg_escol_fund">Fundamental</option><option value="medio" selected data-i18n="qg_escol_medio">Médio</option><option value="tecnico" data-i18n="qg_escol_tec">Técnico</option><option value="superior" data-i18n="qg_escol_sup">Superior</option></select>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <div>
-            <div class="field-label" style="margin-top:0" data-i18n="qg_tipoq_label">Tipo de questão</div>
-            <select class="field" id="qgTipoQ"><option value="abcde" data-i18n="qg_tipoq_abcde">Múltipla Escolha A-E</option><option value="ce" data-i18n="qg_tipoq_ce">Certo e Errado</option></select>
-          </div>
-          <div>
-            <div class="field-label" style="margin-top:0" data-i18n="qg_qtd_label">Quantidade</div>
-            <select class="field" id="qgQtd"><option value="5">5</option><option value="10" selected>10</option><option value="20">20 📺</option></select>
-          </div>
-        </div>
-        <button class="btn" onclick="qgGerar()" style="margin-top:14px" data-i18n="qg_gerar_btn">⚡ Gerar questões</button>
-        <button class="btn ghost" id="qgBtnPremiado" onclick="qgGerar20ComAnuncio()" style="margin-top:8px">📺 Assistir anúncio e gerar 20 questões</button>
-        <button class="btn ghost" onclick="qgGerarAmostra()" style="margin-top:8px">👀 Ver questões de amostra (exemplo)</button>
-        <div id="qgLoadingIA" class="muted" style="display:none;margin-top:10px;text-align:center">🤖 Gerando questões novas com IA... pode levar alguns segundos.</div>
-        <div class="ia-note">As questões vêm com explicação da resposta.</div>
-        <div class="muted" style="margin-top:8px" data-i18n="qg_form_footer">Até 10 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.</div>
-      </div>
-
       <div id="qgTelaProva" class="card" style="display:none">
         <div class="qg-head">
           <div class="qg-badge" id="qgBadgeProgress">Q 1/10</div>
@@ -1240,12 +1167,9 @@ document.addEventListener('DOMContentLoaded',function(){
         <div class="row" style="margin-top:8px">
           <button class="btn ghost" onclick="qgRefazer()" data-i18n="qg_refazer">🔁 Refazer</button>
           <button class="btn ghost" onclick="qgRevisarErradas()">❌ Revisar as erradas</button>
-          <button class="btn" onclick="qgVoltarInicio()" data-i18n="qg_novas">🤖 Gerar novas</button>
+          <button class="btn" onclick="qgVoltarInicio()" >🔎 Buscar outras questões</button>
         </div>
         <div class="muted" style="margin-top:10px" data-i18n="qg_salvo_desempenho">✅ Este resultado já foi somado ao seu desempenho.</div>
-      </div>
-        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('ia')">Fechar</button>
-        </div>
       </div>
     </div>
   </div>
@@ -5934,9 +5858,6 @@ function qAbrirSecao(id,rolar){
   qAtualizarSecoes();
   if(id==='prova'&&typeof pcCarregarOpcoes==='function') pcCarregarOpcoes();
   if(id==='banco'&&typeof qbCarregarOpcoes==='function') qbCarregarOpcoes();
-  if(id==='ia'&&typeof qgPopularEdital==='function') qgPopularEdital();
-  /* Rodada do banco real esconde o formulário da IA; ao abrir a IA de novo, ele volta. */
-  if(id==='ia'){ var qgForm=document.getElementById('qgTelaForm'); if(qgForm) qgForm.style.display='block'; }
   if(rolar){
     var card=document.getElementById('qAcc-'+id);
     if(card) setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},30);
@@ -5953,11 +5874,11 @@ function qAlternarSecao(id){
   else qAbrirSecao(id);
 }
 function setQuestSubTab(tab){
-  qAbrirSecao(tab==='registro'?'registro':'ia',true);
+  qAbrirSecao(tab==='registro'?'registro':'banco',true);
 }
 
 var qgIdioma='pt', qgBanco=[], qgIdx=0, qgRespostas={}, qgTempos={}, qgTimerInt=null, qgSeg=0, qgPausado=false, qgTela='form';
-var qgModo='treino', qgSimuladoRestante=0, qgEditalMapa={}, qgSecaoRodada='ia';
+var qgModo='treino', qgSimuladoRestante=0, qgEditalMapa={}, qgSecaoRodada='banco';
 /* A rodada abre em página separada, fora dos filtros. */
 function qMoverParaResponder(ids){
   var corpo=document.getElementById('questResponderCorpo'); if(!corpo) return;
@@ -5973,7 +5894,6 @@ function qVoltarFiltros(){
   if(typeof qgTela!=='undefined'&&qgTela==='prova'&&!qgPausado&&typeof qgPausarTimer==='function') qgPausarTimer();
   if(typeof pcAtual!=='undefined'&&pcAtual&&typeof pcPausado!=='undefined') pcPausado=true;
   window._qRetornoFiltros=true;
-  var _qf=document.getElementById('qgTelaForm'); if(_qf) _qf.style.display='block';
   navigate('screen-quest');
   qAbrirSecao((typeof pcAtual!=='undefined'&&pcAtual)?'prova':qgSecaoRodada,true);
 }
@@ -5981,7 +5901,7 @@ function qgMoverRodada(secao){
   qgSecaoRodada=secao;
   qMoverParaResponder(['qgTelaProva','qgTelaResult']);
   var btn=document.querySelector('#qgTelaResult .btn:not(.ghost)');
-  if(btn) btn.textContent=(secao==='banco')?'🔎 Buscar outras questões':'🤖 Gerar novas';
+  if(btn) btn.textContent='🔎 Buscar outras questões';
 }
 
 var QG_I18N={
@@ -6077,11 +5997,10 @@ function qgStartTimer(){
 function qgIniciarProva(origem){
   window._intersticialQuestaoMostrado=false;
   mostrarAnuncioQuestao(origem);
-  qgMoverRodada(origem==='questoes-reais'?'banco':'ia');
-  qAbrirPaginaResponder(origem==='questoes-reais'?'Questões reais, uma de cada vez':'Questões novas, uma de cada vez');
+  qgMoverRodada('banco');
+  qAbrirPaginaResponder('Questões reais, uma de cada vez');
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
-  document.getElementById('qgTelaForm').style.display=(qgSecaoRodada==='ia')?'none':'block';
   document.getElementById('qgTelaResult').style.display='none';
   document.getElementById('qgTelaProva').style.display='block';
   qgStartTimer(); qgRenderQuestao();
@@ -8055,8 +7974,7 @@ function qgVoltarInicio(){
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='none';
-  document.getElementById('qgTelaForm').style.display='block';
-  window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao(qgSecaoRodada,true);
+  window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao('banco',true);
 }
 function qgRefazer(){
   qAbrirPaginaResponder('Refazendo a rodada');
