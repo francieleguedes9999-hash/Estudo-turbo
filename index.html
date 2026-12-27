@@ -5949,7 +5949,7 @@ function qgEscolherEditalTopico(){
   var top=document.getElementById('qgEditalTopico'); if(top&&top.value) document.getElementById('qgAssunto').value=top.value;
 }
 function qgBancoErradas(){
-  return (DB.erros||[]).filter(function(e){ return e.origem==='questoes' && e.ops && e.correta; }).map(function(e,i){ return {id:i, pergunta:e.pergunta, ops:e.ops, correta:e.correta, explicacao:e.explicacao||''}; });
+  return (DB.erros||[]).filter(function(e){ return e.origem==='questoes' && e.ops && e.correta; }).map(function(e,i){ return {id:i, pergunta:e.pergunta, textoBase:e.textoBase||'', ops:e.ops, correta:e.correta, explicacao:e.explicacao||''}; });
 }
 function qgAplicarFiltro(qs){ var _v={}; qs=(qs||[]).filter(function(q){ var k=String(q.pergunta||'').trim().toLowerCase(); if(!k||_v[k]) return false; _v[k]=1; return true; });
   var f=(document.getElementById('qgFiltro')||{}).value||'novas';
@@ -6354,6 +6354,10 @@ function qbSepararTextoBase(pergunta,textoBase){
   /* Se a separacao deixou pergunta ou texto-base cortados no meio
      (ex.: "...enquanto o segundo"), mostra o enunciado inteiro. */
   if(r.textoBase&&(qbPareceTruncado(r.pergunta)||qbPareceTruncado(r.textoBase))){
+    return {pergunta:String(pergunta||'').replace(/\s+/g,' ').trim(),textoBase:''};
+  }
+  /* Trecho extraido limpo ate sumir: enunciado integral, nunca comando sozinho. */
+  if(!r.textoBase&&!textoBase&&String(pergunta||'').length>650&&r.pergunta.length<String(pergunta||'').length*0.5){
     return {pergunta:String(pergunta||'').replace(/\s+/g,' ').trim(),textoBase:''};
   }
   return r;
@@ -7283,7 +7287,7 @@ function qbCarregarIndice(){
     return new Promise(function(resolve,reject){
       if(window.QB_INDICE_PARTES&&window.QB_INDICE_PARTES[i]){ resolve(); return; }
       var sc=document.createElement('script');
-      sc.src='qb-indice-'+(i+1)+'.js?v=201';
+      sc.src='qb-indice-'+(i+1)+'.js?v=202';
       sc.onload=function(){ resolve(); };
       sc.onerror=function(){ reject(new Error('indice parte '+(i+1))); };
       document.head.appendChild(sc);
@@ -7293,7 +7297,7 @@ function qbCarregarIndice(){
     if(partes.length<PARTES||!partes[0]) throw new Error('indice incompleto');
     var rows=[];
     for(var i=0;i<PARTES;i++){
-      if(!partes[i]||!partes[i].rows) throw new Error('indice incompleto');
+      if(!partes[i]||!partes[i].rows||partes[i].total!==partes[0].total||partes[i].maxId!==partes[0].maxId) throw new Error('indice incompleto');
       rows=rows.concat(partes[i].rows);
     }
     window.QB_INDICE={geradoEm:partes[0].geradoEm,total:partes[0].total,maxId:partes[0].maxId,dict:partes[0].dict,rows:rows};
@@ -7826,7 +7830,7 @@ function pcEntregar(tempoEsgotado){
   qs.forEach(function(q,i){
     if(pcRespostas[i]===q.correta) return;
     if(DB.erros.some(function(e){return e.origem==='questoes'&&e.pergunta===q.pergunta;})) return;
-    DB.erros.unshift({id:Date.now()+i,materia:q.materia||rotulo,texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(pcRespostas[i]?'\nVocê marcou: '+pcRespostas[i]:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''),pergunta:q.pergunta,respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''),explicacao:q.explicacao||'',origem:'questoes',ops:q.ops,correta:q.correta,foto:null,data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO(),pastaId:null});
+    DB.erros.unshift({id:Date.now()+i,materia:q.materia||rotulo,texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(pcRespostas[i]?'\nVocê marcou: '+pcRespostas[i]:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''),pergunta:q.pergunta,textoBase:q.textoBase||'',respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''),explicacao:q.explicacao||'',origem:'questoes',ops:q.ops,correta:q.correta,foto:null,data:new Date().toLocaleDateString('pt-BR'),dataISO:todayISO(),pastaId:null});
     errosNovos++;
   });
   DB.qgVistas=(DB.qgVistas||[]).concat(qs.map(function(q){return q.pergunta;})).slice(-5000);
@@ -7950,7 +7954,7 @@ function qgSalvarErro(q,r){
   DB.erros=DB.erros||[];
   if(DB.erros.some(function(e){ return e.origem==='questoes' && e.pergunta===q.pergunta; })) return false;
   var materiaLabel=q.materia||(document.getElementById('qgMateria').value.trim()||'Geral');
-  DB.erros.unshift({id:Date.now()+Math.floor(Math.random()*1000), materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
+  DB.erros.unshift({id:Date.now()+Math.floor(Math.random()*1000), materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, textoBase:q.textoBase||'', respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
   salvar(); renderErros();
   return true;
 }
@@ -8018,7 +8022,7 @@ function qgMostrarResultado(){
     var r=qgRespostas[i]; if(r&&r.correta) return;
     var jaTem=DB.erros.some(function(e){ return e.origem==='questoes' && e.pergunta===q.pergunta; });
     if(jaTem) return;
-    DB.erros.unshift({id:Date.now()+i, materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
+    DB.erros.unshift({id:Date.now()+i, materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, textoBase:q.textoBase||'', respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
     errosNovos++;
   });
   DB.qgVistas=(DB.qgVistas||[]).concat(qgBanco.map(function(q){return q.pergunta;})).slice(-5000);
@@ -8379,7 +8383,7 @@ function renderErros(){
       (pn?'<div class="muted" style="margin-top:2px">📁 '+escapeHtml(pn)+'</div>':'')+
       '<div style="font-size:13px;margin-top:6px">'+escapeHtml(/exceto para o presidente/i.test(e.texto||'')?String(e.texto).replace(/“Respeitosamente” é o fecho para autoridades superiores, inclusive o presidente da República; “atenciosamente” é para mesma hierarquia ou inferior\.?/i,qbExplicacaoClara(e.texto,'')):e.texto)+'</div>'+
       (e.foto?'<img src="'+e.foto+'" style="max-width:100%;border-radius:10px;margin-top:8px;cursor:pointer" onclick="window.open(this.src)">':'')+
-      '<div id="erroRefazer-'+e.id+'"></div>'+
+      (e.textoBase&&typeof qbTextoBaseHTML==='function'?qbTextoBaseHTML(e):'')+'<div id="erroRefazer-'+e.id+'"></div>'+
       '<div class="actionrow">'+
       (e.ops&&e.pergunta?'<span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="refazerErro('+e.id+')">🔁 Refazer a questão</span>':'')+
       '<span class="mini" onclick="toggleErroAprendido('+e.id+')">'+(e.aprendido?'↩️ Reabrir':'✅ Já aprendi')+'</span>'+
