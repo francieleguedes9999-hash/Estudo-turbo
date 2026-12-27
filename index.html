@@ -1082,14 +1082,14 @@ document.addEventListener('DOMContentLoaded',function(){
         <div class="field-label">Assunto</div>
         <button type="button" class="field" id="qbAssuntoBtn" onclick="qbAbrirPicker('assunto')"><span>Escolha uma matéria primeiro</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled style="display:none"><option value="">Escolha uma matéria primeiro</option></select>
         <div class="row">
-          <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso" selected>Concurso</option><option value="enem">ENEM</option><option value="todas">Todas as provas</option></select></div>
+          <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso">Concurso</option><option value="enem">ENEM</option><option value="todas" selected>Todas as provas</option></select></div>
           <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todas</option><option value="certo_errado">Certo ou errado</option><option value="multipla">Múltipla escolha</option></select></div>
         </div>
         <div class="field-label">Ano</div>
         <select class="field" id="qbAno" onchange="qbFiltroMudou()"><option value="">Todos os anos</option></select>
         <button type="button" class="btn ghost" id="qbLimparBtn" style="margin-top:10px" onclick="qbLimparFiltros()">🧹 Limpar filtros</button>
         <div class="field-label">Quais questões</div>
-        <select class="field" id="qbOrigem" onchange="qbAtualizarFiltros()"><option value="novas" selected>✨ Questões novas (que você ainda não fez)</option><option value="todas">Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
+        <select class="field" id="qbOrigem" onchange="qbAtualizarFiltros()"><option value="novas">✨ Questões novas (que você ainda não fez)</option><option value="todas" selected>Todas</option><option value="feitas">🔁 Já feitas anteriormente</option><option value="erros">🚨 Do meu caderno de erros</option></select>
         <div class="field-label">Quantidade na rodada</div>
         <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="200">200 questões</option><option value="500">500 questões</option><option value="1000">1000 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas que baterem no filtro</option></select>
         <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75" style="display:none;margin-top:8px">
@@ -6957,7 +6957,7 @@ var QB_CAMPOS=[['tipoProva','qbTipoProva','Concurso'],['banca','qbBanca','Todas 
 function qbFiltrosAtuais(){
   var f={};
   QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); f[par[0]]=el?el.value:''; });
-  if(!f.tipoProva) f.tipoProva='concurso';
+  if(!f.tipoProva) f.tipoProva='todas';
   var buscaEl=document.getElementById('qbBusca');
   f.busca=buscaEl?qbNormTxt(buscaEl.value):'';
   return f;
@@ -7101,7 +7101,7 @@ function qbAtualizarFiltros(){
     });
   }
   var rotuloOrigem={novas:'novas para você',feitas:'já feitas por você',erros:'do seu caderno de erros'}[origemC];
-  var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.';
+  var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.'+(qbMetaOnlineTotal?' Banco completo: <b>'+qbMetaOnlineTotal.toLocaleString('pt-BR')+'</b> questões.':'');
   if(el) el.innerHTML=txtContagem;
   if(typeof qbAtualizarBotoesPicker==='function') qbAtualizarBotoesPicker();
   if(qbRestaurarFiltros()) return qbAtualizarFiltros();
@@ -7115,12 +7115,9 @@ function qbAtualizarFiltros(){
   return total;
 }
 var _qbFiltrosRestaurados=false;
-function qbSalvarFiltros(){ if(!_qbFiltrosRestaurados) return; try{ var f=qbFiltrosAtuais(); f.origem=(document.getElementById('qbOrigem')||{}).value||''; f.qtd=(document.getElementById('qbQtd')||{}).value||''; localStorage.setItem('et_qb_filtros',JSON.stringify(f)); }catch(e){} }
+function qbSalvarFiltros(){ try{ localStorage.removeItem('et_qb_filtros'); }catch(e){} }
 var _qbAssuntoRestaurar='';
-function qbRestaurarFiltros(){ if(_qbFiltrosRestaurados||!qbMetaCarregada) return false; _qbFiltrosRestaurados=true; try{ var f=JSON.parse(localStorage.getItem('et_qb_filtros')||'null'); if(!f) return false; QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el&&f[par[0]]!=null) el.value=f[par[0]]; }); /* Assunto: a opcao so existe depois de remontar com a materia
-     restaurada; aplicar direto perdia o assunto (voltava p/ Todos). */
-  _qbAssuntoRestaurar=f.assunto||'';
-  var b=document.getElementById('qbBusca'); if(b&&f.busca) b.value=f.busca; var o=document.getElementById('qbOrigem'); if(o&&f.origem) o.value=f.origem; var q=document.getElementById('qbQtd'); if(q&&f.qtd) q.value=f.qtd; return true; }catch(e){ return false; } }
+function qbRestaurarFiltros(){ if(_qbFiltrosRestaurados) return false; _qbFiltrosRestaurados=true; try{ localStorage.removeItem('et_qb_filtros'); }catch(e){} return false; }
 function qbFiltroMudou(){ qbAtualizarFiltros(); qbSalvarFiltros(); }
 /* ===== Picker estilo "Disciplinas": Procurar no topo, caixinhas,
    letras A B C..., Limpar filtro / Concluir (matéria, assunto, cargo) ===== */
@@ -7219,15 +7216,15 @@ function qbPickerConcluir(){
 function qbAtualizarBotaoLimpar(f){
   var btn=document.getElementById('qbLimparBtn'); if(!btn) return;
   var n=0;
-  QB_CAMPOS.forEach(function(par){ if(par[0]!=='tipoProva'&&f[par[0]]) n++; });
+  QB_CAMPOS.forEach(function(par){ if(par[0]==='tipoProva'){ if(f[par[0]]&&f[par[0]]!=='todas') n++; }else if(f[par[0]]) n++; }); var _origemBtn=(document.getElementById('qbOrigem')||{}).value; if(_origemBtn&&_origemBtn!=='todas') n++;
   if(f.busca) n++;
   btn.textContent=n?('🧹 Limpar filtros ('+n+(n===1?' filtro ativo':' filtros ativos')+')'):'🧹 Limpar filtros';
   btn.style.borderColor=n?'var(--gold)':'';
   btn.style.fontWeight=n?'800':'';
 }
 function qbLimparFiltros(){
-  QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'concurso':''); });
-  var buscaEl=document.getElementById('qbBusca'); if(buscaEl) buscaEl.value='';
+  QB_CAMPOS.forEach(function(par){ var el=document.getElementById(par[1]); if(el) el.value=(par[0]==='tipoProva'?'todas':''); });
+  var buscaEl=document.getElementById('qbBusca'); if(buscaEl) buscaEl.value=''; var origemEl=document.getElementById('qbOrigem'); if(origemEl) origemEl.value='todas';
   _qbFiltrosRestaurados=true; try{ localStorage.removeItem('et_qb_filtros'); }catch(e){}
   qbAtualizarFiltros();
 }
