@@ -1200,7 +1200,8 @@ document.addEventListener('DOMContentLoaded',function(){
       </div>
       <div class="field-label">Tema da redação</div>
       <input class="field" id="rdTema" placeholder="Ex: Desafios para combater a desinformação no Brasil">
-      <button class="btn ghost" style="margin-top:8px" onclick="rdGerarTemas()">🎯 Gerar temas + textos motivadores (500 guardados)</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="rdGerarTemas()">🎯 Gerar temas + textos motivadores</button>
+      <button class="btn ghost" onclick="rdGerarTemasIA()">🤖 Gerar tema com IA</button>
       <button class="btn ghost" onclick="rdTemasProntos()">📚 Temas que caem em concurso</button>
       <div id="rdTemasGerados"></div>
     </div></div></div>
@@ -1251,7 +1252,8 @@ Para combater esse problema, é preciso investir em educação e checagem de fat
       <div class="field-label">Áreas que caem em concurso (toque para preencher)</div>
       <div class="pillrow" id="cxAreasRow"></div>
       <button class="btn ghost" onclick="cxGerar()">🎲 Gerar um caso para mim</button>
-      <button class="btn ghost" onclick="cxGerarTemas()">🎯 Gerar temas + textos motivadores (500 guardados)</button>
+      <button class="btn ghost" onclick="cxGerarTemas()">🎯 Gerar temas + textos motivadores</button>
+      <button class="btn ghost" onclick="cxGerarTemasIA()">🤖 Gerar tema com IA</button>
       <div id="cxTemasGerados"></div>
     </div></div></div>
     <div class="card">
@@ -10413,7 +10415,7 @@ async function cxGerar(){
       document.getElementById('cxEnunciado').value=casoBanco.enunciado||'';
       document.getElementById('cxResposta').value=''; cxContar();
       document.getElementById('cxResultado').innerHTML='<div class="card"><h4>📚 Textos motivadores</h4>'+(casoBanco.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:6px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('')+'</div>';
-      toast('Caso dos temas guardados (500 no app)'); return;
+      toast('Caso pronto 📄'); return;
     }
   }catch(e){ console.warn(e); }
   if(IA.disponivel()){
@@ -12146,27 +12148,27 @@ async function cxTemasDoBanco(){
 function rdMostrarTemas(temas,fonte){
   var el=document.getElementById('rdTemasGerados');
   window._rdTemas=temas;
-  var h='<div class="card"><h4>🎯 Temas '+(fonte==='banco'?'guardados (500 no app)':'gerados pela IA')+'</h4>';
+  var h='<div class="card"><h4>🎯 Temas'+(fonte==='ia'?' gerados pela IA':'')+'</h4>';
   temas.forEach(function(t,i){
     h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="rdUsarTemaGerado('+i+')">Usar tema</button>'
       +(((t.textosMotivadores&&t.textosMotivadores.length)?t.textosMotivadores:(t.justificativa?[t.justificativa]:[])).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join(''))
       +'</div>';
   });
-  h+='<button class="btn ghost" onclick="rdGerarTemas()">🔁 Outros temas guardados</button>'
-    +'<button class="btn ghost" onclick="rdGerarTemasIA()">🤖 Pedir temas novos à IA</button></div>';
+  h+='<button class="btn ghost" onclick="rdGerarTemas()">🔁 Outros temas</button>'
+    +'<button class="btn ghost" onclick="rdGerarTemasIA()">🤖 Gerar tema com IA</button></div>';
   el.innerHTML=h;
 }
 function cxMostrarTemas(temas,fonte){
   var el=document.getElementById('cxTemasGerados');
   window._cxTemas=temas;
-  var h='<div class="card"><h4>🎯 Temas de estudo de caso '+(fonte==='banco'?'guardados (500 no app)':'gerados pela IA')+'</h4>';
+  var h='<div class="card"><h4>🎯 Temas de estudo de caso'+(fonte==='ia'?' gerados pela IA':'')+'</h4>';
   temas.forEach(function(t,i){
     h+='<div class="rd-item" style="margin-bottom:10px"><b>'+escapeHtml(t.tema)+'</b><button class="pill" style="margin-left:8px" onclick="cxUsarTema('+i+')">Usar caso</button><div class="muted" style="margin-top:7px">'+escapeHtml(t.enunciado||'')+'</div>'
       +(t.textosMotivadores||[]).map(function(x,j){return '<div class="muted" style="margin-top:5px">📄 Texto motivador '+(j+1)+': '+escapeHtml(String(x).replace(/\s+/g,' '))+'</div>';}).join('')
       +'</div>';
   });
-  h+='<button class="btn ghost" onclick="cxGerarTemas()">🔁 Outros temas guardados</button>'
-    +'<button class="btn ghost" onclick="cxGerarTemasIA()">🤖 Pedir temas novos à IA</button></div>';
+  h+='<button class="btn ghost" onclick="cxGerarTemas()">🔁 Outros temas</button>'
+    +'<button class="btn ghost" onclick="cxGerarTemasIA()">🤖 Gerar tema com IA</button></div>';
   el.innerHTML=h;
 }
 async function rdGerarTemasIA(){
@@ -12175,7 +12177,7 @@ async function rdGerarTemasIA(){
   var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
   try{var r=await IA.chamar('ia-corrigir-redacao',{acao:'gerar_temas',tipo:tipo,banca:banca,cargo:cargo,concurso:concurso});if(r.temas&&r.temas.length)rdMostrarTemas(r.temas,'ia');else throw new Error('sem temas');}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 async function rdGerarTemas(){
-  var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Buscando temas guardados...</div>';
+  var el=document.getElementById('rdTemasGerados'); el.innerHTML='<div class="card">⏳ Buscando temas...</div>';
   try{ var temas=await rdTemasDoBanco(); if(temas&&temas.length){ rdMostrarTemas(temas,'banco'); return; } }catch(e){ console.warn(e); }
   return rdGerarTemasIA();
 }
@@ -12197,7 +12199,7 @@ async function cxGerarTemasIA(){
   var el=document.getElementById('cxTemasGerados');el.innerHTML='<div class="card">⏳ Gerando temas e textos motivadores...</div>';
   try{var r=await IA.chamar('ia-avaliar-caso',{acao:'gerar_temas',tipo:document.getElementById('cxTipo').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',cargo:document.getElementById('cxCargo').value.trim(),concurso:(document.getElementById('cxConcurso')||{}).value||''});if(r.temas&&r.temas.length)cxMostrarTemas(r.temas,'ia');else throw new Error('sem temas');}catch(e){el.innerHTML='';toast('Não consegui gerar os temas agora');}}
 async function cxGerarTemas(){
-  var el=document.getElementById('cxTemasGerados'); el.innerHTML='<div class="card">⏳ Buscando temas guardados...</div>';
+  var el=document.getElementById('cxTemasGerados'); el.innerHTML='<div class="card">⏳ Buscando temas...</div>';
   try{ var temas=await cxTemasDoBanco(); if(temas&&temas.length){ cxMostrarTemas(temas,'banco'); return; } }catch(e){ console.warn(e); }
   return cxGerarTemasIA();
 }
