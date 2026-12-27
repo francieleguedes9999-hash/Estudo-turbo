@@ -685,7 +685,9 @@ window.carregarDadosPesados=function(){
     });});
   },Promise.resolve()).then(function(){
     /* Se o banco de questoes ja tinha montado sem os dados locais, remonta. */
+    try{ if(typeof qbRecarregarDadosLocais==='function') qbRecarregarDadosLocais(); }catch(e){}
     try{ if(typeof qbMetaCarregada!=='undefined' && qbMetaCarregada && typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(true); }catch(e){}
+    try{ if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(true); }catch(e){}
     try{ if(typeof renderToolGrid==='function') renderToolGrid(); }catch(e){}
   });
   return window.__etDadosPromise;
@@ -726,11 +728,12 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="login-bottom">
     <div id="emailForm" class="email-form">
       <input class="login-input" id="loginNome" placeholder="Seu nome (só para criar conta nova)">
-      <input class="login-input" id="loginEmail" placeholder="E-mail" type="email">
-      <input class="login-input" id="loginSenha" placeholder="Senha" type="password">
+      <input class="login-input" id="loginEmail" placeholder="E-mail" type="email" onkeydown="if(event.key==='Enter'){var s=document.getElementById('loginSenha'); if(s&&s.value)loginComEmail(); else if(s)s.focus();}">
+      <input class="login-input" id="loginSenha" placeholder="Senha" type="password" onkeydown="if(event.key==='Enter')loginComEmail()">
       <button class="oauth-btn primary" id="btnEntrarEmail" onclick="loginComEmail()">Entrar</button>
       <button class="oauth-btn" id="btnCriarConta" onclick="loginComEmail('cadastro')" style="margin-top:-2px">✨ Criar conta nova</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="esqueciSenha()">🔑 Esqueci minha senha</button>
+      <button class="oauth-btn" style="margin-top:-2px" onclick="reenviarConfirmacao()">📩 Reenviar e-mail de confirmação</button>
       <button class="oauth-btn" style="margin-top:-2px" onclick="toggleEmailForm()">← Voltar</button>
     </div>
     <div id="oauthButtons">
@@ -2426,7 +2429,7 @@ async function reenviarConfirmacao(){
 async function esqueciSenha(){
   var email=document.getElementById('loginEmail').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Digite seu e-mail acima primeiro'); return; }
-  try{ localStorage.setItem('et_redefinir_senha','1'); }catch(e){}
+  try{ localStorage.setItem('et_redefinir_senha',String(Date.now())); }catch(e){}
   try{ await Cloud.init(); if(!Cloud.client) throw 0; }catch(e){ toast('Não consegui conectar agora'); return; }
   var r=await Cloud.client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?redefinir=1'});
   if(r.error){ try{ localStorage.removeItem('et_redefinir_senha'); }catch(e){} }
@@ -2436,7 +2439,7 @@ async function esqueciSenha(){
 function veioDeRedefinicao(){
   try{
     if(window.__etRedefinir) return true;
-    if(localStorage.getItem('et_redefinir_senha')==='1') return true;
+    var _fr=Number(localStorage.getItem('et_redefinir_senha')||0); if(_fr && Date.now()-_fr<2*60*60*1000 && (location.search.indexOf('redefinir=1')>=0 || (location.hash||'').indexOf('type=recovery')>=0)) return true;
     var q=new URLSearchParams(location.search);
     if(q.get('redefinir')==='1') return true;
     if(q.get('type')==='recovery') return true;
@@ -2796,8 +2799,9 @@ function renderToolGrid(){
   }).join('') + (function(){ var tm=TOOLS.find(function(t){return t.id==='musica';}); return tm?card(tm):''; })();
 }
 function navigate(id){
+  var _alvo=document.getElementById(id); if(!_alvo) return;
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
-  document.getElementById(id).classList.add('active');
+  _alvo.classList.add('active');
   currentScreen=id;
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
@@ -5985,6 +5989,7 @@ function qgSetIdioma(l){
 }
 function qgCheckOutro(){
   var sel=document.getElementById('qgTipoProva');
+  if(!sel) return;
   var ehOutro = sel.selectedIndex===sel.options.length-1;
   var ehConcurso = sel.selectedIndex===1;
   document.getElementById('qgBoxOutro').style.display = ehOutro ? 'block' : 'none';
@@ -6239,6 +6244,19 @@ if(window.QB_ANULADAS_EXTRA) Object.assign(QB_ANULADAS,window.QB_ANULADAS_EXTRA)
 if(window.QB_NUMERO_CORRIGIDO_EXTRA) Object.assign(QB_NUMERO_CORRIGIDO,window.QB_NUMERO_CORRIGIDO_EXTRA);
 if(window.QB_MATERIA_CORRIGIDA_EXTRA) Object.assign(QB_MATERIA_CORRIGIDA,window.QB_MATERIA_CORRIGIDA_EXTRA);
 if(window.QB_TEXTOS_BASE_EXTRA) Object.assign(QB_TEXTOS_BASE,window.QB_TEXTOS_BASE_EXTRA);
+function qbRecarregarDadosLocais(){
+  QB_PROVAS_EXTRA=window.QB_PROVAS_EXTRA||QB_PROVAS_EXTRA;
+  QB_PROVAS_VERIFICADAS=window.QB_PROVAS_VERIFICADAS||QB_PROVAS_VERIFICADAS;
+  QB_PROVA_ESTRANHOS=window.QB_PROVA_ESTRANHOS||QB_PROVA_ESTRANHOS;
+  QB_PROVA_IDS_VALIDOS=window.QB_PROVA_IDS_VALIDOS||QB_PROVA_IDS_VALIDOS;
+  if(window.QB_GABARITO_CORRIGIDO_EXTRA) Object.assign(QB_GABARITO_CORRIGIDO,window.QB_GABARITO_CORRIGIDO_EXTRA);
+  if(window.QB_ANULADAS_EXTRA) Object.assign(QB_ANULADAS,window.QB_ANULADAS_EXTRA);
+  if(window.QB_NUMERO_CORRIGIDO_EXTRA) Object.assign(QB_NUMERO_CORRIGIDO,window.QB_NUMERO_CORRIGIDO_EXTRA);
+  if(window.QB_MATERIA_CORRIGIDA_EXTRA) Object.assign(QB_MATERIA_CORRIGIDA,window.QB_MATERIA_CORRIGIDA_EXTRA);
+  if(window.QB_TEXTOS_BASE_EXTRA) Object.assign(QB_TEXTOS_BASE,window.QB_TEXTOS_BASE_EXTRA);
+  if(typeof _qbEmbarcadasCache!=='undefined') _qbEmbarcadasCache=null;
+  if(typeof qbMeta!=='undefined') qbMeta.forEach(function(m){ delete m._pcBase; });
+}
 function qbLimparTextoBase(tb){
   var t=String(tb||'').replace(/\s+/g,' ').trim();
   if(!t) return '';
@@ -7483,6 +7501,7 @@ function pcMaisFrequente(valores){
   return melhor;
 }
 function pcMontarProvas(){
+  try{ qbRecarregarDadosLocais(); }catch(e){}
   /* A lista de provas é montada dos dados leves que o banco de questões
      já carregou (qbMeta: já sem repetidas e sem questão de interpretação
      sem o texto). As questões completas só são buscadas ao começar, e só
@@ -7818,7 +7837,7 @@ async function pcComentarIA(){
   var r=null,erro=null;
   /* ia-analisar-gabarito exige arquivo/texto da prova e recusava este
      payload (400 reproduzido): comenta pela funcao de caso, que responde. */
-  try{r=await IA.chamar('ia-avaliar-caso',{enunciado:payload.instrucao+'\n\n'+JSON.stringify(revisar),resposta:'Comente cada questão errada ou em branco.',instrucao:payload.instrucao},{timeoutMs:90000});}
+  try{r=await IA.chamar('ia-avaliar-caso',{acao:'comentar_gabarito',questoes:revisar,prova:payload.prova,enunciado:payload.instrucao+'\n\n'+JSON.stringify(revisar),resposta:'Comente cada questão errada ou em branco.',instrucao:payload.instrucao},{timeoutMs:90000});}
   catch(e){erro=e;}
   if(!r){out.innerHTML='<div class="muted">⚠️ A IA não respondeu agora. O gabarito com as explicações continua abaixo; tente de novo em instantes.</div>';return;}
   var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
@@ -9655,7 +9674,7 @@ function renderPremium(){
       lista+
       ((cfg.playSku||cfg.checkoutUrl)
         ? '<button class="btn" onclick="assinarPremium()">👑 Quero ser Premium</button>'
-        : '<button class="btn" disabled style="opacity:.65">👑 Premium em breve</button>')+
+        : '<button class="btn" style="opacity:.85" onclick="toast(\'👑 Premium em breve! Estamos finalizando a assinatura na Play Store.\')">👑 Premium em breve</button>')+
       '<button class="btn ghost" onclick="restaurarPremium()">🔄 Já assinei — atualizar</button></div>';
   }
   if(podeTestarAnuncios()){
@@ -9676,6 +9695,7 @@ function alternarPremiumTeste(){
   DB.premium={ativo:!isPremium(), ate:null}; salvar(); renderPremium(); renderTemas(); toast(isPremium()?'Premium ativado (teste)':'Premium desativado (teste)');
 }
 async function restaurarPremium(){
+  try{ await Cloud.init(); }catch(e){}
   if(!Cloud.enabled||!Cloud.session){ toast('Entre com sua conta para atualizar o status'); return; }
   await Cloud.pullProfile(); renderPremium(); renderTemas();
   toast(isPremium()?'👑 Premium ativo!':'Nenhuma assinatura ativa encontrada');
@@ -11729,8 +11749,8 @@ var IA={
       }
       if(r.status===401) throw new Error('LOGIN_NECESSARIO');
     }
-    if(r.status>=500){ /* falha temporaria do servidor: repete uma vez */
-      await new Promise(function(res){setTimeout(res,1200);});
+    for(var _tent5=0;r.status>=500&&_tent5<2;_tent5++){ /* falha temporaria: repete ate 2x */
+      await new Promise(function(res){setTimeout(res,1200+_tent5*1800);});
       try{ var _r5=await tentar(sess?sess.access_token:null); if(_r5.status<500) r=_r5; }catch(_){}
     }
     var raw=''; try{ raw=await r.text(); }catch(_){ raw=''; }
@@ -12255,6 +12275,7 @@ async function cxAvaliarIA(){
   try{
     var dadosCaso={tipo:document.getElementById('cxTipo').value,cargo:document.getElementById('cxCargo').value.trim(),nivel:document.getElementById('cxEscol').value,materia:document.getElementById('cxMateria').value.trim(),assunto:document.getElementById('cxAssunto').value.trim(),banca:(document.getElementById('cxBanca')||{}).value||'',concurso:(document.getElementById('cxConcurso')||{}).value||''};
     var r=await IA.chamar('ia-avaliar-caso',Object.assign({enunciado:enun,resposta:resp,pedirIdeias:true,instrucaoIdeias:'Além da avaliação, retorne o que a pessoa poderia ter colocado: fundamentos, artigos/lei, teses e estrutura da resposta ideal.'},dadosCaso));
+    if(r&&r.nota!=null){ var _n=Number(r.nota); if(!isNaN(_n)) r.nota=_n<=10?Math.round(_n*10*10)/10:Math.min(100,_n); }
     var ideiasCaso=await obterIdeiasCaso(r,dadosCaso,enun,resp);
     var h='<div class="card"><h4>📋 Avaliação (por IA)</h4><div class="statgrid"><div class="statbox"><b class="rd-score">'+r.nota+'<span style="font-size:13px;color:var(--ink-faint)"> /100</span></b><small>nota da IA</small></div></div></div>';
     (r.criterios||[]).forEach(function(c){ var cls=c.nota>=c.max*0.8?'ok':c.nota>=c.max*0.4?'warn':'bad'; h+='<div class="card"><div class="rd-item '+cls+'"><div style="display:flex;justify-content:space-between;font-weight:700"><span>'+escapeHtml(c.nome)+'</span><span>'+c.nota+'/'+c.max+'</span></div>'+(c.comentario?'<div class="muted" style="margin-top:4px">'+escapeHtml(c.comentario)+'</div>':'')+'</div></div>'; });
@@ -12436,7 +12457,7 @@ async function qfCorrigir(){
   var r=null,erro=null;
   for(var tentativa=0;tentativa<2&&!r;tentativa++){
     try{
-      var resp=await IA.chamar('ia-avaliar-caso',{enunciado:textoOCR,resposta:'Alternativa marcada: '+_qfMarcada,instrucao:instrucaoQF},{timeoutMs:120000});
+      var resp=await IA.chamar('ia-avaliar-caso',{acao:'corrigir_questao',enunciado:textoOCR,marcada:_qfMarcada,resposta:'Alternativa marcada: '+_qfMarcada,instrucao:instrucaoQF},{timeoutMs:120000});
       var inter=qfInterpretar(resp,_qfMarcada);
       if(inter && !inter.contradicao) r=inter;
       else if(tentativa===1) r=inter; // segunda vez: usa sem veredito se ainda contradizer
@@ -13061,9 +13082,8 @@ function textoTimerReset(k){var t=textoTimers[k];t.on=false;clearInterval(t.t);t
 document.addEventListener('DOMContentLoaded', function(){
   try{ var _sp=document.getElementById('etSplash'); if(_sp) _sp.remove(); }catch(e){}
   try{ history.replaceState({s:'screen-home'},''); }catch(e){}
-  iniciarUndo();
-  qgCheckOutro();
-  carregar();
+  try{ iniciarUndo(); }catch(e){}
+  try{ carregar(); }catch(e){}
   restaurarRascunhoEdital();
   garantirCiclosDoDia();
   if(DB.pomoCiclosData) document.getElementById('pomoCiclos').textContent='Ciclos concluídos hoje: '+(DB.pomoCiclosData.ciclos||0);

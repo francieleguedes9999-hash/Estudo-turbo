@@ -13,3 +13,6 @@ sql-*/
 android-admob/
 __pycache__/
 leva*/
+
+gerar-*.js
+*.ts
