@@ -967,7 +967,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <div id="cronoAnuncio" style="margin:0 16px"></div>
     <div id="l3CronoReorganizar"></div>
     <details class="cr-fechado" id="cronoPlanosBox">
-      <summary><span>📚</span><span>Meus planos<small>Trocar, criar ou cuidar do plano atual</small></span><span class="seta">⌄</span></summary>
+      <summary><span>📚</span><span>Meus planos<small>Trocar, criar ou cuidar do plano atual</small></span><span class="seta">▾</span></summary>
       <div class="cr-fechado-corpo">
         <div id="listaCronogramas"></div>
         <button type="button" class="btn" onclick="navigate('screen-gerar')">➕ Criar novo cronograma</button>
@@ -993,7 +993,7 @@ document.addEventListener('DOMContentLoaded',function(){
       <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-foto" onclick="qAlternarSecao('foto')">
         <span class="q-acc-ico">📸</span>
         <span class="q-acc-txt"><b>Correção de questão com IA</b><span>Foto ou print da questão, com correção da IA</span></span>
-        <span class="q-acc-seta" aria-hidden="true">⌄</span>
+        <span class="q-acc-seta" aria-hidden="true">▾</span>
       </button>
       <div class="q-acc-body" id="qAccBody-foto">
       <div class="muted" style="margin-top:10px">Tire foto da questão da prova ou escolha um print da galeria, diga a alternativa que você marcou e a IA diz se acertou, qual era a certa e por quê.</div>
@@ -1021,7 +1021,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-desempenho" onclick="qAlternarSecao('desempenho')">
           <span class="q-acc-ico teal">📊</span>
           <span class="q-acc-txt"><b>Meu desempenho</b><span id="qDesempenhoResumo">Hoje, semana, mês e total</span></span>
-          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+          <span class="q-acc-seta" aria-hidden="true">▾</span>
         </button>
         <div class="q-acc-body" id="qAccBody-desempenho">
         <div id="qDesempenhoPeriodos" class="q-per-grid" aria-live="polite"></div>
@@ -1032,7 +1032,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-registro" onclick="qAlternarSecao('registro')">
           <span class="q-acc-ico gold">➕</span>
           <span class="q-acc-txt"><b>Novo registro e histórico</b><span>Anote questões feitas e veja registros anteriores</span></span>
-          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+          <span class="q-acc-seta" aria-hidden="true">▾</span>
         </button>
         <div class="q-acc-body" id="qAccBody-registro">
         <h4 data-i18n="quest_novo_h" style="margin-top:12px">➕ Novo registro de hoje</h4>
@@ -1064,7 +1064,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-banco" onclick="qAlternarSecao('banco')">
           <span class="q-acc-ico gold">🏛️</span>
           <span class="q-acc-txt"><b>Banco de questões reais</b><span>Por banca, concurso, cargo, nível, matéria e assunto</span></span>
-          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+          <span class="q-acc-seta" aria-hidden="true">▾</span>
         </button>
         <div class="q-acc-body" id="qAccBody-banco">
         <div id="qBancoRealCard">
@@ -1072,17 +1072,17 @@ document.addEventListener('DOMContentLoaded',function(){
         <div class="field-label">🔎 Pesquisar cargo, matéria, assunto, banca ou órgão</div>
         <input class="field" id="qbBusca" type="search" autocomplete="off" placeholder="Ex.: Auditor Fiscal, Português, Crase, INSS, Cebraspe…" oninput="qbBuscaMudou()">
         <div class="row" style="margin-top:4px">
-          <div><div class="field-label">Banca</div><button type="button" class="field" id="qbBancaBtn" onclick="qbAbrirPicker('banca')"><span>Todas as bancas</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbBanca" onchange="qbFiltroMudou()" style="display:none"><option value="">Todas as bancas</option></select></div>
-          <div><div class="field-label">Concurso / órgão</div><button type="button" class="field" id="qbOrgaoBtn" onclick="qbAbrirPicker('orgao')"><span>Todos os concursos/órgãos</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbOrgao" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os concursos/órgãos</option></select></div>
+          <div><div class="field-label">Banca</div><button type="button" class="field" id="qbBancaBtn" onclick="qbAbrirPicker('banca')"><span>Todas as bancas</span><span aria-hidden="true">▾</span></button><select class="field" id="qbBanca" onchange="qbFiltroMudou()" style="display:none"><option value="">Todas as bancas</option></select></div>
+          <div><div class="field-label">Concurso / órgão</div><button type="button" class="field" id="qbOrgaoBtn" onclick="qbAbrirPicker('orgao')"><span>Todos os concursos/órgãos</span><span aria-hidden="true">▾</span></button><select class="field" id="qbOrgao" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os concursos/órgãos</option></select></div>
         </div>
         <div class="field-label">Cargo</div>
-        <button type="button" class="field" id="qbCargoBtn" onclick="qbAbrirPicker('cargo')"><span>Todos os cargos</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbCargo" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os cargos</option></select>
+        <button type="button" class="field" id="qbCargoBtn" onclick="qbAbrirPicker('cargo')"><span>Todos os cargos</span><span aria-hidden="true">▾</span></button><select class="field" id="qbCargo" onchange="qbFiltroMudou()" style="display:none"><option value="">Todos os cargos</option></select>
         <div class="row">
           <div><div class="field-label">Nível de escolaridade</div><select class="field" id="qbNivel" onchange="qbFiltroMudou()"><option value="">Todos os níveis</option><option value="fundamental">Fundamental</option><option value="medio">Médio</option><option value="superior">Superior</option></select></div>
-          <div><div class="field-label">Matéria</div><button type="button" class="field" id="qbMateriaBtn" onclick="qbAbrirPicker('materia')"><span>Todas as matérias</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbMateria" onchange="qbFiltroMudou()" style="display:none"><option value="">Todas as matérias</option></select></div>
+          <div><div class="field-label">Matéria</div><button type="button" class="field" id="qbMateriaBtn" onclick="qbAbrirPicker('materia')"><span>Todas as matérias</span><span aria-hidden="true">▾</span></button><select class="field" id="qbMateria" onchange="qbFiltroMudou()" style="display:none"><option value="">Todas as matérias</option></select></div>
         </div>
         <div class="field-label">Assunto</div>
-        <button type="button" class="field" id="qbAssuntoBtn" onclick="qbAbrirPicker('assunto')"><span>Escolha uma matéria primeiro</span><span aria-hidden="true">⌄</span></button><select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled style="display:none"><option value="">Escolha uma matéria primeiro</option></select>
+        <button type="button" class="field" id="qbAssuntoBtn" onclick="qbAbrirPicker('assunto')"><span>Escolha uma matéria primeiro</span><span aria-hidden="true">▾</span></button><select class="field" id="qbAssunto" onchange="qbFiltroMudou()" disabled style="display:none"><option value="">Escolha uma matéria primeiro</option></select>
         <div class="row">
           <div><div class="field-label">Tipo de prova</div><select class="field" id="qbTipoProva" onchange="qbFiltroMudou()"><option value="concurso">Concurso</option><option value="enem">ENEM</option><option value="todas" selected>Todas as provas</option></select></div>
           <div><div class="field-label">Tipo de questão</div><select class="field" id="qbTipo" onchange="qbFiltroMudou()"><option value="">Todas</option><option value="certo_errado">Certo ou errado</option><option value="multipla">Múltipla escolha</option></select></div>
@@ -1120,11 +1120,73 @@ document.addEventListener('DOMContentLoaded',function(){
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('banco')">Fechar</button>
         </div>
       </div>
+      <div class="card q-acc" id="qAcc-ia">
+        <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-ia" onclick="qAlternarSecao('ia')">
+          <span class="q-acc-ico">🤖</span>
+          <span class="q-acc-txt"><b>Gerar questões com IA</b><span>Questões novas por matéria, assunto e banca</span></span>
+          <span class="q-acc-seta" aria-hidden="true">▾</span>
+        </button>
+        <div class="q-acc-body" id="qAccBody-ia">
+        <div id="qgTelaForm">
+        <div class="muted" style="margin-top:10px">A IA cria questões novas no estilo da banca que você escolher. Até 10 são livres; para gerar 20, assista a um anúncio premiado — Premium gera 20 direto.</div>
+        <div class="field-label">Matéria do seu cronograma</div>
+        <div class="row">
+          <select class="field" id="qgEditalMateria" onchange="qgEscolherEditalMateria()"><option value="">Matéria do cronograma…</option></select>
+          <select class="field" id="qgEditalTopico" onchange="qgEscolherEditalTopico()"><option value="">Tópico…</option></select>
+        </div>
+        <div class="field-label">Matéria</div>
+        <input class="field" id="qgMateria" placeholder="Ex.: Português, Direito Constitucional">
+        <div class="field-label">Assunto</div>
+        <input class="field" id="qgAssunto" placeholder="Ex.: Crase, Direitos fundamentais">
+        <div class="row">
+          <div><div class="field-label">Tipo de prova</div>
+          <select class="field" id="qgTipoProva" onchange="qgCheckOutro()"><option value="enem">ENEM</option><option value="concurso" selected>Concurso público</option><option value="outro">Outro…</option></select></div>
+          <div><div class="field-label">Banca</div>
+          <input class="field" id="qgBanca" placeholder="Ex.: Cebraspe, FGV, FCC"></div>
+        </div>
+        <div id="qgBoxOutro" style="display:none"><div class="field-label">Qual prova?</div><input class="field" id="qgOutroTipo" placeholder="Ex.: OAB, vestibular"></div>
+        <div id="qgBoxCargo">
+          <div class="row">
+            <div><div class="field-label">Cargo (opcional)</div><input class="field" id="qgCargo" placeholder="Ex.: Auditor Fiscal"></div>
+            <div><div class="field-label">Escolaridade</div>
+            <select class="field" id="qgEscol"><option>Ensino médio</option><option selected>Ensino superior</option><option>Ensino fundamental</option></select></div>
+          </div>
+        </div>
+        <div class="row">
+          <div><div class="field-label">Tipo de questão</div>
+          <select class="field" id="qgTipoQ"><option value="multipla" selected>Múltipla escolha (A–E)</option><option value="ce">Certo ou errado</option></select></div>
+          <div><div class="field-label">Nível</div>
+          <select class="field" id="qgNivel"><option value="medio">Médio</option><option value="superior" selected>Superior</option><option value="fundamental">Fundamental</option></select></div>
+        </div>
+        <div class="row">
+          <div><div class="field-label">Quantidade</div>
+          <select class="field" id="qgQtd"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="20">20 questões</option></select></div>
+          <div><div class="field-label">Quais questões</div>
+          <select class="field" id="qgFiltro"><option value="novas" selected>✨ Novas</option><option value="todas">Todas</option><option value="erradas">❌ As que eu errei</option></select></div>
+        </div>
+        <div class="field-label">Modo</div>
+        <div class="pillrow">
+          <span class="pill on" id="qgModo-treino" onclick="qgSetModo('treino')">🎯 Treino (correção na hora)</span>
+          <span class="pill" id="qgModo-simulado" onclick="qgSetModo('simulado')">⏱️ Simulado</span>
+        </div>
+        <div class="field-label">Idioma</div>
+        <div class="pillrow">
+          <span class="pill on" id="qgLang-pt" onclick="qgSetIdioma('pt')">Português</span>
+          <span class="pill" id="qgLang-en" onclick="qgSetIdioma('en')">English</span>
+          <span class="pill" id="qgLang-es" onclick="qgSetIdioma('es')">Español</span>
+        </div>
+        <div id="qgLoadingIA" class="muted" style="display:none;margin-top:12px">🤖 Gerando suas questões… pode levar alguns segundos.</div>
+        <button type="button" class="btn" style="margin-top:12px" onclick="qgGerar()">⚡ Gerar questões</button>
+        <button type="button" class="btn ghost" id="qgBtnPremiado" style="margin-top:8px" onclick="qgGerar20ComAnuncio()">📺 Assistir anúncio e gerar 20 questões</button>
+        </div>
+        <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('ia')">Fechar</button>
+        </div>
+      </div>
       <div class="card q-acc" id="qAcc-prova">
         <button type="button" class="q-acc-head" aria-expanded="false" aria-controls="qAccBody-prova" onclick="qAlternarSecao('prova')">
           <span class="q-acc-ico teal">📝</span>
           <span class="q-acc-txt"><b>Fazer prova completa (simulado)</b><span>Prova inteira do cargo que você almeja, com cronômetro</span></span>
-          <span class="q-acc-seta" aria-hidden="true">⌄</span>
+          <span class="q-acc-seta" aria-hidden="true">▾</span>
         </button>
         <div class="q-acc-body" id="qAccBody-prova">
       <div id="pcCard">
@@ -1188,7 +1250,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
   <div class="screen" id="screen-redacao">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_redacao_l">Corretor de Redação</h2><div class="sub">Nota estimada, erros e sugestões</div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Para qual prova?</b><span>Tipo de prova, cargo, banca e tema</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Para qual prova?</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Para qual prova?</b><span>Tipo de prova, cargo, banca e tema</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Para qual prova?</h4>
       <div class="field-label">Tipo de prova</div>
       <select class="field" id="rdTipo" onchange="window._rdTipoEscolhido=true;rdToggleCargo()"><option value="enem">ENEM</option><option value="concurso">Concurso Público</option><option value="vestibular">Vestibular</option><option value="outro">Outro</option></select>
       <div id="rdBoxCargo" style="display:none">
@@ -1212,7 +1274,7 @@ document.addEventListener('DOMContentLoaded',function(){
       <h4>✍️ Sua redação</h4>
       <div class="pillrow"><span class="pill" onclick="textoTimerStart('rd')">▶️ Cronômetro</span><span class="pill" onclick="textoTimerReset('rd')">↺ Zerar</span><span class="pill" id="rdTimer">00:00:00</span></div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span>📁 Enviar arquivo (.txt, .md, .pdf)</span><input type="file" onclick="toast('Abrindo seletor de arquivos...')" onchange="handleTextoUpload(event,'rdTexto',rdContar)"></div>
-      <details class="upload-ajuda"><summary>❓ Como funciona? Ver exemplo ⌄</summary><div class="ua-corpo">Você escolhe o jeito mais fácil:<br><b>1. Colar no app:</b> copie o texto de onde ele estiver e cole na caixa da redação, aqui embaixo. Não precisa criar arquivo nenhum.<br><b>2. Enviar arquivo:</b> se a redação já está salva no celular ou no computador (passe para o celular antes), toque em “Enviar arquivo” e escolha o arquivo. O texto entra sozinho na caixa.<br>Arquivo <b>.txt</b> é um arquivo só de texto, sem formatação — dá para fazer no Bloco de Notas do computador ou em qualquer aplicativo de notas, salvando com final <b>.txt</b>. Separe os parágrafos com uma linha em branco, assim:<div class="ua-exemplo">minha-redacao.txt
+      <details class="upload-ajuda"><summary>❓ Como funciona? Ver exemplo ▾</summary><div class="ua-corpo">Você escolhe o jeito mais fácil:<br><b>1. Colar no app:</b> copie o texto de onde ele estiver e cole na caixa da redação, aqui embaixo. Não precisa criar arquivo nenhum.<br><b>2. Enviar arquivo:</b> se a redação já está salva no celular ou no computador (passe para o celular antes), toque em “Enviar arquivo” e escolha o arquivo. O texto entra sozinho na caixa.<br>Arquivo <b>.txt</b> é um arquivo só de texto, sem formatação — dá para fazer no Bloco de Notas do computador ou em qualquer aplicativo de notas, salvando com final <b>.txt</b>. Separe os parágrafos com uma linha em branco, assim:<div class="ua-exemplo">minha-redacao.txt
 
 A desinformação se espalha rápido nas redes sociais e prejudica a sociedade.
 
@@ -1230,12 +1292,12 @@ Para combater esse problema, é preciso investir em educação e checagem de fat
       <button class="btn ghost" onclick="rdLimpar()">🗑️ Limpar</button>
     </div>
     <div id="rdResultado"></div>
-<div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗂️</span><span class="q-acc-txt"><b>Histórico</b><span>Suas correções anteriores</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div id="rdHistorico"></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="redacao" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗂️</span><span class="q-acc-txt"><b>Histórico</b><span>Suas correções anteriores</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div id="rdHistorico"></div></div></div>
   </div>
 
   <div class="screen" id="screen-caso">
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="tool_caso_l">Estudo de Caso</h2><div class="sub">Treine questões discursivas e casos práticos</div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="caso" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Contexto</b><span>Tipo de prova, cargo, matéria e banca</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Contexto</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="caso" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Contexto</b><span>Tipo de prova, cargo, matéria e banca</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card"><h4>🎯 Contexto</h4>
       <div class="field-label">Tipo de prova</div>
       <select class="field" id="cxTipo" onchange="cxToggleCargo()"><option value="concurso">Concurso Público</option><option value="enem">ENEM</option><option value="vestibular">Vestibular</option><option value="oab">OAB</option><option value="outro">Outro</option></select>
       <div id="cxBoxCargo">
@@ -1263,7 +1325,7 @@ Para combater esse problema, é preciso investir em educação e checagem de fat
       <h4>📄 Enunciado do caso</h4>
       <div class="muted" style="margin-bottom:8px">Gere um caso acima, cole o de uma prova ou envie o arquivo.</div>
       <div class="btn ghost upload-btn file-wrap" style="justify-content:center"><span>📁 Enviar arquivo (.txt, .md, .pdf)</span><input type="file" onclick="toast('Abrindo seletor de arquivos...')" onchange="handleTextoUpload(event,'cxEnunciado',null)"></div>
-      <details class="upload-ajuda"><summary>❓ Como funciona? Ver exemplo ⌄</summary><div class="ua-corpo">Você escolhe o jeito mais fácil:<br><b>1. Colar no app:</b> copie o enunciado de onde ele estiver e cole na caixa aqui embaixo. Não precisa criar arquivo nenhum.<br><b>2. Enviar arquivo:</b> se o enunciado já está salvo no celular ou no computador (passe para o celular antes), toque em “Enviar arquivo” e escolha o arquivo. O texto entra sozinho na caixa.<br>Arquivo <b>.txt</b> é um arquivo só de texto, sem formatação — dá para fazer no Bloco de Notas do computador ou em qualquer aplicativo de notas, salvando com final <b>.txt</b>. É só escrever o enunciado, assim:<div class="ua-exemplo">meu-caso.txt
+      <details class="upload-ajuda"><summary>❓ Como funciona? Ver exemplo ▾</summary><div class="ua-corpo">Você escolhe o jeito mais fácil:<br><b>1. Colar no app:</b> copie o enunciado de onde ele estiver e cole na caixa aqui embaixo. Não precisa criar arquivo nenhum.<br><b>2. Enviar arquivo:</b> se o enunciado já está salvo no celular ou no computador (passe para o celular antes), toque em “Enviar arquivo” e escolha o arquivo. O texto entra sozinho na caixa.<br>Arquivo <b>.txt</b> é um arquivo só de texto, sem formatação — dá para fazer no Bloco de Notas do computador ou em qualquer aplicativo de notas, salvando com final <b>.txt</b>. É só escrever o enunciado, assim:<div class="ua-exemplo">meu-caso.txt
 
 João, servidor público, foi demitido sem processo administrativo. Ele pode ser reintegrado ao cargo? Fundamente.</div></div></details>
       <textarea class="field" id="cxEnunciado" style="min-height:150px;margin-top:10px" placeholder="Cole aqui o enunciado do caso..."></textarea>
@@ -1279,7 +1341,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="cxLimpar()">🗑️ Novo caso</button>
     </div>
     <div id="cxResultado"></div>
-<div class="card q-acc lx-acc" data-lx-grupo="caso" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗂️</span><span class="q-acc-txt"><b>Histórico</b><span>Casos que você já fez</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div id="cxHistorico"></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="caso" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗂️</span><span class="q-acc-txt"><b>Histórico</b><span>Casos que você já fez</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div id="cxHistorico"></div></div></div>
   </div>
 
   <div class="screen" id="screen-premium">
@@ -1390,7 +1452,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="rkSalvarPerfil()">💾 Salvar nome</button>
     </div>
 
-<div class="card q-acc lx-acc" data-lx-grupo="ranking" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">⭐</span><span class="q-acc-txt"><b>Como ganhar pontos (XP)</b><span>Regras de pontos e níveis</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card">
+<div class="card q-acc lx-acc" data-lx-grupo="ranking" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">⭐</span><span class="q-acc-txt"><b>Como ganhar pontos (XP)</b><span>Regras de pontos e níveis</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card">
       <div class="rk-card-head"><div class="rk-ico gold">⭐</div><div><h4 class="rk-title">Como ganhar pontos (XP)</h4><div class="rk-sub">Cada atividade de estudo vira XP e faz você subir de nível:</div></div></div>
       <div class="rk-niveis"><span>🌱 Iniciante</span><span>📚 Estudante</span><span>🔥 Focado</span><span>⚡ Turbo</span><span>🏆 Aprovado em formação</span><span>👑 Lenda</span></div>
       <div class="rk-xp-grid">
@@ -1518,7 +1580,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="muted" style="margin-top:8px" id="seqFalta">Faltam 7 dias para o troféu da semana</div>
     </div>
     <div id="seqAnuncio" style="margin:0 16px"></div>
-<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔔</span><span class="q-acc-txt"><b>Lembrete</b><span>Aviso diário para manter a sequência</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="lembreteCard"><h4>🔔 Lembrete para manter a sequência</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🔔</span><span class="q-acc-txt"><b>Lembrete</b><span>Aviso diário para manter a sequência</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card" id="lembreteCard"><h4>🔔 Lembrete para manter a sequência</h4>
       <div class="muted">Um aviso por dia, com a figurinha do seu tema e uma mensagem, só se você ainda não tiver estudado.</div>
       <div id="lembretePrevia" style="margin-top:12px"></div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
@@ -1528,9 +1590,9 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="muted" id="lembreteStatus" style="margin-top:10px"></div>
       <button class="btn ghost" onclick="testarLembrete()">🔔 Enviar notificação de teste</button>
     </div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Meta diária</b><span>Minutos de estudo por dia</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="metaDiariaCard"><h4>🎯 Meta diária</h4><div id="metaDiariaConteudo" class="muted"></div></div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📊</span><span class="q-acc-txt"><b>Estatísticas de estudo</b><span>Suas horas de estudo</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="estatisticasCard"><h4>📊 Estatísticas de estudo</h4><div id="estatisticasConteudo" class="muted">Conclua tarefas do cronograma para ver suas horas aqui.</div></div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗓️</span><span class="q-acc-txt"><b>Outras visões</b><span>Últimos 14 dias e mapa de 30 dias</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="section-label"><h3 data-i18n="seq_14dias">ÚLTIMOS 14 DIAS</h3></div>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🎯</span><span class="q-acc-txt"><b>Meta diária</b><span>Minutos de estudo por dia</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card" id="metaDiariaCard"><h4>🎯 Meta diária</h4><div id="metaDiariaConteudo" class="muted"></div></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📊</span><span class="q-acc-txt"><b>Estatísticas de estudo</b><span>Suas horas de estudo</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card" id="estatisticasCard"><h4>📊 Estatísticas de estudo</h4><div id="estatisticasConteudo" class="muted">Conclua tarefas do cronograma para ver suas horas aqui.</div></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="seq" ><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🗓️</span><span class="q-acc-txt"><b>Outras visões</b><span>Últimos 14 dias e mapa de 30 dias</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="section-label"><h3 data-i18n="seq_14dias">ÚLTIMOS 14 DIAS</h3></div>
     <div class="cal-row" id="seqCal14"></div>
     <div class="section-label"><h3 data-i18n="seq_30dias">MAPA DE 30 DIAS</h3></div>
     <div class="heat" id="seqHeat30"></div></div></div>
@@ -1628,7 +1690,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <h3 style="margin-top:12px" id="perfilNome">—</h3>
       <div class="muted" id="perfilEmail">—</div>
     </div>
-    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">👤</span><span class="q-acc-txt"><b>Conta</b><span>Novo cronograma e Premium</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">👤</span><span class="q-acc-txt"><b>Conta</b><span>Novo cronograma e Premium</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="navigate('screen-gerar')" data-i18n="perfil_novo_crono">➕ Novo cronograma</button>
       <div class="field-label">🚀 Modo de uso do cronograma</div>
       <div class="pillrow">
@@ -1638,12 +1700,12 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="navigate('screen-premium')">👑 Premium — sem anúncios</button>
       <button class="btn ghost" onclick="criarOuTrocarSenha()">🔑 Criar ou trocar senha</button>
     </div></div>
-    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📱</span><span class="q-acc-txt"><b>App</b><span>Temas, primeiro uso e instalar</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📱</span><span class="q-acc-txt"><b>App</b><span>Temas, primeiro uso e instalar</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
     </div></div>
-    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">🌍 Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">🌍 Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
         <span class="pill on" id="appLang-pt" onclick="setIdiomaApp('pt')">🇧🇷 Português</span>
         <span class="pill" id="appLang-en" onclick="setIdiomaApp('en')">🇺🇸 English</span>
@@ -1652,14 +1714,14 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div id="idiomaAnuncio" style="margin:0 16px"></div>
     </div></div>
     <div id="l3PerfilExtra"></div>
-    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📄</span><span class="q-acc-txt"><b>Legal</b><span>Privacidade e termos de uso</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📄</span><span class="q-acc-txt"><b>Legal</b><span>Privacidade e termos de uso</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
       <button class="btn ghost" onclick="abrirLegal('privacidade')" data-i18n="perfil_privacidade">📄 Política de Privacidade</button>
       <button class="btn ghost" onclick="abrirLegal('termos')" data-i18n="perfil_termos">📃 Termos de Uso</button>
     </div></div>
     <div style="padding:4px 20px 0">
       <button class="btn ghost" onclick="confirmarAcao(T('modal_sair_titulo'),T('modal_sair_msg'),sair)" data-i18n="perfil_sair">🚪 Sair da conta</button>
     </div>
-    <div class="card q-acc lx-acc" data-lx-grupo="perfil" style="margin-top:28px;opacity:.92"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">⚠️</span><span class="q-acc-txt"><b>Excluir dados ou conta</b><span>Só se tiver certeza — pede confirmação</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil" style="margin-top:28px;opacity:.92"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">⚠️</span><span class="q-acc-txt"><b>Excluir dados ou conta</b><span>Só se tiver certeza — pede confirmação</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
       <div class="muted" style="line-height:1.55">Isso apaga seus dados de estudo. Não dá para desfazer. Se só quer sair, use o botão <b>Sair da conta</b> acima.</div>
       <button class="btn sm ghost" style="margin-top:10px;font-size:12.5px;color:#ff6b6b" onclick="apagarDesempenho()">🗑️ Apagar todo meu desempenho</button>
       <button class="btn sm ghost" style="margin-top:10px;font-size:12.5px;color:#ff6b6b" onclick="confirmarAcao(T('modal_apagar_titulo'),T('modal_apagar_msg'),apagarTudo,true)" data-i18n="perfil_apagar">🗑️ Apagar todos os dados</button>
@@ -1683,13 +1745,13 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="muted" id="pdfProgressoTexto" style="margin-top:4px"></div>
       <div id="pdfHistorico" style="margin-top:10px"></div>
     </div>
-<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfBiblioteca"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this);l3RenderBibliotecaPdf()"><span class="q-acc-ico">📚</span><span class="q-acc-txt"><b>Biblioteca de PDFs</b><span>Guardados neste aparelho + exportar marcações</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>📚 Biblioteca de PDFs</h4><div id="l3PdfBibliotecaLista" style="margin-top:8px"><div class="muted">Carregando…</div></div></div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfMarcacoes"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📌</span><span class="q-acc-txt"><b>Minhas marcações</b><span>Por matéria e assunto, com revisão em 1, 7 e 21 dias</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card"><h4>📌 Minhas marcações</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfBiblioteca"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this);l3RenderBibliotecaPdf()"><span class="q-acc-ico">📚</span><span class="q-acc-txt"><b>Biblioteca de PDFs</b><span>Guardados neste aparelho + exportar marcações</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card"><h4>📚 Biblioteca de PDFs</h4><div id="l3PdfBibliotecaLista" style="margin-top:8px"><div class="muted">Carregando…</div></div></div></div></div>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfMarcacoes"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">📌</span><span class="q-acc-txt"><b>Minhas marcações</b><span>Por matéria e assunto, com revisão em 1, 7 e 21 dias</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card"><h4>📌 Minhas marcações</h4>
       <div class="muted">Toque numa marcação para voltar à página dela.</div>
       <div id="pdfMarcadoresLista" style="margin-top:8px"></div>
       <div id="listaMarcacoesPdf" style="margin-top:8px"></div>
     </div></div></div>
-<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfTrecho"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">✂️</span><span class="q-acc-txt"><b>Trecho colado</b><span>Sem PDF aberto: cole e transforme em estudo</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body"><div class="card" id="pdfOpcoesTrecho"><h4>✂️ Trecho colado</h4>
+<div class="card q-acc lx-acc" data-lx-grupo="pdf" id="lxPdfTrecho"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">✂️</span><span class="q-acc-txt"><b>Trecho colado</b><span>Sem PDF aberto: cole e transforme em estudo</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body"><div class="card" id="pdfOpcoesTrecho"><h4>✂️ Trecho colado</h4>
       <textarea class="field" id="pdfTrechoInput" style="min-height:90px;margin-top:8px" placeholder="Cole um trecho do seu material..."></textarea>
       <div class="field-label">Marcar com marca-texto</div>
       <div class="pillrow">
@@ -2746,7 +2808,7 @@ function renderVideoaulas(){
     return '<div class="card q-acc'+(mi===0||busca?' aberta':'')+'">'
       +'<button type="button" class="q-acc-head" onclick="this.parentNode.classList.toggle(\'aberta\')">'
       +'<span class="q-acc-ico">📚</span><span class="q-acc-txt"><b>'+escapeHtml(mat)+'</b><span>'+itens.length+' assunto(s)</span></span>'
-      +'<span class="q-acc-seta" aria-hidden="true">⌄</span></button>'
+      +'<span class="q-acc-seta" aria-hidden="true">▾</span></button>'
       +'<div class="q-acc-body">'+itens.map(function(a){
         var idx=VIDEOAULAS.indexOf(a);
         return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vaAssistir('+idx+')">'
@@ -2794,7 +2856,7 @@ function renderToolGrid(){
     return '<div class="card q-acc lx-acc tool-grupo'+(aberta?' aberta':'')+'">'+
       '<button type="button" class="q-acc-head" aria-expanded="'+(aberta?'true':'false')+'" onclick="alternarGrupoFerramentas('+gi+')">'+
       '<span class="q-acc-ico">'+(typeof iconeTool==='function'?iconeTool({id:g.ids[0],icon:ico}):ico)+'</span><span class="q-acc-txt"><b>'+nome+'</b><span>'+itens.length+' ferramentas</span></span>'+
-      '<span class="q-acc-seta" aria-hidden="true">⌄</span></button>'+
+      '<span class="q-acc-seta" aria-hidden="true">▾</span></button>'+
       '<div class="q-acc-body"><div class="tool-grid-inner">'+itens.map(card).join('')+'</div></div></div>';
   }).join('') + (function(){ var tm=TOOLS.find(function(t){return t.id==='musica';}); return tm?card(tm):''; })();
 }
@@ -5564,7 +5626,7 @@ function renderCrono(){
   var matsProg=Object.keys(prog);
   var progHTML='';
   if(matsProg.length){
-    progHTML='<details class="cr-fechado"><summary><span>📊</span><span>Progresso por matéria<small>🔴 fraca e 🟢 forte, do jeito que você marcou</small></span><span class="seta">⌄</span></summary><div class="cr-fechado-corpo">'
+    progHTML='<details class="cr-fechado"><summary><span>📊</span><span>Progresso por matéria<small>🔴 fraca e 🟢 forte, do jeito que você marcou</small></span><span class="seta">▾</span></summary><div class="cr-fechado-corpo">'
       +matsProg.map(function(m){
         var pc=prog[m].total?Math.round(prog[m].feitas/prog[m].total*100):0;
         var nv=(ativo.niveisMaterias||{})[m];
@@ -5575,7 +5637,7 @@ function renderCrono(){
   }
 
   /* Todos os dias, fechado, para quem quiser ver/marcar qualquer dia */
-  var todosHTML='<details class="cr-fechado"><summary><span>📆</span><span>Todos os dias do plano<small>'+dias.length+' dias • abra só quando quiser</small></span><span class="seta">⌄</span></summary>'
+  var todosHTML='<details class="cr-fechado"><summary><span>📆</span><span>Todos os dias do plano<small>'+dias.length+' dias • abra só quando quiser</small></span><span class="seta">▾</span></summary>'
     +'<div class="cr-fechado-corpo">'
     +dias.map(function(d,di){
       var ts=d.tarefas||[], f=ts.filter(function(t){return t.estudada;}).length;
@@ -5870,6 +5932,7 @@ function qAbrirSecao(id,rolar){
   qAtualizarSecoes();
   if(id==='prova'&&typeof pcCarregarOpcoes==='function') pcCarregarOpcoes();
   if(id==='banco'&&typeof qbCarregarOpcoes==='function') qbCarregarOpcoes();
+  if(id==='ia'){ if(typeof qgPopularEdital==='function') qgPopularEdital(); if(typeof qgCheckOutro==='function') qgCheckOutro(); }
   if(rolar){
     var card=document.getElementById('qAcc-'+id);
     if(card) setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},30);
@@ -6010,8 +6073,9 @@ function qgStartTimer(){
 function qgIniciarProva(origem){
   window._intersticialQuestaoMostrado=false;
   mostrarAnuncioQuestao(origem);
-  qgMoverRodada('banco');
-  qAbrirPaginaResponder('Questões reais, uma de cada vez');
+  var _secao=(origem==='questoes-reais')?'banco':'ia';
+  qgMoverRodada(_secao);
+  qAbrirPaginaResponder(_secao==='banco'?'Questões reais, uma de cada vez':'Questões geradas com IA, uma de cada vez');
   qgSimuladoRestante=(qgModo==='simulado')?qgBanco.length*180:0;
   qgTela='prova';
   document.getElementById('qgTelaResult').style.display='none';
@@ -6335,7 +6399,7 @@ function qbTipoProvaDe(q){
 function qbTextoBaseHTML(q){
   var t=q&&q.textoBase?String(q.textoBase).trim():'';
   if(!t) return '';
-  return '<details class="qg-textobase" open><summary>📄 Texto da questão — toque para fechar ⌄</summary><div class="tb-corpo">'+escapeHtml(t)+'</div></details>';
+  return '<details class="qg-textobase" open><summary>📄 Texto da questão — toque para fechar ▾</summary><div class="tb-corpo">'+escapeHtml(t)+'</div></details>';
 }
 /* Separa o texto-base do comando. Três casos reais do banco:
    1) texto_base guardado (limpo da capa/instruções do caderno);
@@ -7181,7 +7245,7 @@ function qbAtualizarBotoesPicker(){
     if(sel.value){
       for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===sel.value){ rotulo=sel.options[i].textContent; break; } }
     }else if(campo==='assunto'&&sel.disabled) rotulo='Escolha uma matéria primeiro';
-    btn.innerHTML='<span>'+escapeHtml(rotulo)+'</span><span aria-hidden="true">⌄</span>';
+    btn.innerHTML='<span>'+escapeHtml(rotulo)+'</span><span aria-hidden="true">▾</span>';
   });
 }
 function qbAbrirPicker(campo){
@@ -7287,7 +7351,7 @@ function qbCarregarIndice(){
     return new Promise(function(resolve,reject){
       if(window.QB_INDICE_PARTES&&window.QB_INDICE_PARTES[i]){ resolve(); return; }
       var sc=document.createElement('script');
-      sc.src='qb-indice-'+(i+1)+'.js?v=202';
+      sc.src='qb-indice-'+(i+1)+'.js?v=204';
       sc.onload=function(){ resolve(); };
       sc.onerror=function(){ reject(new Error('indice parte '+(i+1))); };
       document.head.appendChild(sc);
@@ -7297,7 +7361,7 @@ function qbCarregarIndice(){
     if(partes.length<PARTES||!partes[0]) throw new Error('indice incompleto');
     var rows=[];
     for(var i=0;i<PARTES;i++){
-      if(!partes[i]||!partes[i].rows||partes[i].total!==partes[0].total||partes[i].maxId!==partes[0].maxId) throw new Error('indice incompleto');
+      if(!partes[i]||!partes[i].rows||(partes[i].total!=null&&partes[i].total!==partes[0].total)||(partes[i].maxId!=null&&partes[i].maxId!==partes[0].maxId)) throw new Error('indice incompleto');
       rows=rows.concat(partes[i].rows);
     }
     window.QB_INDICE={geradoEm:partes[0].geradoEm,total:partes[0].total,maxId:partes[0].maxId,dict:partes[0].dict,rows:rows};
@@ -8608,6 +8672,7 @@ function revisoesPendentes(){
 function renderRevisao(){
   var el=document.getElementById('revisaoConteudo');
   var pend=revisoesPendentes();
+  var fila=(typeof l3FilaRevisao==='function'?l3FilaRevisao():pend);
   if(!pend.length){
     var flashDev0=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); }).length;
     el.innerHTML=flashDev0
@@ -8620,7 +8685,7 @@ function renderRevisao(){
   var atrasadas=pend.filter(function(r){return r.atrasada;}).length;
   var flashDev=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); }).length;
   var titulos={1:'📌 REVISAR HOJE (1 DIA)', 7:'📌 REVISÃO DE 7 DIAS', 21:'📌 REVISÃO DE 21 DIAS'};
-  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+pend.length+' do cronograma/PDF/erros (já incluídas na fila acima)'+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s)':'')+(flashDev?' · 🧠 '+flashDev+' flashcard(s) para revisar':'')+'</div>'+
+  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+fila.length+' no total na fila única acima (cronograma/PDF/erros: '+pend.length+')'+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s)':'')+(flashDev?' · 🧠 '+flashDev+' flashcard(s) para revisar':'')+'</div>'+
     (flashDev?'<button class="btn" onclick="navigate(\'screen-flash\');setTimeout(iniciarRevisaoFlash,80)">🧠 Revisar flashcards de hoje</button>':'')+'</div>';
   [1,7,21].forEach(function(tipo){
     if(!grupos[tipo].length) return;
@@ -14362,7 +14427,7 @@ function l3RenderPerfilExtra(){
   var fonte=l3FonteAtual(), tam=l3TamanhoDB(), pct=Math.min(100,Math.round(tam/(5*1048576)*100));
   var opcoes=[[1,'Normal'],[1.12,'Grande'],[1.25,'Maior'],[1.4,'Bem grande']];
   var _perfilAberto=!!el.querySelector('.lx-acc.aberta');
-  el.innerHTML='<div class="card q-acc lx-acc'+(_perfilAberto?' aberta':'')+'" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="'+(_perfilAberto?'true':'false')+'" onclick="lxAlternar(this)"><span class="q-acc-ico">♿</span><span class="q-acc-txt"><b>Acessibilidade</b><span>Tamanho da fonte e armazenamento</span></span><span class="q-acc-seta" aria-hidden="true">⌄</span></button><div class="q-acc-body">'
+  el.innerHTML='<div class="card q-acc lx-acc'+(_perfilAberto?' aberta':'')+'" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="'+(_perfilAberto?'true':'false')+'" onclick="lxAlternar(this)"><span class="q-acc-ico">♿</span><span class="q-acc-txt"><b>Acessibilidade</b><span>Tamanho da fonte e armazenamento</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">'
     +'<h4>🔤 Tamanho da fonte do app</h4><div class="muted" style="margin-top:4px">Aumenta textos e botões em todas as telas. Fica salvo neste aparelho e na sua conta.</div>'
     +'<div class="pillrow" style="margin-top:10px">'+opcoes.map(function(o){
       return '<span class="pill'+(fonte===o[0]?' on':'')+'" onclick="l3AplicarFonte('+o[0]+',true)">'+o[1]+'</span>';
@@ -14925,7 +14990,9 @@ renderPremium=function(){
   var pronto=!!(cfg.PREMIUM&&(cfg.PREMIUM.playSku||cfg.PREMIUM.checkoutUrl));
   el.innerHTML+='<div class="card"><div class="muted">ℹ️ '+(pronto
     ? 'Premium disponível neste aparelho.'
-    : 'O Premium ainda não está disponível para compra. Por enquanto, você usa o app normalmente.')+'</div></div>';
+    : (typeof isPremium==='function'&&isPremium()
+      ? 'Você já tem o Premium ativo neste aparelho. A compra para novos assinantes ainda não abriu.'
+      : 'O Premium ainda não está disponível para compra. Por enquanto, você usa o app normalmente.'))+'</div></div>';
 };
 
 /* init 3b */

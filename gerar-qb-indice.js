@@ -45,7 +45,9 @@ vm.runInContext([
   extrair('function qbPrecisaTexto'),
   extrair('function qbCorteComando'),
   extrair('function qbLimparComando'),
+  extrair('function qbPareceTruncado'),
   extrair('function qbSepararTextoBase'),
+  extrair('function qbSepararTextoBaseInterno'),
   extrair('var QB_MATERIA_MAE='),
   extrair('var QB_ASSUNTO_PREFIXO='),
   extrair('var QB_ASSUNTO_CANONICO='),
@@ -144,7 +146,7 @@ async function fetchPaginaApos(lastId) {
   const porParte = Math.ceil(out.length / PARTES);
   let maior = 0;
   for (let p = 0; p < PARTES; p++) {
-    const parte = { rows: out.slice(p * porParte, (p + 1) * porParte) };
+    const parte = { rows: out.slice(p * porParte, (p + 1) * porParte), total: rows.length, maxId: maxId };
     if (p === 0) { parte.geradoEm = new Date().toISOString().slice(0, 10); parte.total = rows.length; parte.maxId = maxId; parte.dict = dict; parte.partes = PARTES; }
     const js = '/* Indice leve do banco de questoes, parte ' + (p + 1) + '/' + PARTES +
       ' (gerar-qb-indice.js): ' + rows.length + ' questoes, maxId ' + maxId + '. */\n' +
