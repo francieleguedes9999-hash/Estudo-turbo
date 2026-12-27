@@ -45,3 +45,14 @@ Colar cada `supabase-edge-ia-*.ts` na função correspondente
 (Edge Functions > função > Edit/Code > Deploy, manter Verify JWT).
 O núcleo comum está em `supabase-edge-rodizio-ias.ts` (referência;
 cada função já leva o núcleo embutido, pois o deploy é arquivo único).
+
+## Velocidade do gerador (2026-12-27)
+Reclamação: questões de IA demorando muito. `ia-gerar-questoes` agora:
+lotes de 5 em paralelo (10=2, 15=3, 20=4 ao mesmo tempo, espalhados
+entre as chaves rápidas), só Gemini Flash-Lite/Groq no lote
+(Cloudflare/NVIDIA/OpenRouter = reserva), corrida escalonada de 6s com
+cancelamento do perdedor, timeout 20s/tentativa e teto 40s no servidor,
+prompt curto, explicação de 1 frase, JSON mode, Gemini sem thinking,
+maxTokens proporcional ao lote. No app: banco IA com teto de 2,5s e no
+máximo 2 tentativas (antes 4, com esperas). Publicar a função de novo
+no Supabase para valer; o app v210 só reduz as repetições.

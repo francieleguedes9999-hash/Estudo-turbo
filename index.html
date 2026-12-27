@@ -7353,7 +7353,7 @@ function qbCarregarIndice(){
     return new Promise(function(resolve,reject){
       if(window.QB_INDICE_PARTES&&window.QB_INDICE_PARTES[i]){ resolve(); return; }
       var sc=document.createElement('script');
-      sc.src='qb-indice-'+(i+1)+'.js?v=209';
+      sc.src='qb-indice-'+(i+1)+'.js?v=210';
       sc.onload=function(){ resolve(); };
       sc.onerror=function(){ reject(new Error('indice parte '+(i+1))); };
       document.head.appendChild(sc);
@@ -12138,17 +12138,17 @@ async function qgGerarIA(mat,ass,banca,tipo,ctxExtra,tipoQ,qtd,nivel){
   /* A funcao de questoes falha de forma intermitente (500 apos ~30s
      reproduzido em 2026-12-26): tenta de novo sozinho, reduzindo a
      quantidade, antes de mostrar erro para quem esta logada. */
-  var doBanco=await qgBuscarBancoIA(mat,ass,tipoQ,qtd);
+  var doBanco=await Promise.race([qgBuscarBancoIA(mat,ass,tipoQ,qtd),new Promise(function(res){setTimeout(function(){res([]);},2500);})]);
   if(doBanco.length>=qtd) return doBanco.slice(0,qtd);
   var faltam=qtd-doBanco.length;
   var coletadas=[], ultimoErro=null;
-  for(var _tent=0;_tent<4 && doBanco.length+coletadas.length<qtd;_tent++){
+  for(var _tent=0;_tent<2 && doBanco.length+coletadas.length<qtd;_tent++){
     var _faltam=qtd-doBanco.length-coletadas.length;
     var _qtd=_tent===0?_faltam:Math.min(_faltam,10);
-    try{ var r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:_qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:60000});
+    try{ var r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:_qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:50000});
       if(r&&r.questoes&&r.questoes.length) coletadas=coletadas.concat(r.questoes);
-      else if(_tent<3) await new Promise(function(res){setTimeout(res,1200*(_tent+1));});
-    }catch(e){ ultimoErro=e; if(e&&e.message==='LOGIN_NECESSARIO') throw e; if(_tent<3) await new Promise(function(res){setTimeout(res,1200*(_tent+1));}); }
+      else if(_tent<1) await new Promise(function(res){setTimeout(res,400);});
+    }catch(e){ ultimoErro=e; if(e&&e.message==='LOGIN_NECESSARIO') throw e; if(_tent<1) await new Promise(function(res){setTimeout(res,400);}); }
   }
   if(!coletadas.length){ if(doBanco.length) return doBanco; throw ultimoErro||new Error('Resposta vazia da IA'); }
   var qs=coletadas.map(function(q,i){ return qgNormalizarQuestaoIA(q,tipoQ,i); });
