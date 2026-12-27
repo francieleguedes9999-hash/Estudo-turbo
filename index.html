@@ -9451,7 +9451,7 @@ function atualizarAnuncios(){
      sempre escondido, para não duplicar com o de baixo. */
   var ad=document.getElementById('adSlot'), banner=document.getElementById('premiumBanner');
   if(ad) ad.style.display='none';
-  if(banner) banner.style.display=(!isPremium() && !mostrar)?'flex':'none';
+  if(banner) banner.style.display=(!isPremium())?'flex':'none';
   /* Banner fixo embaixo em todas as telas do app. No Android, quando o
      banner de verdade entra, este espaço some e fica só o de verdade. */
   var fundo=document.getElementById('adBottom');
@@ -10852,8 +10852,8 @@ function toggleMarcadorPdf(){
   salvar(); renderMarcadoresPdf();
 }
 function renderMarcadoresPdf(){
-  var card=document.getElementById('pdfMarcadoresCard'), el=document.getElementById('pdfMarcadoresLista');
-  if(!card||!el) return;
+  var el=document.getElementById('pdfMarcadoresLista');
+  if(!el) return;
   var reg=leitorPdf.nome?garantirPdfLeitura()[leitorPdf.nome]:null;
   var lista=(reg&&Array.isArray(reg.marcadores))?reg.marcadores:[];
   /* card fechado (accordion): quem abre é a pessoa, tocando no título */
@@ -12100,7 +12100,7 @@ function qgNormalizarQuestaoIA(q,tipoQ,i){
   var v=q.correta;
   if(tipoQ==='ce'){
     if(typeof v==='number' && isFinite(v)) v=Math.trunc(v)===0?'Certo':'Errado';
-    else { v=String(v==null?'':v).trim(); if(/^0$|^(certo|true|verdadeiro)$/i.test(v)) v='Certo'; else v='Errado'; }
+    else { v=String(v==null?'':v).trim(); if(/^0$|^(certo|true|verdadeiro)$/i.test(v)) v='Certo'; else if(/^1$|^(errado|false|falso)$/i.test(v)) v='Errado'; else v=''; }
   }else{
     if(typeof v==='number' && isFinite(v)) v='ABCDE'[Math.max(0,Math.min(4,Math.trunc(v)))];
     v=String(v==null?'':v).trim();
@@ -12141,20 +12141,22 @@ async function qgGerarIA(mat,ass,banca,tipo,ctxExtra,tipoQ,qtd,nivel){
   var doBanco=await qgBuscarBancoIA(mat,ass,tipoQ,qtd);
   if(doBanco.length>=qtd) return doBanco.slice(0,qtd);
   var faltam=qtd-doBanco.length;
-  var r=null, ultimoErro=null;
-  for(var _tent=0;_tent<3&&!r;_tent++){
-    var _qtd=_tent===0?faltam:Math.min(faltam,5);
-    try{ r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:_qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:60000}); }
-    catch(e){ ultimoErro=e; if(e&&e.message==='LOGIN_NECESSARIO') throw e; if(_tent<2) await new Promise(function(res){setTimeout(res,1200*(_tent+1));}); }
+  var coletadas=[], ultimoErro=null;
+  for(var _tent=0;_tent<4 && doBanco.length+coletadas.length<qtd;_tent++){
+    var _faltam=qtd-doBanco.length-coletadas.length;
+    var _qtd=_tent===0?_faltam:Math.min(_faltam,10);
+    try{ var r=await IA.chamar('ia-gerar-questoes',{materia:mat,assunto:ass,banca:banca,tipoProva:tipo,contexto:ctxExtra,tipoQuestao:tipoQ,quantidade:_qtd,nivel:nivel,idioma:qgIdioma},{timeoutMs:60000});
+      if(r&&r.questoes&&r.questoes.length) coletadas=coletadas.concat(r.questoes);
+      else if(_tent<3) await new Promise(function(res){setTimeout(res,1200*(_tent+1));});
+    }catch(e){ ultimoErro=e; if(e&&e.message==='LOGIN_NECESSARIO') throw e; if(_tent<3) await new Promise(function(res){setTimeout(res,1200*(_tent+1));}); }
   }
-  if(!r){ if(doBanco.length) return doBanco; throw ultimoErro||new Error('Resposta vazia da IA'); }
-  if(!r || !r.questoes || !r.questoes.length) throw new Error('Resposta vazia da IA');
-  var qs=r.questoes.map(function(q,i){ return qgNormalizarQuestaoIA(q,tipoQ,i); });
-  if(tipoQ==='ce') qs=qs.map(function(q){ q.ops={Certo:q.ops.Certo||'Certo',Errado:q.ops.Errado||'Errado'}; if(q.correta!=='Certo'&&q.correta!=='Errado') q.correta='Certo'; return q; });
+  if(!coletadas.length){ if(doBanco.length) return doBanco; throw ultimoErro||new Error('Resposta vazia da IA'); }
+  var qs=coletadas.map(function(q,i){ return qgNormalizarQuestaoIA(q,tipoQ,i); });
+  if(tipoQ==='ce') qs=qs.map(function(q){ q.ops={Certo:q.ops.Certo||'Certo',Errado:q.ops.Errado||'Errado'}; return q; }).filter(function(q){ return q.correta==='Certo'||q.correta==='Errado'; });
   else qs=qs.filter(function(q){ return q.ops.A&&q.ops.B&&q.ops.C&&q.ops.D&&q.ops.E&&/^[ABCDE]$/.test(q.correta); });
   qs.forEach(function(q){ Object.keys(q.ops).forEach(function(k){ q.ops[k]=String(q.ops[k]).replace(/^\s*[A-E]\)\s*/,''); }); q.explicacao=String(q.explicacao||'').split(/\n\s*Fontes?\b/i)[0].trim(); });
   if(!qs.length && !doBanco.length) throw new Error('A IA não retornou questões no formato solicitado');
-  return doBanco.concat(qs).slice(0,qtd);
+  var _final=doBanco.concat(qs).slice(0,qtd); if(_final.length<qtd && typeof toast==='function') toast('A IA conseguiu gerar '+_final.length+' de '+qtd+' questões agora.'); return _final;
 }
 
 /* =================== REDAÇÃO / CASO: corrigir com IA =================== */
