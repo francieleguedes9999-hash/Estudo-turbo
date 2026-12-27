@@ -1128,7 +1128,7 @@ document.addEventListener('DOMContentLoaded',function(){
         </button>
         <div class="q-acc-body" id="qAccBody-ia">
         <div id="qgTelaForm">
-        <div class="muted" style="margin-top:10px">A IA cria questões novas no estilo da banca que você escolher. Até 10 são livres; para gerar 20, assista a um anúncio premiado — Premium gera 20 direto.</div>
+        <div class="muted" id="qgIntroIA" style="margin-top:10px">A IA cria questões novas no estilo da banca que você escolher. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade (5, 10, 15 ou 20).</div>
         <div class="field-label">Matéria do seu cronograma</div>
         <div class="row">
           <select class="field" id="qgEditalMateria" onchange="qgEscolherEditalMateria()"><option value="">Matéria do cronograma…</option></select>
@@ -1160,7 +1160,7 @@ document.addEventListener('DOMContentLoaded',function(){
         </div>
         <div class="row">
           <div><div class="field-label">Quantidade</div>
-          <select class="field" id="qgQtd"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="20">20 questões</option></select></div>
+          <select class="field" id="qgQtd" onchange="qgAtualizarPremioUI()"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="15">15 questões</option><option value="20">20 questões</option></select></div>
           <div><div class="field-label">Quais questões</div>
           <select class="field" id="qgFiltro"><option value="novas" selected>✨ Novas</option><option value="todas">Todas</option><option value="erradas">❌ As que eu errei</option></select></div>
         </div>
@@ -1177,7 +1177,7 @@ document.addEventListener('DOMContentLoaded',function(){
         </div>
         <div id="qgLoadingIA" class="muted" style="display:none;margin-top:12px">🤖 Gerando suas questões… pode levar alguns segundos.</div>
         <button type="button" class="btn" style="margin-top:12px" onclick="qgGerar()">⚡ Gerar questões</button>
-        <button type="button" class="btn ghost" id="qgBtnPremiado" style="margin-top:8px" onclick="qgGerar20ComAnuncio()">📺 Assistir anúncio e gerar 20 questões</button>
+        <button type="button" class="btn ghost" id="qgBtnPremiado" style="margin-top:8px;display:none" onclick="qgGerar20ComAnuncio()">📺 Assistir anúncio e gerar 20 questões</button>
         </div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('ia')">Fechar</button>
         </div>
@@ -2041,7 +2041,7 @@ var I18N = {
   tool_redacao_l:'Corretor de Redação', tool_caso_l:'Estudo de Caso', tool_ranking_l:'Meu Ranking', qg_cargo_label:'Cargo', qg_escol_label:'Nível do cargo', qg_escol_fund:'Fundamental', qg_escol_medio:'Médio', qg_escol_tec:'Técnico', qg_escol_sup:'Superior',
   qg_banca_label:'Banca', qg_tipoprova_label:'Tipo de prova', qg_concurso:'Concurso Público', qg_vestibular:'Vestibular', qg_outro:'Outro',
   qg_qual_label:'Qual?', qg_tipoq_label:'Tipo de questão', qg_tipoq_abcde:'Múltipla Escolha A-E', qg_tipoq_ce:'Certo e Errado',
-  qg_qtd_label:'Quantidade', qg_gerar_btn:'⚡ Gerar questões', qg_form_footer:'Até 10 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.',
+  qg_qtd_label:'Quantidade', qg_gerar_btn:'⚡ Gerar questões', qg_form_footer:'5, 10 ou 15 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.',
   qg_pausar:'Pausar', qg_continuar:'Continuar', qg_voltar:'← Voltar', qg_confirmar:'Confirmar resposta', qg_proxima:'Próxima →', qg_verresultado:'Ver resultado',
   qg_resultado_h:'🏁 Resultado', qg_refazer:'🔁 Refazer', qg_novas:'🤖 Gerar novas', qg_salvo_desempenho:'✅ Este resultado já foi somado ao seu desempenho.',
   qg_acertou:'Você acertou!', qg_errou:'Você errou!', qg_correta:'Correta', qg_explicacao:'Explicação:', qg_escolha:'Escolha uma alternativa',
@@ -2101,7 +2101,7 @@ var I18N = {
   tool_redacao_l:'Essay Grader', tool_caso_l:'Case Study', tool_ranking_l:'My Ranking', qg_cargo_label:'Position', qg_escol_label:'Position level', qg_escol_fund:'Basic education', qg_escol_medio:'High school', qg_escol_tec:'Technical', qg_escol_sup:'College degree',
   qg_banca_label:'Exam board', qg_tipoprova_label:'Exam type', qg_concurso:'Civil Service Exam', qg_vestibular:'College Entrance', qg_outro:'Other',
   qg_qual_label:'Which one?', qg_tipoq_label:'Question type', qg_tipoq_abcde:'Multiple Choice A-E', qg_tipoq_ce:'True or False',
-  qg_qtd_label:'Quantity', qg_gerar_btn:'⚡ Generate questions', qg_form_footer:'Up to 10 questions are free. To generate 20, watch a rewarded ad — Premium generates 20 directly, with no ad. Shows 1 at a time.',
+  qg_qtd_label:'Quantity', qg_gerar_btn:'⚡ Generate questions', qg_form_footer:'5, 10 or 15 questions are free. To generate 20, watch a rewarded ad — Premium generates 20 directly, with no ad. Shows 1 at a time.',
   qg_pausar:'Pause', qg_continuar:'Resume', qg_voltar:'← Back', qg_confirmar:'Confirm answer', qg_proxima:'Next →', qg_verresultado:'See result',
   qg_resultado_h:'🏁 Result', qg_refazer:'🔁 Redo', qg_novas:'🤖 Generate new', qg_salvo_desempenho:'✅ This result was already added to your performance.',
   qg_acertou:'Correct!', qg_errou:'Wrong!', qg_correta:'Correct answer', qg_explicacao:'Explanation:', qg_escolha:'Choose an option',
@@ -2161,7 +2161,7 @@ var I18N = {
   tool_redacao_l:'Corrector de redacción', tool_caso_l:'Estudio de caso', tool_ranking_l:'Mi Ranking', qg_cargo_label:'Cargo', qg_escol_label:'Nivel del cargo', qg_escol_fund:'Básico', qg_escol_medio:'Medio', qg_escol_tec:'Técnico', qg_escol_sup:'Superior',
   qg_banca_label:'Entidad', qg_tipoprova_label:'Tipo de examen', qg_concurso:'Oposición', qg_vestibular:'Admisión Universitaria', qg_outro:'Otro',
   qg_qual_label:'¿Cuál?', qg_tipoq_label:'Tipo de pregunta', qg_tipoq_abcde:'Opción Múltiple A-E', qg_tipoq_ce:'Verdadero y Falso',
-  qg_qtd_label:'Cantidad', qg_gerar_btn:'⚡ Generar preguntas', qg_form_footer:'Hasta 10 preguntas son gratis. Para generar 20, mira un anuncio premiado — Premium genera 20 directo, sin anuncio. Muestra 1 por vez.',
+  qg_qtd_label:'Cantidad', qg_gerar_btn:'⚡ Generar preguntas', qg_form_footer:'5, 10 o 15 preguntas son gratis. Para generar 20, mira un anuncio premiado — Premium genera 20 directo, sin anuncio. Muestra 1 por vez.',
   qg_pausar:'Pausar', qg_continuar:'Continuar', qg_voltar:'← Volver', qg_confirmar:'Confirmar respuesta', qg_proxima:'Siguiente →', qg_verresultado:'Ver resultado',
   qg_resultado_h:'🏁 Resultado', qg_refazer:'🔁 Rehacer', qg_novas:'🤖 Generar nuevas', qg_salvo_desempenho:'✅ Este resultado ya se sumó a tu rendimiento.',
   qg_acertou:'¡Acertaste!', qg_errou:'¡Fallaste!', qg_correta:'Correcta', qg_explicacao:'Explicación:', qg_escolha:'Elige una opción',
@@ -5932,7 +5932,7 @@ function qAbrirSecao(id,rolar){
   qAtualizarSecoes();
   if(id==='prova'&&typeof pcCarregarOpcoes==='function') pcCarregarOpcoes();
   if(id==='banco'&&typeof qbCarregarOpcoes==='function') qbCarregarOpcoes();
-  if(id==='ia'){ if(typeof qgPopularEdital==='function') qgPopularEdital(); if(typeof qgCheckOutro==='function') qgCheckOutro(); }
+  if(id==='ia'){ if(typeof qgPopularEdital==='function') qgPopularEdital(); if(typeof qgCheckOutro==='function') qgCheckOutro(); if(typeof qgAtualizarPremioUI==='function') qgAtualizarPremioUI(); }
   if(rolar){
     var card=document.getElementById('qAcc-'+id);
     if(card) setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'});},30);
@@ -6144,9 +6144,11 @@ async function qgGerar(){
   var tipoQ=document.getElementById('qgTipoQ').value;
   var qtd=Math.min(ANUNCIO_QTD_PREMIADA,parseInt(document.getElementById('qgQtd').value,10)||10);
   qgRodadaPremiada=false;
+  if(typeof qgAtualizarPremioUI==='function') qgAtualizarPremioUI();
   if(qtd>ANUNCIO_QTD_LIVRE && anunciosAtivos() && !qgPremioLiberado){
-    toast('Até 10 questões são livres. Para 20, toque em “📺 Assistir anúncio e gerar 20 questões”');
-    var btnPremio=document.getElementById('qgBtnPremiado'); if(btnPremio) btnPremio.scrollIntoView({behavior:'smooth',block:'center'});
+    /* 20 no gratuito: assiste ao anúncio de qualquer forma
+       (mesmo com as outras travas suspensas), depois gera. */
+    await qgGerar20ComAnuncio();
     return;
   }
   if(qtd>ANUNCIO_QTD_LIVRE && qgPremioLiberado) qgRodadaPremiada=true;
@@ -9466,6 +9468,7 @@ function atualizarAnuncios(){
   /* Banner também dentro do banco de questões, toda vez que abrir. */
   var qbAd=document.getElementById('qbAnuncio'); if(qbAd) qbAd.innerHTML=anuncioHTML('questoes-reais-sempre');
   if(typeof atualizarAcessosAnuncio==='function') atualizarAcessosAnuncio();
+  if(typeof qgAtualizarPremioUI==='function') qgAtualizarPremioUI();
   agendarAtivarBanners();
 }
 function mostrarAnuncioQuestao(origem){
@@ -9485,7 +9488,7 @@ function mostrarAnuncioQuestao(origem){
      20 itens criados/registrados. Correção por foto: a cada 2.
      Premium nunca vê anúncio.
    - Nada de anúncio na saída da conta. */
-var ANUNCIO_QTD_LIVRE=10, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=20;
+var ANUNCIO_QTD_LIVRE=15, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=20;
 var qgPremioLiberado=false, qgRodadaPremiada=false;
 var anuncioGeracaoMostrado={flashcards:false,resumos:false,cadernoErros:false,questoesReais:false,correcaoFoto:false};
 var ANUNCIO_REAIS_A_CADA_RODADAS=5, ANUNCIO_FOTO_A_CADA_CORRECOES=2;
@@ -9598,15 +9601,39 @@ function mostrarAnuncioPremiadoReserva(local){
     ov.querySelector('#anuncioPremiadoCancelar').onclick=function(){ fechar(false); };
   });
 }
+/* Gerador IA igual ao de antes: a pessoa preenche/escolhe tudo e a
+   quantidade é 5, 10, 15 ou 20. No gratuito, 20 só depois de assistir
+   ao anúncio — de qualquer forma, mesmo com as outras travas
+   suspensas. Premium nunca vê botão nem texto de assistir anúncio /
+   desbloquear 20: escolhe 20 e gera direto. */
+function qgAtualizarPremioUI(){
+  var premium=(typeof isPremium==='function' && isPremium());
+  var btn=document.getElementById('qgBtnPremiado');
+  if(btn) btn.style.display=premium?'none':'';
+  var intro=document.getElementById('qgIntroIA');
+  if(intro) intro.textContent=premium
+    ? 'A IA cria questões novas no estilo da banca que você escolher. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade (5, 10, 15 ou 20).'
+    : 'A IA cria questões novas no estilo da banca que você escolher. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade. 5, 10 ou 15 são livres; para gerar 20, assista a um anúncio premiado.';
+}
 async function qgGerar20ComAnuncio(){
   var sel=document.getElementById('qgQtd'); if(sel) sel.value='20';
-  if(travasAnuncioAtivas()){
-    var ok=await mostrarAnuncioPremiado('questoes-ia-20');
-    if(!ok){ toast('Sem problema — até 10 questões são livres ⚡'); return; }
+  qgAtualizarPremioUI();
+  if(!anunciosAtivos()){
+    /* Premium (ou anúncios desligados): 20 direto, sem anúncio. */
+    qgPremioLiberado=true;
+    try{ await qgGerar(); }finally{ qgPremioLiberado=false; qgAtualizarPremioUI(); }
+    return;
   }
+  var ok=await mostrarAnuncioPremiado('questoes-ia-20');
+  if(ok && _premiadoIndisponivel){
+    /* Sem anúncio real para mostrar agora (web ou sem preenchimento):
+       a contagem de reserva garante que as 20 não saem sem assistir. */
+    ok=await mostrarAnuncioPremiadoReserva('questoes-ia-20');
+  }
+  if(!ok){ toast('Sem problema — 5, 10 ou 15 questões são livres ⚡'); return; }
   qgPremioLiberado=true;
   if(travasAnuncioAtivas()){ liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar(); atualizarAcessosAnuncio(); }
-  try{ await qgGerar(); }finally{ qgPremioLiberado=false; }
+  try{ await qgGerar(); }finally{ qgPremioLiberado=false; qgAtualizarPremioUI(); }
 }
 /* ===== Premiado que libera acesso =====
    Questões: 2 horas. Ranking: até o fim do dia. Cronograma: 1 crédito
