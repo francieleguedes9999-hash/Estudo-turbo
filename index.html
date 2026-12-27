@@ -898,7 +898,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <div id="gerarPasso2" style="display:none">
     <div class="card">
       <h4 data-i18n="gerar_edital_h">📋 Conteúdo programático</h4>
-      <div class="muted">Envie o PDF ou cole o conteúdo programático do jeito que estiver — a IA organiza matérias, tópicos e subtópicos e monta o cronograma dia a dia.</div>
+      <div class="muted">Cole o conteúdo programático do jeito que estiver ou pesquise na IA — a IA organiza matérias, tópicos e subtópicos e monta o cronograma dia a dia.</div>
       <div style="margin-top:10px">
         <label class="field-label" for="cargoPretendido">🎯 Cargo pretendido (obrigatório)</label>
         <input class="field" id="cargoPretendido" placeholder="Ex.: Técnico do Seguro Social — INSS" autocomplete="off" required oninput="agendarSalvarRascunhoEdital()">
@@ -936,7 +936,6 @@ document.addEventListener('DOMContentLoaded',function(){
           <div id="pesquisaConteudoIAResultado" style="margin-top:8px"></div>
         </div>
       </div>
-      <div class="btn ghost upload-btn file-wrap" style="justify-content:center;margin-top:12px;opacity:.85"><span id="pdfBtnLabel">📄 Ou enviar o PDF do edital (opcional)</span><input type="file" id="editalPdfUpload" accept=".pdf,application/pdf,application/x-pdf" onclick="toast('Abrindo seletor de arquivos...')" onchange="handlePdfUpload(event)"></div>
       <div class="ia-note">Só entra o conteúdo do cargo que você informar.</div>
       <div id="estruturaEditalPreview"></div>
     </div>
@@ -1956,7 +1955,7 @@ var I18N = {
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
   gerar_dias_h:'📅 Quantos dias de estudo?', gerar_estilo_h:'🔀 Estilo do cronograma',
   estilo_fixo3:'📚 3 matérias/dia', estilo_ciclo:'🔄 Ciclo', estilo_peso:'⚖️ Peso',
-  gerar_edital_h:'📋 Edital do cargo', gerar_edital_sub:'Envie o PDF do edital ou cole o texto — o sistema identifica matéria, assunto e tópico',
+  gerar_edital_h:'📋 Edital do cargo', gerar_edital_sub:'Cole o texto do edital ou pesquise na IA — o sistema identifica matéria, assunto e tópico',
   btn_enviar_pdf:'📄 Enviar PDF do edital', ph_edital:'...ou cole o texto do edital aqui',
   btn_ver_exemplo:'👁️ Ver exemplo', btn_limpar:'🗑️ Limpar', btn_detectar:'🔍 Detectar matérias e tópicos',
   crono_titulo:'Meu cronograma', crono_planos_h:'📚 Meus planos', btn_novo:'➕ Novo',
@@ -2016,7 +2015,7 @@ var I18N = {
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
   gerar_dias_h:'📅 How many study days?', gerar_estilo_h:'🔀 Schedule style',
   estilo_fixo3:'📚 3 subjects/day', estilo_ciclo:'🔄 Cycle', estilo_peso:'⚖️ Weight',
-  gerar_edital_h:'📋 Exam syllabus', gerar_edital_sub:'Upload the syllabus PDF or paste the text — the system identifies subjects and topics',
+  gerar_edital_h:'📋 Exam syllabus', gerar_edital_sub:'Paste the syllabus text or search with AI — the system identifies subjects and topics',
   btn_enviar_pdf:'📄 Upload syllabus PDF', ph_edital:'...or paste the syllabus text here',
   btn_ver_exemplo:'👁️ See example', btn_limpar:'🗑️ Clear', btn_detectar:'🔍 Detect subjects and topics',
   crono_titulo:'My schedule', crono_planos_h:'📚 My plans', btn_novo:'➕ New',
@@ -2076,7 +2075,7 @@ var I18N = {
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
   gerar_dias_h:'📅 ¿Cuántos días de estudio?', gerar_estilo_h:'🔀 Estilo del cronograma',
   estilo_fixo3:'📚 3 materias/día', estilo_ciclo:'🔄 Ciclo', estilo_peso:'⚖️ Peso',
-  gerar_edital_h:'📋 Temario del examen', gerar_edital_sub:'Sube el PDF del temario o pega el texto — el sistema identifica materias y temas',
+  gerar_edital_h:'📋 Temario del examen', gerar_edital_sub:'Pega el texto del temario o busca con IA — el sistema identifica materias y temas',
   btn_enviar_pdf:'📄 Subir PDF del temario', ph_edital:'...o pega aquí el texto del temario',
   btn_ver_exemplo:'👁️ Ver ejemplo', btn_limpar:'🗑️ Borrar', btn_detectar:'🔍 Detectar materias y temas',
   crono_titulo:'Mi cronograma', crono_planos_h:'📚 Mis planes', btn_novo:'➕ Nuevo',
@@ -5026,7 +5025,7 @@ function detectarMateriasDoEdital(silencioso,origem){
   var txt=el.value;
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
   var fonte=(window._editalTextoIntegral && (!txt.trim() || txt===window._editalPreview))?window._editalTextoIntegral:txt;
-  if(!String(fonte||'').trim()){ if(!silencioso) toast('Envie o PDF ou cole o conteúdo programático primeiro'); return null; }
+  if(!String(fonte||'').trim()){ if(!silencioso) toast('Cole o conteúdo programático ou pesquise na IA primeiro'); return null; }
   if(origem) window._origemConteudoEdital=origem;
   var origemAtual=origem||window._origemConteudoEdital||(window._editalTextoIntegral?'arquivo':'colado');
   var preview=document.getElementById('estruturaEditalPreview');
@@ -5390,7 +5389,7 @@ async function gerarCronograma(){
   var cargo=String((document.getElementById('cargoPretendido')||{}).value||'').trim();
   var texto=String((document.getElementById('editalInput')||{}).value||'').trim();
   if(!cargo){ toast('Informe o cargo pretendido antes de gerar.'); irPassoGerar(2); var c=document.getElementById('cargoPretendido'); if(c) c.focus(); return null; }
-  if(!texto && !window._editalTextoIntegral){ toast('Envie o PDF ou cole o conteúdo programático antes de gerar.'); irPassoGerar(2); return null; }
+  if(!texto && !window._editalTextoIntegral){ toast('Cole o conteúdo programático ou pesquise na IA antes de gerar.'); irPassoGerar(2); return null; }
   var parsedEdital=detectarMateriasDoEdital(true);
   if(!parsedEdital){ irPassoGerar(2); toast('Não confirmei o conteúdo programático desse cargo — cronograma não gerado.'); return null; }
   if(typeof garantirAcessoCronograma==='function' && !(await garantirAcessoCronograma())) return null;
@@ -11845,7 +11844,7 @@ async function gerarCronogramaIA(){
   var cargo=String(document.getElementById('cargoPretendido').value||'').trim();
   var texto=String(document.getElementById('editalInput').value||'').trim();
   if(!cargo){ toast('Informe o cargo pretendido antes de gerar o cronograma.'); document.getElementById('cargoPretendido').focus(); return; }
-  if(!texto && !window._editalTextoIntegral){ toast('Envie o PDF ou cole o conteúdo programático primeiro.'); irPassoGerar(2); return; }
+  if(!texto && !window._editalTextoIntegral){ toast('Cole o conteúdo programático ou pesquise na IA primeiro.'); irPassoGerar(2); return; }
   var parsedAntes=detectarMateriasDoEdital(true);
   if(!parsedAntes){ irPassoGerar(2); toast('Não confirmei o conteúdo programático desse cargo — cronograma não gerado.'); return; }
   try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para gerar o cronograma.':'Não consegui gerar o cronograma agora. Tente de novo em instantes.'); return; }
@@ -13565,7 +13564,7 @@ function aplicarModoUso(){
   var ex=document.getElementById('modoUsoExplica');
   if(ex) ex.textContent=(m==='simples')
     ? 'Escolha o concurso e o cargo e comece a estudar — o app cuida do resto.'
-    : 'Você no controle: cole o conteúdo, envie o PDF, confira matéria por matéria e ajuste tudo.';
+    : 'Você no controle: cole o conteúdo ou pesquise na IA, confira matéria por matéria e ajuste tudo.';
   return m;
 }
 function setModoUso(m){
@@ -13743,7 +13742,7 @@ async function comecarModoSimples(){
     await pesquisarConteudoProgramaticoIA();
     var achou=!!(window._estruturaEdital && window._estruturaEdital.ordem && window._estruturaEdital.ordem.length);
     if(!achou){
-      if(status) status.innerHTML='<div class="muted">⚠️ Não consegui trazer o conteúdo agora. Tente de novo em instantes — ou use o <b>modo avançado</b> para colar o conteúdo ou enviar o PDF do edital.</div>';
+      if(status) status.innerHTML='<div class="muted">⚠️ Não consegui trazer o conteúdo agora. Tente de novo em instantes — ou use o <b>modo avançado</b> para colar o conteúdo ou pesquisar na IA.</div>';
       window._cronogramaLiberadoEmCurso=false; btn.disabled=false; btn.textContent=orig; return;
     }
     if(status) status.innerHTML='<div class="muted">✅ Conteúdo encontrado! Montando seu cronograma...</div>';
@@ -13771,7 +13770,7 @@ function irPassoGerar(n){
     if(!cargoG || (!editalG && !window._editalTextoIntegral)){
       n=2;
       setTimeout(function(){
-        toast(!cargoG?'Informe o cargo pretendido para continuar 🎯':'Envie o PDF ou cole o conteúdo programático para continuar 📋');
+        toast(!cargoG?'Informe o cargo pretendido para continuar 🎯' :'Cole o conteúdo programático ou pesquise na IA para continuar 📋');
         var alvo=document.getElementById(!cargoG?'cargoPretendido':'editalInput'); if(alvo) alvo.focus();
       },30);
     } else if(typeof detectarMateriasDoEdital==='function' && !detectarMateriasDoEdital(true)){
@@ -13846,7 +13845,7 @@ function renderPrimeiroUso(){
   var refazendo=!!DB.primeiroUsoAberto && temDadosDeUso();
   el.innerHTML='<div class="card onb-card" style="margin:14px 20px 0">'+
     '<h4>👋 Vamos montar seu cronograma?</h4>'+
-    '<div class="muted" style="margin-top:6px;line-height:1.55">Responda só 3 perguntinhas e depois envie o PDF do edital: o plano sai só do conteúdo do seu cargo.'+
+    '<div class="muted" style="margin-top:6px;line-height:1.55">Responda só 3 perguntinhas e depois cole o conteúdo ou pesquise na IA: o plano sai só do conteúdo do seu cargo.'+
     (refazendo?'<br>Isso cria um <b>novo</b> cronograma — o atual continua salvo.':'')+'</div>'+
     '<label class="field-label" for="onbCargo">🎯 1. Qual cargo você quer?</label>'+
     '<input class="field" id="onbCargo" placeholder="Ex.: Técnico do Seguro Social — INSS" autocomplete="off" value="'+escapeHtml(dados.cargo||'')+'">'+
@@ -13854,7 +13853,7 @@ function renderPrimeiroUso(){
     '<input class="field" id="onbDataProva" type="date" value="'+escapeHtml(dados.dataProva||'')+'">'+
     '<label class="field-label" for="onbHoras">⏰ 3. Quantas horas por dia você consegue estudar?</label>'+
     '<input class="field" id="onbHoras" type="number" min="0.5" max="16" step="0.5" inputmode="decimal" placeholder="Ex.: 2" value="'+escapeHtml(dados.horas||'')+'">'+
-    '<button type="button" class="btn" onclick="gerarPrimeiroUso()">📋 Continuar e enviar o edital</button>'+
+    '<button type="button" class="btn" onclick="gerarPrimeiroUso()">📋 Continuar e montar o cronograma</button>'+
     '<button type="button" class="onb-pular" onclick="pularPrimeiroUso()">Pular por agora</button></div>';
 }
 function pularPrimeiroUso(){
@@ -13899,7 +13898,7 @@ function gerarPrimeiroUso(){
   salvar();
   navigate('screen-gerar');
   if(typeof irPassoGerar==='function') irPassoGerar(2);
-  toast('Agora envie o PDF do edital de '+cargo+' — o cronograma sai só do conteúdo desse cargo 📋');
+  toast('Agora cole o conteúdo de '+cargo+' ou pesquise na IA — o cronograma sai só do conteúdo desse cargo 📋');
 }
 function ultimoPdfLido(){
   if(typeof leitorPdf!=='undefined' && leitorPdf.doc && leitorPdf.nome)
