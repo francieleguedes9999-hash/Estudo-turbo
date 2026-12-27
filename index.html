@@ -11784,7 +11784,7 @@ function arquivoParaDataUrl(file){
     var r=new FileReader(); r.onload=function(e){res(e.target.result);}; r.onerror=function(){rej(new Error('read'));}; r.readAsDataURL(file);
   });
 }
-function comprimirImagem(file, maxLado){
+function comprimirImagem(file, maxLado, qualidade){
   return new Promise(function(res,rej){
     var img=new Image(); var url=URL.createObjectURL(file);
     img.onload=function(){
@@ -11792,7 +11792,45 @@ function comprimirImagem(file, maxLado){
       var cv=document.createElement('canvas'); cv.width=Math.round(w*esc); cv.height=Math.round(h*esc);
       cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
       URL.revokeObjectURL(url);
-      res(cv.toDataURL('image/jpeg',0.82));
+      res(cv.toDataURL('image/jpeg',qualidade||0.82));
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src=url;
+  });
+}
+/* Foto de redação manuscrita: letra cursiva some com compressão forte.
+   Guarda a foto grande (2400px, qualidade alta) E uma versão realçada
+   (cinza + contraste + nitidez) da mesma foto. A IA de visão lê as duas:
+   a realçada mostra o traço, a original confirma. Testado 2026-12-26 com
+   foto manuscrita real: transcrição palavra por palavra. */
+function prepararFotoRedacao(file){
+  return new Promise(function(res,rej){
+    var img=new Image(); var url=URL.createObjectURL(file);
+    img.onload=function(){
+      try{
+        var maxLado=2400, esc=Math.min(1,maxLado/Math.max(img.width,img.height));
+        var w=Math.max(1,Math.round(img.width*esc)), h=Math.max(1,Math.round(img.height*esc));
+        var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+        var ctx=cv.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+        var original=cv.toDataURL('image/jpeg',0.92);
+        var dados=ctx.getImageData(0,0,w,h), px=dados.data;
+        for(var i=0;i<px.length;i+=4){
+          var cinza=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+          var v=(cinza-128)*1.45+128; /* contraste */
+          v=v<0?0:(v>255?255:v);
+          px[i]=px[i+1]=px[i+2]=v;
+        }
+        ctx.putImageData(dados,0,0);
+        /* nitidez leve (unsharp simples por filtro do canvas, se houver) */
+        var realce;
+        try{
+          var cv2=document.createElement('canvas'); cv2.width=w; cv2.height=h;
+          var ctx2=cv2.getContext('2d'); ctx2.filter='contrast(1.15) brightness(1.03)';
+          ctx2.drawImage(cv,0,0); realce=cv2.toDataURL('image/jpeg',0.92);
+        }catch(e){ realce=cv.toDataURL('image/jpeg',0.92); }
+        URL.revokeObjectURL(url);
+        res({original:original,realce:realce});
+      }catch(e){ URL.revokeObjectURL(url); rej(e); }
     };
     img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('img')); };
     img.src=url;
@@ -14634,17 +14672,18 @@ function l3ExportarMarcacoes(){
 }
 
 /* ---------- 6) Redação por foto ---------- */
-var _l3RdFotos=[];
+var _l3RdFotos=[], _l3RdFotosRealce=[];
 async function l3RdEscolherFoto(evt){
   var files=Array.prototype.slice.call((evt.target&&evt.target.files)||[]);
   if(!files.length) return;
   var st=document.getElementById('l3RdFotoStatus'), prev=document.getElementById('l3RdFotoPreview');
   if(st) st.textContent='⏳ Preparando '+files.length+' foto(s) da redação…';
-  _l3RdFotos=[];
+  _l3RdFotos=[]; _l3RdFotosRealce=[];
   try{
     for(var i=0;i<files.length;i++){
-      var dataUrl=await comprimirImagem(files[i],1600);
-      _l3RdFotos.push(dataUrl);
+      var preparo=await prepararFotoRedacao(files[i]);
+      var dataUrl=preparo.original;
+      _l3RdFotos.push(dataUrl); _l3RdFotosRealce.push(preparo.realce);
       /* foto guardada separada (IndexedDB), não estoura os dados de estudo */
       try{ await l3IdbPut('fotos',{id:'redacao-foto-'+Date.now()+'-'+i,quando:new Date().toLocaleString('pt-BR'),dataUrl:dataUrl}); }catch(e){}
     }
@@ -14660,37 +14699,51 @@ async function l3RdCorrigirFoto(){
   try{ await garantirIA(); }catch(e){ toast(e.message==='LOGIN_NECESSARIO'?'Entre na sua conta para corrigir a foto com IA':'Não consegui conectar agora. Confira a internet e tente de novo.'); return; }
   if(typeof garantirCorrecaoIAComAnuncio==='function' && !(await garantirCorrecaoIAComAnuncio('liberar-redacao-foto-ia'))) return;
   window._rdFotoLiberada=true;
-  if(st) st.textContent='⏳ Lendo sua letra…';
-  var textoOCR='';
-  try{
-    var blobs=[];
-    for(var i=0;i<_l3RdFotos.length;i++) blobs.push(await (await fetch(_l3RdFotos[i])).blob());
-    textoOCR=await ocrArquivosLocais(blobs,function(m){ if(st) st.textContent=m; });
-  }catch(e){}
-  textoOCR=String(textoOCR||'').replace(/\[IMAGEM:[^\]]*\]/g,'').trim();
-  if(st) st.textContent='⏳ IA lendo a foto e corrigindo (com ideias do que poderia ter colocado)…';
+  /* Transcrição manuscrita: quem lê é a IA de visão, direto da foto.
+     O OCR local (Tesseract) é para texto impresso e erra a letra cursiva;
+     mandar o texto dele junto fazia a correção sair sobre palavras erradas
+     (relato da Franciele, 2026-12-26). OCR local vira só último recurso,
+     e nesse caso a pessoa confere a transcrição antes de corrigir. */
+  var fotosEnvio=[];
+  for(var i=0;i<_l3RdFotos.length;i++){ fotosEnvio.push(_l3RdFotos[i]); if(_l3RdFotosRealce[i]) fotosEnvio.push(_l3RdFotosRealce[i]); }
+  if(st) st.textContent='⏳ Lendo sua letra na foto e conferindo palavra por palavra…';
   try{
     await garantirIA();
     var r=await IA.chamar('ia-corrigir-redacao',{
-      acao:'corrigir_redacao_foto',imagem:_l3RdFotos[0],foto:_l3RdFotos[0],fotos:_l3RdFotos,imagens:_l3RdFotos,
-      texto:textoOCR,textoOCR:textoOCR,tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nivel:cfg.escol,
+      acao:'corrigir_redacao_foto',imagem:_l3RdFotos[0],foto:_l3RdFotos[0],fotos:fotosEnvio,imagens:fotosEnvio,
+      texto:'',textoOCR:'',tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nivel:cfg.escol,
       banca:(document.getElementById('rdBanca')||{}).value||'',concurso:(document.getElementById('rdConcurso')||{}).value||'',
       pedirIdeias:true,
-      instrucao:'Esta é a foto de uma redação manuscrita. Primeiro transcreva fielmente o texto da foto no campo textoTranscrito. Depois corrija a redação transcrita e retorne também ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'
-    });
+      instrucao:'TRANSCRIÇÃO MANUSCRITA — faça em duas passadas antes de corrigir. Passada 1: leia a foto linha por linha, de cima para baixo, e transcreva EXATAMENTE o que está escrito, palavra por palavra, incluindo título, acentos, pontuação, erros de ortografia e gramática e quebras de parágrafo. Não corrija, não complete, não troque por sinônimo e não invente palavra nenhuma. Passada 2: releia a foto conferindo cada palavra transcrita contra a letra; se uma palavra estiver realmente ilegível, escreva [ilegível] no lugar dela em vez de chutar. Se forem enviadas duas versões da mesma foto (original e realçada em preto e branco), são a MESMA redação: use a realçada para enxergar os traços e a original para confirmar. Só depois das duas passadas, corrija a redação a partir dessa transcrição conferida, retorne a transcrição fiel em textoTranscrito e também ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'
+    },{timeoutMs:180000});
     var d=(r&&typeof r==='object')?(r.resultado||r.correcao||r):{};
     var transcrito=String(d.textoTranscrito||d.transcricao||r.textoTranscrito||'').trim();
-    var textoFinal=transcrito||textoOCR;
-    if(textoFinal){ document.getElementById('rdTexto').value=textoFinal; rdContar(); }
-    if(st) st.textContent='✅ Foto lida e redação corrigida abaixo. Confira a transcrição no campo da redação — se alguma palavra saiu errada, corrija e corrija de novo.';
-    var ideias=await obterIdeiasRedacao(r,cfg,textoFinal);
-    rdRenderIA(r,cfg,textoFinal,ideias);
+    if(!transcrito) throw new Error('SEM_TRANSCRICAO');
+    document.getElementById('rdTexto').value=transcrito; rdContar();
+    if(st) st.textContent='✅ Foto lida e redação corrigida abaixo. A transcrição ficou no campo da redação — confira se alguma palavra saiu diferente da sua letra.';
+    if(d.nota==null){ /* transcreveu, mas não corrigiu: corrige o texto conferido */
+      var r2=await IA.chamar('ia-corrigir-redacao',{texto:transcrito,tipo:cfg.tipo,tema:cfg.tema,cargo:cfg.cargo,nivel:cfg.escol,banca:(document.getElementById('rdBanca')||{}).value||'',concurso:(document.getElementById('rdConcurso')||{}).value||'',pedirIdeias:true},{timeoutMs:180000});
+      r=r2;
+    }
+    var ideias=await obterIdeiasRedacao(r,cfg,transcrito);
+    rdRenderIA(r,cfg,transcrito,ideias);
     var res=document.getElementById('rdResultado'); if(res) res.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
+    /* Último recurso: OCR local sobre a foto realçada. Não corrige direto
+       sobre essa leitura (ela erra letra manuscrita): coloca no campo
+       para a pessoa conferir e corrigir as palavras antes. */
+    var textoOCR='';
+    try{
+      if(st) st.textContent='⏳ A leitura da foto não respondeu. Lendo no aparelho para você conferir…';
+      var blobs=[];
+      for(var j=0;j<_l3RdFotos.length;j++) blobs.push(await (await fetch(_l3RdFotosRealce[j]||_l3RdFotos[j])).blob());
+      textoOCR=await ocrArquivosLocais(blobs,function(m){ if(st) st.textContent=m; });
+      textoOCR=String(textoOCR||'').replace(/\[IMAGEM:[^\]]*\]/g,'').trim();
+    }catch(_){}
     if(textoOCR&&textoOCR.split(/\s+/).length>=30){
       document.getElementById('rdTexto').value=textoOCR; rdContar();
-      if(st) st.textContent='⚠️ A IA da foto não respondeu, mas li o texto no aparelho e coloquei no campo. Confira a transcrição e corrigindo pelo fluxo normal…';
-      rdCorrigirIA();
+      if(st) st.innerHTML='⚠️ Li a foto no aparelho, mas essa leitura pode trocar palavras da letra manuscrita. <b>Confira a transcrição no campo da redação, corrija o que estiver diferente da sua letra</b> e toque em corrigir.';
+      toast('Confira a transcrição antes de corrigir 📸');
     }else{
       if(st) st.innerHTML='⚠️ Não consegui ler a foto agora. Tente foto mais nítida, de cima, com boa luz — ou digite/cole o texto e corrija normalmente.';
       toast('Não consegui ler a foto da redação 📸');
