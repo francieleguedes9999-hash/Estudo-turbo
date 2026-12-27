@@ -1926,12 +1926,14 @@ var PASTA_CONFIG={
 };
 
 function garantirColecoes(){ if(!Array.isArray(DB.questoes)) DB.questoes=[]; if(!Array.isArray(DB.questoesHistoricoDiario)) DB.questoesHistoricoDiario=[]; if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; if(!DB.comentariosQuestoes||typeof DB.comentariosQuestoes!=='object'||Array.isArray(DB.comentariosQuestoes)) DB.comentariosQuestoes={}; }
-function salvar(){ garantirColecoes(); if(typeof qAtualizarHistoricoDiario==='function') qAtualizarHistoricoDiario(); localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
+function salvarUsuarioGuardado(){ try{ if(DB.user&&DB.user.email) localStorage.setItem('et_usuario',JSON.stringify({nome:DB.user.nome||'',email:DB.user.email,provider:DB.user.provider||'email',id:DB.user.id||''})); }catch(e){} }
+function salvar(){ garantirColecoes(); if(typeof qAtualizarHistoricoDiario==='function') qAtualizarHistoricoDiario(); salvarUsuarioGuardado(); try{ localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); }catch(e){ console.error('Estudo Turbo: nao consegui salvar o banco local',e); } if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
 function carregar(){
   try{ var m=localStorage.getItem('estudoturbo_modo'); if(m) DB.modoClaro=(m==='claro'); }catch(e){}
   var raw=localStorage.getItem('estudoturbo_db');
   if(raw){ try{ var parsed=JSON.parse(raw); Object.keys(parsed).forEach(function(k){ DB[k]=parsed[k]; }); }catch(e){} }
   garantirColecoes();
+  if(!DB.user||!DB.user.email){ try{ var _u=JSON.parse(localStorage.getItem('et_usuario')||'null'); if(_u&&_u.email) DB.user=_u; }catch(e){} }
   try{ var m2=localStorage.getItem('estudoturbo_modo'); if(m2) DB.modoClaro=(m2==='claro'); }catch(e){}
 }
 
@@ -2509,6 +2511,7 @@ async function sair(){
      em que a pessoa tinha acabado de entrar. */
   try{ await Cloud.init(); }catch(e){}
   if(Cloud.enabled) { try{ await Cloud.sair(); }catch(e){} }
+  DB.user=null; try{ localStorage.removeItem('et_usuario'); }catch(e){} try{ salvar(); }catch(e){}
   document.getElementById('shell').style.display='none';
   document.getElementById('login').style.display='flex';
   document.getElementById('oauthButtons').style.display='block';
@@ -10042,7 +10045,7 @@ var Cloud={
       for(var tent=0;tent<3;tent++){
         if(tent) await new Promise(function(r){setTimeout(r,800*tent);});
         try{
-          var rr=await Cloud.client.auth.refreshSession(); if(!(rr&&rr.data&&rr.data.session) && refresh) rr=await Cloud.client.auth.refreshSession({refresh_token:refresh});
+          var rr=await Cloud.client.auth.refreshSession(); /* So o SDK lendo o token guardado atual: reusar copia velha revoga a sessao no servidor. */
           var nova=(rr&&rr.data&&rr.data.session)||null;
           if(nova){ Cloud.session=nova; Cloud._sessaoMorta=false; Cloud.agendarRenovacao(); return nova; }
           var cod=(rr&&rr.error&&(rr.error.code||rr.error.message))||'';
@@ -13032,6 +13035,7 @@ document.addEventListener('DOMContentLoaded', function(){
   aplicarTema(tInicial,true);
   aplicarModoClaro();
   aplicarIdiomaNaTela();
+  if(!DB.user && typeof Cloud!=='undefined' && Cloud.sessaoGuardada){ var _sg=Cloud.sessaoGuardada(); if(_sg&&_sg.user&&_sg.user.email){ DB.user={nome:((_sg.user.user_metadata||{}).nome||(_sg.user.user_metadata||{}).full_name||_sg.user.email.split('@')[0]),email:_sg.user.email,provider:((_sg.user.app_metadata||{}).provider||'email'),id:_sg.user.id||''}; salvarUsuarioGuardado(); } }
   if(DB.user){ entrarNoApp(); } else { renderToolGrid(); }
   renderPremium();
   setInterval(checarLembrete,30000);
