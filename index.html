@@ -1154,9 +1154,9 @@ document.addEventListener('DOMContentLoaded',function(){
         </div>
         <div class="row">
           <div><div class="field-label">Tipo de questão</div>
-          <select class="field" id="qgTipoQ"><option value="multipla" selected>Múltipla escolha (A–E)</option><option value="ce">Certo ou errado</option></select></div>
+          <select class="field" id="qgTipoQ"><option value="abcde" selected>Múltipla escolha (A–E)</option><option value="ce">Certo ou errado</option></select></div>
           <div><div class="field-label">Nível</div>
-          <select class="field" id="qgNivel"><option value="medio">Médio</option><option value="superior" selected>Superior</option><option value="fundamental">Fundamental</option></select></div>
+          <select class="field" id="qgNivel"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="muito_dificil">Muito difícil</option></select></div>
         </div>
         <div class="row">
           <div><div class="field-label">Quantidade</div>
@@ -5976,7 +5976,7 @@ function qgMoverRodada(secao){
   qgSecaoRodada=secao;
   qMoverParaResponder(['qgTelaProva','qgTelaResult']);
   var btn=document.querySelector('#qgTelaResult .btn:not(.ghost)');
-  if(btn) btn.textContent='🔎 Buscar outras questões';
+  if(btn) btn.textContent=(secao==='ia'?'🤖 Gerar novas questões':'🔎 Buscar outras questões');
 }
 
 var QG_I18N={
@@ -8017,7 +8017,7 @@ function qgSalvarErro(q,r){
   if(!q || (r&&r.correta)) return false;
   DB.erros=DB.erros||[];
   if(DB.erros.some(function(e){ return e.origem==='questoes' && e.pergunta===q.pergunta; })) return false;
-  var materiaLabel=q.materia||(document.getElementById('qgMateria').value.trim()||'Geral');
+  var materiaLabel=q.materia||(((document.getElementById('qgMateria')||{}).value||'').trim()||'Geral');
   DB.erros.unshift({id:Date.now()+Math.floor(Math.random()*1000), materia:materiaLabel, texto:q.pergunta+'\n\nResposta correta: '+q.correta+' — '+(q.ops[q.correta]||'')+(r?'\nVocê marcou: '+r.escolhida:'\nVocê deixou em branco')+(q.explicacao?'\n\n'+q.explicacao:''), pergunta:q.pergunta, textoBase:q.textoBase||'', respostaCorreta:q.correta+' — '+(q.ops[q.correta]||''), explicacao:q.explicacao||'', origem:'questoes', ops:q.ops, correta:q.correta, foto:null, data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO(), pastaId:null});
   salvar(); renderErros();
   return true;
@@ -8078,7 +8078,7 @@ function qgMostrarResultado(){
   rankingApi({action:'registrar_atividades',eventos:rkEventosQuestao}).catch(function(e){console.warn('Não foi possível sincronizar pontos das questões:',e.message);});
   window._rkSessaoQuestao=null;
   /* Soma automaticamente ao "Meu desempenho" */
-  var materiaLabel=(document.getElementById('qgMateria').value.trim()||'Geral')+' — '+(document.getElementById('qgAssunto').value.trim()||'Questões geradas');
+  var materiaLabel=(((document.getElementById('qgMateria')||{}).value||'').trim()||'Geral')+' — '+(((document.getElementById('qgAssunto')||{}).value||'').trim()||'Questões geradas');
   DB.questoes.unshift({id:Date.now(), materia:'🤖 '+materiaLabel, total:total, acertos:acertos, erros:erros, brancos:brancos, perc:Math.round(acertos/total*100), data:new Date().toLocaleDateString('pt-BR'), dataISO:todayISO()});
   /* Questões erradas entram no caderno de erros e viram revisão espaçada (1, 7 e 21 dias) */
   var errosNovos=0;
@@ -8099,7 +8099,7 @@ function qgVoltarInicio(){
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='none';
-  window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao('banco',true);
+  window._qRetornoFiltros=true; navigate('screen-quest'); qAbrirSecao(qgSecaoRodada||'banco',true);
 }
 function qgRefazer(){
   qAbrirPaginaResponder('Refazendo a rodada');
