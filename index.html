@@ -119,7 +119,7 @@ textarea.field{min-height:88px;resize:vertical}
 .flashcard{width:100%;height:170px;perspective:1200px;cursor:pointer;margin-bottom:14px}
 .flashinner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
 .flashcard.flip .flashinner{transform:rotateY(180deg)}
-.flashface{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.flashface{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:auto;border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .flashfront{background:linear-gradient(135deg,#241A14,#1C1D26);border:1px solid #3A2A1C}
 .flashback{background:linear-gradient(135deg,var(--teal-dim),#152026);border:1px solid #24463F;transform:rotateY(180deg)}
 .flashface small{font-size:10px;font-weight:800;letter-spacing:.3px;color:var(--ink-faint)}
@@ -2807,7 +2807,7 @@ function navigate(id){
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
   if(id==='screen-quest'){ var _qb=document.getElementById('qAcc-banco'),_qf=document.getElementById('qAcc-foto'); if(_qb&&_qf&&_qf.parentNode) _qf.parentNode.insertBefore(_qb,_qf); if(window._qRetornoFiltros){ window._qRetornoFiltros=false; } else if(typeof pcAtual!=='undefined'&&pcAtual) qAbrirSecao('prova'); else if(qgTela!=='form') qgVoltarInicio(); else qAbrirSecao('banco'); renderQuestoes(); if(typeof qbCarregarOpcoes==='function') qbCarregarOpcoes(); if(typeof pcCarregarOpcoes==='function') pcCarregarOpcoes(); }
-  if(id==='screen-flash') renderFlashcards();
+  if(id==='screen-flash'){ flashFlipped={}; renderFlashcards(); }
   if(id==='screen-redacao') renderRedacao();
   if(id==='screen-premium') renderPremium();
   if(id==='screen-seq') renderLembrete();
@@ -2895,7 +2895,7 @@ function renderHome(){
   }
   document.getElementById('homeCronoResumo').textContent = textoResumo;
   document.getElementById('hsStreak').textContent=streakAtual();
-  document.getElementById('hsRevisoes').textContent=revisoesPendentes().length;
+  document.getElementById('hsRevisoes').textContent=(typeof l3FilaRevisao==='function'?l3FilaRevisao():revisoesPendentes()).length;
   var tot=DB.questoes.reduce(function(s,q){return s+(Number(q.total)||((Number(q.acertos)||0)+(Number(q.erros)||0)+(Number(q.brancos)||0)));},0);
   var ac=DB.questoes.reduce(function(s,q){return s+q.acertos;},0);
   document.getElementById('hsPerc').textContent = tot ? Math.round(ac/tot*100)+'%' : '0%';
@@ -5522,7 +5522,7 @@ function renderCrono(){
     var dc=crDataCurta(dm.dataISO);
     var revHTML='';
     try{
-      var revs=(typeof revisoesPendentes==='function')?revisoesPendentes():[];
+      var revs=(typeof l3FilaRevisao==='function')?l3FilaRevisao():((typeof revisoesPendentes==='function')?revisoesPendentes():[]);
       if(ehHoje && revs.length) revHTML='<button type="button" class="cr-revisao" onclick="navigate(\'screen-revisao\')"><span style="font-size:22px">🔁</span><span style="flex:1;min-width:0"><b>Comece revisando</b><span>'+revs.length+' revisão(ões) esperando por você</span></span><span>›</span></button>';
     }catch(e){}
     missaoHTML='<div class="cr-card"><div class="cr-card-head"><div>'
@@ -6257,6 +6257,13 @@ function qbRecarregarDadosLocais(){
   if(typeof _qbEmbarcadasCache!=='undefined') _qbEmbarcadasCache=null;
   if(typeof qbMeta!=='undefined') qbMeta.forEach(function(m){ delete m._pcBase; });
 }
+function qbExplicacaoClara(pergunta,explicacao){
+  var p=String(pergunta||''),e=String(explicacao||'');
+  if(/exceto para o presidente/i.test(p)&&/Respeitosamente/i.test(p)){
+    return 'Item ERRADO: o MRPR manda usar “Respeitosamente” para autoridade de hierarquia superior, INCLUSIVE para o presidente da República — não há exceção para ele. “Atenciosamente” é para mesma hierarquia ou inferior.';
+  }
+  return e;
+}
 function qbLimparTextoBase(tb){
   var t=String(tb||'').replace(/\s+/g,' ').trim();
   if(!t) return '';
@@ -6338,7 +6345,20 @@ function qbTextoBaseHTML(q){
    3) texto entre aspas dentro do enunciado — só vira texto-base quando
       a citação é o texto da questão, não uma fala citada no meio de um
       texto longo (isso cortava o texto e deixava o resto na pergunta). */
+function qbPareceTruncado(t){
+  t=String(t||'').trim();
+  return /[,;]$/.test(t)||/\b(enquanto o|enquanto a|o segundo|a segunda|o primeiro|a primeira)$/i.test(t);
+}
 function qbSepararTextoBase(pergunta,textoBase){
+  var r=qbSepararTextoBaseInterno(pergunta,textoBase);
+  /* Se a separacao deixou pergunta ou texto-base cortados no meio
+     (ex.: "...enquanto o segundo"), mostra o enunciado inteiro. */
+  if(r.textoBase&&(qbPareceTruncado(r.pergunta)||qbPareceTruncado(r.textoBase))){
+    return {pergunta:String(pergunta||'').replace(/\s+/g,' ').trim(),textoBase:''};
+  }
+  return r;
+}
+function qbSepararTextoBaseInterno(pergunta,textoBase){
   var p=String(pergunta||'').replace(/\s+/g,' ').trim();
   /* Instruções do caderno coladas no começo do enunciado, antes do
      separador da prova: fora, o que vale é o que vem depois. */
@@ -7263,7 +7283,7 @@ function qbCarregarIndice(){
     return new Promise(function(resolve,reject){
       if(window.QB_INDICE_PARTES&&window.QB_INDICE_PARTES[i]){ resolve(); return; }
       var sc=document.createElement('script');
-      sc.src='qb-indice-'+(i+1)+'.js';
+      sc.src='qb-indice-'+(i+1)+'.js?v=201';
       sc.onload=function(){ resolve(); };
       sc.onerror=function(){ reject(new Error('indice parte '+(i+1))); };
       document.head.appendChild(sc);
@@ -7311,21 +7331,31 @@ async function qbCarregarOpcoes(forcar){
         totalBanco=ind.total;
         /* Só as questões que entraram depois do índice são buscadas. */
         try{
-          var totalAgora=await Promise.race([qbFetchCount('select=id'),new Promise(function(r){setTimeout(function(){r(ind.total);},2500);})]);
+          /* Contagem do banco demora (ja mediu >6s): esperar de verdade.
+             Antes desistia em 2,5s e aceitava indice velho do cache como
+             completo (89.215 no filtro vs 88.291 de banco). */
+          var totalAgora=await Promise.race([qbFetchCount('select=id'),new Promise(function(r){setTimeout(function(){r(0);},12000);})]);
           if(totalAgora>ind.total){
             var novas=await qbFetchTudo(cols+'&id=gt.'+ind.maxId,totalAgora-ind.total);
+            if(!novas||rows.length+novas.length<totalAgora*0.98) throw new Error('delta parcial');
             rows=rows.concat(novas||[]);
             totalBanco=totalAgora;
+          }else if(totalAgora>0){
+            totalBanco=Math.max(ind.total,totalAgora);
           }
-        }catch(eDelta){ /* sem internet: o índice já resolve os filtros */ }
+        }catch(eDelta){
+          /* Indice defasado e delta falhou: nao apresentar parcial como
+             completo; cai para busca completa abaixo. */
+          if(eDelta&&eDelta.message==='delta parcial') throw eDelta;
+        }
       }catch(eInd){
         rows=await qbFetchTudo(cols);
         totalBanco=(rows||[]).length;
       }
       if(!rows||rows.length<totalBanco*0.9) throw new Error('carregamento parcial');
       qbMetaOnlineOk=true;
-      qbMetaOnlineTotal=totalBanco;
       qbMesclarMeta(rows);
+      qbMetaOnlineTotal=Math.max(totalBanco,qbMeta.length);
     }catch(e){
       if(!tinhaOnline){
         /* Sem o banco completo, NÃO mostrar só as questões embarcadas
@@ -7395,7 +7425,8 @@ async function qbBuscar(){
   }
   var totalCandidatas=candidatas.length;
   candidatas=candidatas.slice().sort(function(){return Math.random()-0.5;});
-  if(isFinite(qtd)) candidatas=candidatas.slice(0,qtd);
+  /* Folga para descartar enunciado truncado sem encurtar a rodada. */
+  if(isFinite(qtd)) candidatas=candidatas.slice(0,Math.min(candidatas.length,qtd*3+10));
   if(st) st.textContent='Buscando '+candidatas.length.toLocaleString('pt-BR')+' questão(ões) que batem com os filtros...';
   var onlineIds=candidatas.filter(function(m){return m.origem==='online'&&m.id!=null;}).map(function(m){return m.id;});
   var onlinePorId={};
@@ -7416,7 +7447,7 @@ async function qbBuscar(){
     if(q.id!=null&&typeof QB_GABARITO_CORRIGIDO!=='undefined'&&QB_GABARITO_CORRIGIDO[q.id]){correta=QB_GABARITO_CORRIGIDO[q.id].gabarito;explicacaoQ=QB_GABARITO_CORRIGIDO[q.id].explicacao;}
     if(q.tipo==='certo_errado') correta=(correta==='C'||correta==='Certo')?'Certo':'Errado';
     var sepQ=qbSepararTextoBase(q.enunciado,qbTextoBaseDe(q)||m.textoBase||'');
-    escolhidas.push({materia:m.materia||q.materia,pergunta:sepQ.pergunta,ops:ops,correta:correta,explicacao:explicacaoQ,
+    escolhidas.push({materia:m.materia||q.materia,pergunta:sepQ.pergunta,ops:ops,correta:correta,explicacao:qbExplicacaoClara(sepQ.pergunta,explicacaoQ),
       textoBase:sepQ.textoBase,
       fonte:[q.banca,oc.orgao,oc.cargo,q.ano].filter(Boolean).join(' · ')});
   });
@@ -7432,6 +7463,8 @@ async function qbBuscar(){
   }else if(st){
     st.textContent=escolhidas.length.toLocaleString('pt-BR')+' questões reais encontradas ✅'+(escolhidas.length<totalCandidatas?'':' — são todas que batem com esses filtros.');
   }
+  escolhidas=escolhidas.filter(function(q){ return !qbPareceTruncado(q.pergunta); });
+  if(isFinite(qtd)) escolhidas=escolhidas.slice(0,qtd);
   qgBanco=escolhidas.map(function(q,i){ return Object.assign({id:i},q); });
   qgRespostas={}; qgTempos={}; qgIdx=0; registrarRodadaRealAnuncio(); qgIniciarProva('questoes-reais');
 }
@@ -8050,7 +8083,7 @@ function renderFlashSessao(){
     '<div class="progress-outer"><div class="progress-inner" style="width:'+pct+'%"></div></div>'+
     '<div class="flashcard'+(flashSessao.virado?' flip':'')+'" style="margin-top:12px" onclick="flashSessao.virado=!flashSessao.virado;renderFlashSessao()">'+
     '<div class="flashinner"><div class="flashface flashfront"><small>❓ PERGUNTA — toque para virar</small><b>'+escapeHtml(f.pergunta)+'</b></div>'+
-    '<div class="flashface flashback"><small>✅ RESPOSTA</small><b>'+escapeHtml(f.resposta||'—')+'</b></div></div></div>'+
+    '<div class="flashface flashback"><small>✅ RESPOSTA</small><b>'+(flashSessao.virado?escapeHtml(f.resposta||'—'):'')+'</b></div></div></div>'+
     (flashSessao.virado
       ? '<div class="muted" style="text-align:center;margin-top:10px">Como foi?</div><div style="display:flex;gap:8px;margin-top:6px">'+
         '<button class="btn danger" style="flex:1" onclick="avaliarFlash(\'dificil\')">😖 Difícil<br><small>amanhã</small></button>'+
@@ -8084,7 +8117,7 @@ function renderFlashcards(){
     var pn=nomePasta('flash', f.pastaId);
     return '<div class="flashcard'+(flashFlipped[f.id]?' flip':'')+'" onclick="virarFlash('+f.id+')">'+
       '<div class="flashinner"><div class="flashface flashfront"><small>❓ PERGUNTA — toque para virar</small><b>'+escapeHtml(f.pergunta)+'</b></div>'+
-      '<div class="flashface flashback"><small>✅ RESPOSTA</small><b>'+escapeHtml(f.resposta||'—')+'</b></div></div></div>'+
+      '<div class="flashface flashback"><small>✅ RESPOSTA</small><b>'+(flashFlipped[f.id]?escapeHtml(f.resposta||'—'):'')+'</b></div></div></div>'+
       '<div class="muted" style="margin:-8px 0 6px">'+(f.materia?'📚 '+escapeHtml(f.materia)+' ':'')+(pn?'📁 '+escapeHtml(pn)+' ':'')+(flashSRS(f).proxima?'· 🔁 próxima revisão: '+flashSRS(f).proxima.split('-').reverse().join('/'):'· 🔁 revisar hoje')+'</div>'+
       '<div class="actionrow" style="margin:-2px 0 4px" onclick="event.stopPropagation()">'+
       '<span class="mini" onclick="editarFlash('+f.id+')">'+T('acao_editar')+'</span>'+
@@ -8344,7 +8377,7 @@ function renderErros(){
     if(matE!==ultimaMat){ ultimaMat=matE; cab='<div class="rev-group-title">📚 '+escapeHtml(matE)+'</div>'; }
     return cab+'<div class="card" style="'+(e.aprendido?'opacity:.55':'')+'"><div class="list-item" style="margin-top:0"><div class="top"><b>'+escapeHtml(e.materia||'Geral')+(e.aprendido?' ✅ aprendido':'')+'</b><span class="muted">'+e.data+'</span></div>'+
       (pn?'<div class="muted" style="margin-top:2px">📁 '+escapeHtml(pn)+'</div>':'')+
-      '<div style="font-size:13px;margin-top:6px">'+escapeHtml(e.texto)+'</div>'+
+      '<div style="font-size:13px;margin-top:6px">'+escapeHtml(/exceto para o presidente/i.test(e.texto||'')?String(e.texto).replace(/“Respeitosamente” é o fecho para autoridades superiores, inclusive o presidente da República; “atenciosamente” é para mesma hierarquia ou inferior\.?/i,qbExplicacaoClara(e.texto,'')):e.texto)+'</div>'+
       (e.foto?'<img src="'+e.foto+'" style="max-width:100%;border-radius:10px;margin-top:8px;cursor:pointer" onclick="window.open(this.src)">':'')+
       '<div id="erroRefazer-'+e.id+'"></div>'+
       '<div class="actionrow">'+
@@ -8583,7 +8616,7 @@ function renderRevisao(){
   var atrasadas=pend.filter(function(r){return r.atrasada;}).length;
   var flashDev=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); }).length;
   var titulos={1:'📌 REVISAR HOJE (1 DIA)', 7:'📌 REVISÃO DE 7 DIAS', 21:'📌 REVISÃO DE 21 DIAS'};
-  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+pend.length+' revisão(ões) esperando'+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s)':'')+(flashDev?' · 🧠 '+flashDev+' flashcard(s) para revisar':'')+'</div>'+
+  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+pend.length+' do cronograma/PDF/erros (já incluídas na fila acima)'+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s)':'')+(flashDev?' · 🧠 '+flashDev+' flashcard(s) para revisar':'')+'</div>'+
     (flashDev?'<button class="btn" onclick="navigate(\'screen-flash\');setTimeout(iniciarRevisaoFlash,80)">🧠 Revisar flashcards de hoje</button>':'')+'</div>';
   [1,7,21].forEach(function(tipo){
     if(!grupos[tipo].length) return;
@@ -8604,7 +8637,7 @@ function dispensarRevisao(id){
 function adiarRevisao(id){
   if(!DB.revisoesAdiadas) DB.revisoesAdiadas={};
   var d=new Date(); d.setDate(d.getDate()+1); DB.revisoesAdiadas[id]=isoLocal(d);
-  salvar(); renderRevisao(); toast('⏭️ Revisão adiada para amanhã');
+  salvar(); renderRevisao(); renderHome(); toast('⏭️ Revisão adiada para amanhã');
 }
 function concluirRevisao(id){
   if(DB.revisoesFeitas.indexOf(id)!==-1){toast('Esta revisão já foi concluída');return;}

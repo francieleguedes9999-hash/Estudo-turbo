@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v200";
+const CACHE = "estudo-turbo-v201";
 /* Abertura leve: instalar/atualizar nao baixa mais ~20 MB (dados +
    indice) de uma vez; o resto entra no cache conforme o uso. */
 const APP_SHELL = [
@@ -25,6 +25,17 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  /* Indice de questoes: rede primeiro. Cache velho dele ja mostrou
+     banco de 88 mil quando o completo era 150.243. */
+  if (url.pathname.indexOf("qb-indice-") >= 0) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => caches.match(req, {ignoreSearch:true}))
+    );
+    return;
+  }
   /* Cache primeiro, rede em segundo plano: abrir nao espera baixar
      o index de 3 MB de novo (era a tela preta demorada). */
   event.respondWith(
