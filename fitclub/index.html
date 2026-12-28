@@ -1038,4 +1038,831 @@ const _go2=go;go=function(s){_go2(s);
  if(s==='receitas')renderReceitas();if(s==='perfil'){renderPriv();atualizarSeguindo()}};
 renderReceitas();renderBusca();renderNotifs();renderPriv();atualizarSeguindo();badgeNotif();posts();
 
+</script><script>
+/* FitClub v5 — FitStory (nome), jejum completo, cronômetro de treino
+   e tradução PT/EN/ES completa (telas, dinâmicos, placeholders, toasts).
+   Sem chave de API. Camada por cima da v4, sem apagar nada. */
+(function(){
+'use strict';
+
+/* ================= TRADUÇÃO COMPLETA PT -> EN / ES ================= */
+const TR={
+/* splash / início */
+'FitClub — A Rede Social Fitness':['FitClub — The Fitness Social Network','FitClub — La Red Social Fitness'],
+'Olá,':['Hello,','Hola,'],
+'Seu nome (ex.: Franciele)':['Your name (e.g. Franciele)','Tu nombre (ej.: Franciele)'],
+'Entrar / Criar Conta ›':['Sign in / Create account ›','Entrar / Crear cuenta ›'],
+'💡 Dica FitClub':['💡 FitClub Tip','💡 Consejo FitClub'],
+'Beba água! 💧':['Drink water! 💧','¡Bebe agua! 💧'],
+'A hidratação melhora seu desempenho e ajuda na queima de gordura.':['Hydration improves your performance and helps burn fat.','La hidratación mejora tu rendimiento y ayuda a quemar grasa.'],
+'Novo':['New','Nuevo'],
+'Match Fitness':['Match Fitness','Match Fitness'],
+'Ache quem quer o mesmo corpo que você':['Find someone who wants the same body as you','Encuentra a quien quiere el mismo cuerpo que tú'],
+'Treino Inferior':['Lower Body Workout','Entrenamiento Inferior'],
+'30 min • Iniciante':['30 min • Beginner','30 min • Principiante'],
+/* feed / FitStory / posts */
+'Seu Story':['Your FitStory','Tu FitStory'],
+'Seu FitStory':['Your FitStory','Tu FitStory'],
+'📸 Novo Story':['📸 New FitStory','📸 Nuevo FitStory'],
+'📸 Novo FitStory':['📸 New FitStory','📸 Nuevo FitStory'],
+'Publicar story ›':['Publish FitStory ›','Publicar FitStory ›'],
+'Publicar FitStory ›':['Publish FitStory ›','Publicar FitStory ›'],
+'🖼️ Escolher foto / tirar foto':['🖼️ Choose photo / take photo','🖼️ Elegir foto / tomar foto'],
+'Treino concluído! 💪🔥':['Workout done! 💪🔥','¡Entrenamiento listo! 💪🔥'],
+'Escreva algo ou escolha uma foto 📸':['Write something or choose a photo 📸','Escribe algo o elige una foto 📸'],
+'📸 Story publicado! Fica no ar por 24h':['📸 FitStory published! It stays up for 24h','📸 ¡FitStory publicado! Dura 24 h'],
+'📸 FitStory publicado! Fica no ar por 24h':['📸 FitStory published! It stays up for 24h','📸 ¡FitStory publicado! Dura 24 h'],
+'Você':['You','Tú'],
+'agora':['now','ahora'],
+'agora • Treino':['now • Workout','ahora • Entrenamiento'],
+'Treino de hoje pago! 💪':['Today’s workout done! 💪','¡Entrenamiento de hoy listo! 💪'],
+'Foco, disciplina e evolução 🚀':['Focus, discipline and progress 🚀','Enfoque, disciplina y evolución 🚀'],
+'Dia de perna 🍑🔥':['Leg day 🍑🔥','Día de pierna 🍑🔥'],
+'5 km antes do trabalho 🏃':['5 km before work 🏃','5 km antes del trabajo 🏃'],
+'Refeição fit do dia 🥗':['Fit meal of the day 🥗','Comida fit del día 🥗'],
+'O que você está fazendo hoje?':['What are you doing today?','¿Qué estás haciendo hoy?'],
+'Pesquisar pessoas e receitas...':['Search people and recipes...','Buscar personas y recetas...'],
+'🔎 Pesquisar':['🔎 Search','🔎 Buscar'],
+'Pesquisar':['Search','Buscar'],
+'Treino de hoje concluído! 💪':['Today’s workout done! 💪','¡Entrenamiento de hoy listo! 💪'],
+'Foco, disciplina e evolução! 🚀':['Focus, discipline and progress! 🚀','¡Enfoque, disciplina y evolución! 🚀'],
+'#FitClub #Superação #Foco':['#FitClub #Overcoming #Focus','#FitClub #Superación #Enfoque'],
+'3 EXERCÍCIOS PARA DEFINIR O ABDÔMEN ▶️':['3 EXERCISES TO DEFINE YOUR ABS ▶️','3 EJERCICIOS PARA DEFINIR EL ABDOMEN ▶️'],
+'⋯ Opções da publicação':['⋯ Post options','⋯ Opciones de la publicación'],
+'↗️ Publicação compartilhada!':['↗️ Post shared!','↗️ ¡Publicación compartida!'],
+'🔖 Salvo nos seus favoritos!':['🔖 Saved to your favorites!','🔖 ¡Guardado en tus favoritos!'],
+'Escreva um comentário 💬':['Write a comment 💬','Escribe un comentario 💬'],
+'💬 Comentário publicado!':['💬 Comment posted!','💬 ¡Comentario publicado!'],
+'Escreva algo para publicar 📸':['Write something to post 📸','Escribe algo para publicar 📸'],
+'📸 Publicado no feed!':['📸 Posted to the feed!','📸 ¡Publicado en el feed!'],
+'📸 Foto pronta!':['📸 Photo ready!','📸 ¡Foto lista!'],
+'Treino de hoje concluído! 💪 Foco, disciplina e evolução! 🚀':['Today’s workout done! 💪 Focus, discipline and progress! 🚀','¡Entrenamiento de hoy listo! 💪 ¡Enfoque, disciplina y evolución! 🚀'],
+'🔗 Link copiado!':['🔗 Link copied!','🔗 ¡Enlace copiado!'],
+'✏️ Editar publicação':['✏️ Edit post','✏️ Editar publicación'],
+'✏️ Publicação editada!':['✏️ Post edited!','✏️ ¡Publicación editada!'],
+'Excluir esta publicação?':['Delete this post?','¿Eliminar esta publicación?'],
+'🗑️ Excluir publicação':['🗑️ Delete post','🗑️ Eliminar publicación'],
+'🗑️ Publicação excluída':['🗑️ Post deleted','🗑️ Publicación eliminada'],
+'🙈 Ocultar esta publicação':['🙈 Hide this post','🙈 Ocultar esta publicación'],
+'🙈 Publicação ocultada':['🙈 Post hidden','🙈 Publicación oculta'],
+'🚩 Denunciar como spam':['🚩 Report as spam','🚩 Denunciar como spam'],
+'🚩 Denúncia de spam enviada. Obrigado por cuidar do FitClub!':['🚩 Spam report sent. Thanks for looking after FitClub!','🚩 Denuncia de spam enviada. ¡Gracias por cuidar FitClub!'],
+'✖️ Cancelar':['✖️ Cancel','✖️ Cancelar'],
+'✏️ Editar':['✏️ Edit','✏️ Editar'],
+'🗑️ Excluir':['🗑️ Delete','🗑️ Eliminar'],
+'🚩 Spam':['🚩 Spam','🚩 Spam'],
+'↩️ Sua resposta':['↩️ Your reply','↩️ Tu respuesta'],
+'↩️ Resposta publicada!':['↩️ Reply posted!','↩️ ¡Respuesta publicada!'],
+'✏️ Editar comentário':['✏️ Edit comment','✏️ Editar comentario'],
+'✏️ Comentário editado!':['✏️ Comment edited!','✏️ ¡Comentario editado!'],
+'Excluir este comentário?':['Delete this comment?','¿Eliminar este comentario?'],
+'🗑️ Comentário excluído':['🗑️ Comment deleted','🗑️ Comentario eliminado'],
+'editado':['edited','editado'],
+/* treinos */
+'Treine, monitore e':['Train, track and','Entrena, monitorea y'],
+'evolua!':['evolve!','¡evoluciona!'],
+'Emagrecimento':['Weight Loss','Adelgazamiento'],
+'Queime calorias e conquiste sua forma!':['Burn calories and get in shape!','¡Quema calorías y ponte en forma!'],
+'Hipertrofia':['Muscle Gain','Hipertrofia'],
+'Ganhe massa muscular com segurança!':['Build muscle safely!','¡Gana masa muscular con seguridad!'],
+'Condicionamento':['Conditioning','Condición física'],
+'Melhore seu condicionamento físico!':['Improve your fitness!','¡Mejora tu condición física!'],
+'Desafio 30 Dias':['30-Day Challenge','Desafío 30 Días'],
+'Transforme seu corpo em 30 dias!':['Transform your body in 30 days!','¡Transforma tu cuerpo en 30 días!'],
+'🔥 Emagrecimento — Corpo Todo':['🔥 Weight Loss — Full Body','🔥 Adelgazamiento — Cuerpo Completo'],
+'🏃 Condicionamento':['🏃 Conditioning','🏃 Condición física'],
+'🏆 Desafio 30 Dias — Dia 1':['🏆 30-Day Challenge — Day 1','🏆 Desafío 30 Días — Día 1'],
+'Flexão de Braço':['Push-up','Flexión de brazos'],
+'Flexão':['Push-up','Flexión'],
+'Remada com Halteres':['Dumbbell Row','Remo con mancuernas'],
+'Desenvolvimento':['Shoulder Press','Press de hombros'],
+'Prancha':['Plank','Plancha'],
+'Agachamento':['Squat','Sentadilla'],
+'Avanço':['Lunge','Zancada'],
+'Elevação de Quadril':['Hip Thrust','Elevación de cadera'],
+'Panturrilha em Pé':['Standing Calf Raise','Elevación de gemelos de pie'],
+'Corrida no lugar':['Running in place','Correr en el sitio'],
+'3 x 12 repetições':['3 x 12 reps','3 x 12 repeticiones'],
+'3 x 15 repetições':['3 x 15 reps','3 x 15 repeticiones'],
+'4 x 20 repetições':['4 x 20 reps','4 x 20 repeticiones'],
+'3 x 12 repetições (cada perna)':['3 x 12 reps (each leg)','3 x 12 repeticiones (cada pierna)'],
+'3 x 12 cada perna':['3 x 12 each leg','3 x 12 cada pierna'],
+'3 x 40 segundos':['3 x 40 seconds','3 x 40 segundos'],
+'4 x 1 min':['4 x 1 min','4 x 1 min'],
+'✔ Concluir Treino':['✔ Finish Workout','✔ Terminar entrenamiento'],
+'Concluir Treino':['Finish Workout','Terminar entrenamiento'],
+'Iniciante':['Beginner','Principiante'],
+/* nutrição / jejum */
+'Nutrição 🍎':['Nutrition 🍎','Nutrición 🍎'],
+'Controle de calorias e hidratação':['Calorie and hydration control','Control de calorías e hidratación'],
+'🔥 Calorias de hoje':['🔥 Calories today','🔥 Calorías de hoy'],
+'Faltam 118 kcal para bater a meta! 💪':['118 kcal to reach your goal! 💪','Faltan 118 kcal para alcanzar tu meta! 💪'],
+'💧 Água de hoje':['💧 Water today','💧 Agua de hoy'],
+'+ Bebi um copo (250 ml)':['+ I drank a glass (250 ml)','+ Bebí un vaso (250 ml)'],
+'🍽️ Registrar refeição':['🍽️ Log a meal','🍽️ Registrar comida'],
+'Registrar refeição':['Log a meal','Registrar comida'],
+'O que você comeu? Ex.: Frango com salada':['What did you eat? E.g. Chicken with salad','¿Qué comiste? Ej.: Pollo con ensalada'],
+'Calorias (kcal)':['Calories (kcal)','Calorías (kcal)'],
+'Adicionar':['Add','Agregar'],
+'Preencha o alimento e as calorias 🍽️':['Fill in the food and calories 🍽️','Completa el alimento y las calorías 🍽️'],
+'Quantidade?':['Quantity?','¿Cantidad?'],
+'⏰ Jejum Intermitente':['⏰ Intermittent Fasting','⏰ Ayuno Intermitente'],
+'Jejum Intermitente':['Intermittent Fasting','Ayuno Intermitente'],
+'Janela de jejum de 14h':['14h fasting window','Ventana de ayuno de 14 h'],
+'▶ Iniciar jejum':['▶ Start fasting','▶ Iniciar ayuno'],
+'▶ Continuar jejum':['▶ Resume fasting','▶ Continuar ayuno'],
+'⏸ Pausar jejum':['⏸ Pause fasting','⏸ Pausar ayuno'],
+'⏰ Jejum iniciado! Você consegue! 💪':['⏰ Fasting started! You can do it! 💪','⏰ ¡Ayuno iniciado! ¡Tú puedes! 💪'],
+'🎉 Jejum de 14h concluído!':['🎉 14h fast completed!','🎉 ¡Ayuno de 14 h completado!'],
+'🥗 Receitas Fit com foto':['🥗 Fit Recipes with photos','🥗 Recetas Fit con foto'],
+'Receitas Fit com foto':['Fit Recipes with photos','Recetas Fit con foto'],
+'Calorias, ingredientes e passo a passo':['Calories, ingredients and step by step','Calorías, ingredientes y paso a paso'],
+'💧 Meta de água batida! Parabéns!':['💧 Water goal reached! Congrats!','💧 ¡Meta de agua alcanzada! ¡Felicidades!'],
+/* progresso */
+'Geral':['General','General'],
+'⚖️ Peso Atual':['⚖️ Current Weight','⚖️ Peso Actual'],
+'Novo peso (kg)':['New weight (kg)','Nuevo peso (kg)'],
+'Salvar':['Save','Guardar'],
+'% Gordura':['% Body Fat','% Grasa'],
+'Parabéns!':['Congrats!','¡Felicidades!'],
+'Você completou 10 treinos! Continue firme nos seus objetivos.':['You completed 10 workouts! Keep going strong toward your goals.','¡Completaste 10 entrenamientos! Sigue firme en tus objetivos.'],
+'7 dias':['7 days','7 días'],
+'ativos':['active','activos'],
+'10 treinos':['10 workouts','10 entrenamientos'],
+'concluídos':['completed','completados'],
+'Mais saúde, mais força,':['More health, more strength,','Más salud, más fuerza,'],
+'mais você!':['more you!','¡más tú!'],
+'Digite seu peso em kg, ex.: 71,5':['Enter your weight in kg, e.g. 71.5','Escribe tu peso en kg, ej.: 71,5'],
+'⚖️ Peso salvo! Sua evolução foi atualizada.':['⚖️ Weight saved! Your progress was updated.','⚖️ ¡Peso guardado! Tu evolución se actualizó.'],
+/* ranking / desafios / comunidades / ferramentas */
+'Ranking 🏆':['Ranking 🏆','Ranking 🏆'],
+'Desafios e os mais focados da semana':['Challenges and the most focused of the week','Desafíos y los más enfocados de la semana'],
+'🏆 Desafio da Semana':['🏆 Weekly Challenge','🏆 Desafío de la Semana'],
+'Desafio da Semana':['Weekly Challenge','Desafío de la Semana'],
+'7 dias de treino, foco e evolução!':['7 days of training, focus and progress!','¡7 días de entrenamiento, enfoque y evolución!'],
+'Participar ›':['Join ›','Participar ›'],
+'Participar':['Join','Participar'],
+'✔ Participando':['✔ Joined','✔ Participando'],
+'✔ Você está participando!':['✔ You are in!','✔ ¡Estás participando!'],
+'Desafios abertos':['Open challenges','Desafíos abiertos'],
+'30 dias de treino sem falhar':['30 days of training without missing','30 días de entrenamiento sin fallar'],
+'10 mil passos por dia':['10 thousand steps a day','10 mil pasos por día'],
+'7 dias seguidos':['7 days in a row','7 días seguidos'],
+'Hidratação total':['Full hydration','Hidratación total'],
+'2 litros de água por dia':['2 liters of water a day','2 litros de agua por día'],
+'🏆 Você entrou no Desafio da Semana!':['🏆 You joined the Weekly Challenge!','🏆 ¡Entraste al Desafío de la Semana!'],
+'Você saiu do desafio.':['You left the challenge.','Saliste del desafío.'],
+'Treino em Casa':['Home Workout','Entrenamiento en Casa'],
+'128 mil membros':['128 thousand members','128 mil miembros'],
+'204 mil membros':['204 thousand members','204 mil miembros'],
+'156 mil membros':['156 thousand members','156 mil miembros'],
+'🎉 Você entrou! Bora evoluir juntos!':['🎉 You joined! Let’s grow together!','🎉 ¡Entraste! ¡A evolucionar juntos!'],
+'Você saiu.':['You left.','Saliste.'],
+'Atividades (GPS)':['Activities (GPS)','Actividades (GPS)'],
+'Vídeos':['Videos','Videos'],
+'Saúde':['Health','Salud'],
+'pontos':['points','puntos'],
+/* perfil */
+'FitClub Member • Disciplina hoje, resultados sempre! 💪❤️':['FitClub Member • Discipline today, results always! 💪❤️','FitClub Member • ¡Disciplina hoy, resultados siempre! 💪❤️'],
+'Postagens':['Posts','Publicaciones'],
+'Seguidores':['Followers','Seguidores'],
+'Seguindo':['Following','Siguiendo'],
+'Seguir':['Follow','Seguir'],
+'Meu Progresso':['My Progress','Mi Progreso'],
+'Metas':['Goals','Metas'],
+'Conquistas':['Achievements','Logros'],
+'FitClub • Sua melhor versão, todos os dias!':['FitClub • Your best version, every day!','FitClub • ¡Tu mejor versión, todos los días!'],
+'⚙️ Conta e privacidade':['⚙️ Account and privacy','⚙️ Cuenta y privacidad'],
+'pessoas do FitClub':['FitClub people','personas de FitClub'],
+'🚫 Pessoas bloqueadas':['🚫 Blocked people','🚫 Personas bloqueadas'],
+'Ninguém bloqueado.':['Nobody blocked.','Nadie bloqueado.'],
+'Desbloquear':['Unblock','Desbloquear'],
+'🔓 Desbloquear':['🔓 Unblock','🔓 Desbloquear'],
+'🚫 Bloquear':['🚫 Block','🚫 Bloquear'],
+'👥 Deixar de seguir':['👥 Unfollow','👥 Dejar de seguir'],
+'👥 Seguir':['👥 Follow','👥 Seguir'],
+/* match */
+'Combine com quem tem o mesmo interesse — ou o corpo que você quer conquistar.':['Match with someone with the same interest — or the body you want to achieve.','Combina con quien tiene el mismo interés — o el cuerpo que quieres lograr.'],
+'✨ Todos':['✨ All','✨ Todos'],
+'🎯 Mesmo objetivo':['🎯 Same goal','🎯 Mismo objetivo'],
+'🍑 Corpo dos sonhos':['🍑 Dream body','🍑 Cuerpo soñado'],
+'📍 Perto de mim':['📍 Near me','📍 Cerca de mí'],
+'💜 Seus matches':['💜 Your matches','💜 Tus matches'],
+'É um Match Fitness!':['It’s a Fitness Match!','¡Es un Match Fitness!'],
+'💬 Mandar mensagem':['💬 Send message','💬 Enviar mensaje'],
+'Continuar explorando':['Keep exploring','Seguir explorando'],
+'Você viu todo mundo por aqui!':['You have seen everyone here!','¡Ya viste a todos por aquí!'],
+'Volte amanhã para novos perfis — ou recomece.':['Come back tomorrow for new profiles — or start over.','Vuelve mañana por nuevos perfiles — o empieza de nuevo.'],
+'🔁 Ver de novo':['🔁 See again','🔁 Ver de nuevo'],
+'🎯 Objetivo:':['🎯 Goal:','🎯 Objetivo:'],
+'🍑 Corpo dos sonhos:':['🍑 Dream body:','🍑 Cuerpo soñado:'],
+'Ganhar músculo':['Build muscle','Ganar músculo'],
+'💬 Conversar':['💬 Chat','💬 Conversar'],
+'Nenhum match ainda. Toque no 💜 em quem combina com você!':['No matches yet. Tap 💜 on someone who matches you!','Aún no hay matches. ¡Toca 💜 en quien combina contigo!'],
+'Passar':['Pass','Pasar'],
+'Quero treinar junto':['I want to train together','Quiero entrenar junto'],
+'Super match':['Super match','Super match'],
+'⭐ Super match! Adorei seu perfil, Fran!':['⭐ Super match! I loved your profile, Fran!','⭐ ¡Super match! ¡Me encantó tu perfil, Fran!'],
+'💜 Deu match! Bora treinar juntos?':['💜 It’s a match! Shall we train together?','💜 ¡Hubo match! ¿Entrenamos juntos?'],
+/* pessoas: níveis, corpos, bios, interesses */
+'Definida e leve':['Defined and light','Definida y ligera'],
+'Intermediária':['Intermediate','Intermedia'],
+'Perdi 12 kg treinando em casa. Bora juntas? 💪':['I lost 12 kg training at home. Shall we do it together? 💪','Perdí 12 kg entrenando en casa. ¿Vamos juntas? 💪'],
+'Corrida':['Running','Carrera'],
+'Receitas fit':['Fit recipes','Recetas fit'],
+'Hipertrofia natural':['Natural muscle gain','Hipertrofia natural'],
+'Personal trainer':['Personal trainer','Entrenador personal'],
+'Personal há 8 anos. Treino e dieta sem terrorismo.':['Trainer for 8 years. Training and diet without terror.','Entrenador hace 8 años. Entrenamiento y dieta sin terrorismo.'],
+'Musculação':['Weight training','Musculación'],
+'Corpo dos sonhos: slim forte':['Dream body: slim and strong','Cuerpo soñado: delgada y fuerte'],
+'Iniciante':['Beginner','Principiante'],
+'Comecei agora e quero uma parceira de treino! 🌸':['I just started and want a workout partner! 🌸','¡Empecé ahora y quiero una compañera de entrenamiento! 🌸'],
+'Caminhada':['Walking','Caminata'],
+'Dança':['Dance','Baile'],
+'Desafio 30 dias':['30-day challenge','Desafío 30 días'],
+'Atleta de corrida':['Running athlete','Atleta de carrera'],
+'Avançado':['Advanced','Avanzado'],
+'Maratonista amador. 5h da manhã na Beira-Mar 🏃':['Amateur marathoner. 5 a.m. at Beira-Mar 🏃','Maratonista aficionado. 5 h de la mañana en Beira-Mar 🏃'],
+'Ciclismo':['Cycling','Ciclismo'],
+'Trilha':['Trail','Senderismo'],
+'Glúteo e perna definidos':['Defined glutes and legs','Glúteos y piernas definidos'],
+'Avançada':['Advanced','Avanzada'],
+'Treino inferior é meu dia favorito 🍑':['Lower body day is my favorite 🍑','El entrenamiento inferior es mi día favorito 🍑'],
+'Treino inferior':['Lower body workout','Entrenamiento inferior'],
+'Saudável e ativa':['Healthy and active','Saludable y activa'],
+'Intermediário':['Intermediate','Intermedio'],
+'Mãe de dois, treino 30 min por dia. Sem desculpa!':['Mom of two, I train 30 min a day. No excuses!','Madre de dos, entreno 30 min por día. ¡Sin excusas!'],
+'Meditação':['Meditation','Meditación'],
+'Crossfit e alimentação de verdade 🔥':['Crossfit and real food 🔥','Crossfit y comida de verdad 🔥'],
+'Shape em construção, um dia de cada vez.':['Shape under construction, one day at a time.','Cuerpo en construcción, un día a la vez.'],
+'Suplementos':['Supplements','Suplementos'],
+'#Treinoemcasa':['#HomeWorkout','#EntrenoEnCasa'],
+'#Corrida':['#Running','#Carrera'],
+'#Receitasfit':['#FitRecipes','#RecetasFit'],
+/* mensagens */
+'💬 Mensagens':['💬 Messages','💬 Mensajes'],
+'Mensagens':['Messages','Mensajes'],
+'🔎 Buscar pessoa...':['🔎 Search person...','🔎 Buscar persona...'],
+'Mensagem...':['Message...','Mensaje...'],
+'● online agora':['● online now','● en línea ahora'],
+'📹 Videochamada em breve no FitClub!':['📹 Video call coming soon to FitClub!','📹 ¡Videollamada pronto en FitClub!'],
+'📸 Foto na conversa em breve!':['📸 Photo in chat coming soon!','📸 ¡Foto en la conversación pronto!'],
+'Diga oi! 👋':['Say hi! 👋','¡Di hola! 👋'],
+'Nenhuma conversa. Dê match no 💜 Match Fitness para começar!':['No conversations. Match on 💜 Match Fitness to start!','Sin conversaciones. ¡Haz match en 💜 Match Fitness para empezar!'],
+'Toque para opções':['Tap for options','Toca para opciones'],
+'💔 Descurtir':['💔 Unlike','💔 Quitar me gusta'],
+'❤️ Curtir':['❤️ Like','❤️ Me gusta'],
+'↩️ Responder':['↩️ Reply','↩️ Responder'],
+'✏️ Editar mensagem':['✏️ Edit message','✏️ Editar mensaje'],
+'✏️ Mensagem editada!':['✏️ Message edited!','✏️ ¡Mensaje editado!'],
+'Excluir esta mensagem?':['Delete this message?','¿Eliminar este mensaje?'],
+'🗑️ Excluir mensagem':['🗑️ Delete message','🗑️ Eliminar mensaje'],
+'🗑️ Mensagem excluída':['🗑️ Message deleted','🗑️ Mensaje eliminado'],
+'🚫 Você bloqueou esta pessoa. Desbloqueie no Perfil.':['🚫 You blocked this person. Unblock in Profile.','🚫 Bloqueaste a esta persona. Desbloquea en Perfil.'],
+'Oi Fran! Vi seu treino de hoje 💪':['Hi Fran! I saw your workout today 💪','¡Hola Fran! Vi tu entrenamiento de hoy 💪'],
+'Você treina em casa ou academia?':['Do you train at home or at the gym?','¿Entrenas en casa o en el gimnasio?'],
+'Boa! Quer que eu monte seu treino superior?':['Nice! Want me to build your upper body workout?','¡Bien! ¿Quieres que arme tu entrenamiento superior?'],
+'Bora fazer o Desafio 30 Dias juntas?':['Shall we do the 30-Day Challenge together?','¿Hacemos el Desafío 30 Días juntas?'],
+'Boraaa! Começo segunda 🌸':['Let’s gooo! I start Monday 🌸','¡Vamos! Empiezo el lunes 🌸'],
+'Boa, Fran! 💪 Bora manter o foco!':['Nice, Fran! 💪 Let’s stay focused!','¡Bien, Fran! 💪 ¡A mantener el enfoque!'],
+'Adorei! Você treinou hoje?':['Loved it! Did you train today?','¡Me encantó! ¿Entrenaste hoy?'],
+'Isso aí! Um dia de cada vez 🚀':['That’s it! One day at a time 🚀','¡Eso! Un día a la vez 🚀'],
+'Quer treinar junto amanhã?':['Want to train together tomorrow?','¿Quieres entrenar junto mañana?'],
+'Você tá evoluindo demais! 🔥':['You are progressing so much! 🔥','¡Estás evolucionando muchísimo! 🔥'],
+'Me conta sua meta dessa semana?':['Tell me your goal this week?','¿Cuéntame tu meta de esta semana?'],
+/* buscar / notificações */
+'Pessoas, publicações, receitas...':['People, posts, recipes...','Personas, publicaciones, recetas...'],
+'✨ Tudo':['✨ All','✨ Todo'],
+'👥 Pessoas':['👥 People','👥 Personas'],
+'📸 Publicações':['📸 Posts','📸 Publicaciones'],
+'🥗 Receitas':['🥗 Recipes','🥗 Recetas'],
+'Ninguém encontrado.':['Nobody found.','Nadie encontrado.'],
+'Nenhuma publicação.':['No posts.','Sin publicaciones.'],
+'🔔 Notificações':['🔔 Notifications','🔔 Notificaciones'],
+'Notificações':['Notifications','Notificaciones'],
+'Marcar todas como lidas':['Mark all as read','Marcar todas como leídas'],
+'Nenhuma notificação 🔔':['No notifications 🔔','Sin notificaciones 🔔'],
+'🔔 Tudo lido!':['🔔 All read!','🔔 ¡Todo leído!'],
+'curtiu sua publicação':['liked your post','le gustó tu publicación'],
+'começou a seguir você':['started following you','empezó a seguirte'],
+'comentou: “Boraaa! 🌸”':['commented: “Let’s gooo! 🌸”','comentó: “¡Vamos! 🌸”'],
+'Novo':['New','Nuevo'],
+'disponível!':['is available!','¡disponible!'],
+'ontem':['yesterday','ayer'],
+'viu que você seguiu e mandou um oi! 💪':['saw you followed and said hi! 💪','vio que seguiste y mandó un hola! 💪'],
+'🔔 Você tem 3 notificações novas!':['🔔 You have 3 new notifications!','🔔 ¡Tienes 3 notificaciones nuevas!'],
+/* receitas */
+'🥗 Receitas Fit':['🥗 Fit Recipes','🥗 Recetas Fit'],
+'Com foto, calorias e passo a passo. Toque para abrir.':['With photo, calories and step by step. Tap to open.','Con foto, calorías y paso a paso. Toca para abrir.'],
+'🔎 Buscar receita...':['🔎 Search recipe...','🔎 Buscar receta...'],
+'✨ Todas':['✨ All','✨ Todas'],
+'☕ Café da manhã':['☕ Breakfast','☕ Desayuno'],
+'🍽️ Almoço/Jantar':['🍽️ Lunch/Dinner','🍽️ Almuerzo/Cena'],
+'🍌 Lanches':['🍌 Snacks','🍌 Meriendas'],
+'🍫 Doces fit':['🍫 Fit sweets','🍫 Dulces fit'],
+'Nenhuma receita encontrada 🥗':['No recipe found 🥗','Ninguna receta encontrada 🥗'],
+'🧾 Ingredientes':['🧾 Ingredients','🧾 Ingredientes'],
+'👩‍🍳 Modo de preparo':['👩‍🍳 How to prepare','👩‍🍳 Modo de preparación'],
+'❤️ Curtido':['❤️ Liked','❤️ Me gusta'],
+'🤍 Curtir':['🤍 Like','🤍 Me gusta'],
+'🔖 Salvo':['🔖 Saved','🔖 Guardado'],
+'🏷️ Salvar':['🏷️ Save','🏷️ Guardar'],
+'↗️ Compartilhar':['↗️ Share','↗️ Compartir'],
+'Fechar':['Close','Cerrar'],
+'🔖 Receita salva!':['🔖 Recipe saved!','🔖 ¡Receta guardada!'],
+'Removida dos salvos':['Removed from saved','Eliminada de guardados'],
+'Frango grelhado com salada':['Grilled chicken with salad','Pollo a la plancha con ensalada'],
+'150 g de peito de frango':['150 g chicken breast','150 g de pechuga de pollo'],
+'Alface, tomate e cenoura':['Lettuce, tomato and carrot','Lechuga, tomate y zanahoria'],
+'1 colher de azeite':['1 tablespoon olive oil','1 cucharada de aceite de oliva'],
+'Limão, alho e ervas':['Lemon, garlic and herbs','Limón, ajo y hierbas'],
+'Tempere o frango com limão, alho e sal.':['Season the chicken with lemon, garlic and salt.','Sazona el pollo con limón, ajo y sal.'],
+'Grelhe 6 min de cada lado.':['Grill 6 min on each side.','Asa 6 min por cada lado.'],
+'Monte a salada e regue com azeite.':['Assemble the salad and drizzle with olive oil.','Arma la ensalada y rocía con aceite de oliva.'],
+'Omelete de claras com espinafre':['Egg white omelet with spinach','Tortilla de claras con espinaca'],
+'3 claras + 1 ovo':['3 egg whites + 1 egg','3 claras + 1 huevo'],
+'1 xícara de espinafre':['1 cup spinach','1 taza de espinaca'],
+'30 g de queijo minas':['30 g Minas cheese','30 g de queso Minas'],
+'Bata os ovos com sal.':['Beat the eggs with salt.','Bate los huevos con sal.'],
+'Refogue o espinafre 1 min.':['Sauté the spinach 1 min.','Saltea la espinaca 1 min.'],
+'Despeje os ovos, tampe e cozinhe 3 min.':['Pour in the eggs, cover and cook 3 min.','Vierte los huevos, tapa y cocina 3 min.'],
+'Tapioca de frango desfiado':['Shredded chicken tapioca','Tapioca de pollo desmenuzado'],
+'3 colheres de goma de tapioca':['3 tablespoons tapioca starch','3 cucharadas de goma de tapioca'],
+'80 g de frango desfiado':['80 g shredded chicken','80 g de pollo desmenuzado'],
+'Tomate e cheiro-verde':['Tomato and green herbs','Tomate y hierbas verdes'],
+'Espalhe a goma na frigideira quente.':['Spread the starch in a hot pan.','Extiende la goma en la sartén caliente.'],
+'Recheie com frango e tomate.':['Fill with chicken and tomato.','Rellena con pollo y tomate.'],
+'Dobre ao meio e sirva.':['Fold in half and serve.','Dobla por la mitad y sirve.'],
+'Bowl de açaí com banana':['Açaí bowl with banana','Bowl de açaí con banana'],
+'200 g de açaí sem açúcar':['200 g unsweetened açaí','200 g de açaí sin azúcar'],
+'1 banana':['1 banana','1 banana'],
+'2 colheres de granola':['2 tablespoons granola','2 cucharadas de granola'],
+'Bata o açaí com metade da banana.':['Blend the açaí with half the banana.','Licúa el açaí con media banana.'],
+'Sirva com rodelas e granola por cima.':['Serve with slices and granola on top.','Sirve con rodajas y granola encima.'],
+'Salmão com legumes no forno':['Baked salmon with vegetables','Salmón con verduras al horno'],
+'150 g de salmão':['150 g salmon','150 g de salmón'],
+'Brócolis e abobrinha':['Broccoli and zucchini','Brócoli y calabacín'],
+'Azeite e limão':['Olive oil and lemon','Aceite de oliva y limón'],
+'Tempere tudo e coloque na assadeira.':['Season everything and put it in the baking dish.','Sazona todo y ponlo en la bandeja.'],
+'Forno a 200 °C por 18 min.':['Oven at 200 °C for 18 min.','Horno a 200 °C por 18 min.'],
+'Panqueca de banana e aveia':['Banana oat pancake','Panqueque de banana y avena'],
+'1 banana madura':['1 ripe banana','1 banana madura'],
+'2 ovos':['2 eggs','2 huevos'],
+'4 colheres de aveia':['4 tablespoons oats','4 cucharadas de avena'],
+'Amasse a banana e misture tudo.':['Mash the banana and mix everything.','Aplasta la banana y mezcla todo.'],
+'Frite colheradas 2 min de cada lado.':['Fry spoonfuls 2 min on each side.','Fríe cucharadas 2 min por cada lado.'],
+'Wrap de atum fit':['Fit tuna wrap','Wrap de atún fit'],
+'1 tortilha integral':['1 whole wheat tortilla','1 tortilla integral'],
+'1 lata de atum light':['1 can light tuna','1 lata de atún light'],
+'Alface, tomate e iogurte natural':['Lettuce, tomato and plain yogurt','Lechuga, tomate y yogur natural'],
+'Misture atum com iogurte.':['Mix tuna with yogurt.','Mezcla el atún con yogur.'],
+'Recheie, enrole e grelhe 1 min.':['Fill, roll and grill 1 min.','Rellena, enrolla y asa 1 min.'],
+'Brigadeiro fit de cacau':['Fit cocoa brigadeiro','Brigadeiro fit de cacao'],
+'2 colheres de cacau 70%':['2 tablespoons 70% cocoa','2 cucharadas de cacao 70%'],
+'4 colheres de leite em pó':['4 tablespoons powdered milk','4 cucharadas de leche en polvo'],
+'Adoçante a gosto':['Sweetener to taste','Endulzante al gusto'],
+'Misture com água morna até dar ponto.':['Mix with warm water until it sets.','Mezcla con agua tibia hasta que tome punto.'],
+'Enrole e passe no cacau.':['Roll and coat in cocoa.','Enrolla y pasa por cacao.'],
+'Escondidinho de batata-doce':['Sweet potato escondidinho','Escondidinho de batata'],
+'200 g de batata-doce':['200 g sweet potato','200 g de batata'],
+'120 g de carne moída magra':['120 g lean ground beef','120 g de carne molida magra'],
+'30 g de muçarela light':['30 g light mozzarella','30 g de mozzarella light'],
+'Cozinhe e amasse a batata.':['Cook and mash the sweet potato.','Cocina y aplasta la batata.'],
+'Monte camadas com a carne.':['Layer with the beef.','Arma capas con la carne.'],
+'Gratine 10 min.':['Gratinate 10 min.','Gratina 10 min.'],
+'Smoothie verde detox':['Green detox smoothie','Smoothie verde detox'],
+'1 maçã':['1 apple','1 manzana'],
+'Couve e gengibre':['Kale and ginger','Col rizada y jengibre'],
+'200 ml de água de coco':['200 ml coconut water','200 ml de agua de coco'],
+'Bata tudo por 1 min e sirva gelado.':['Blend everything 1 min and serve cold.','Licúa todo 1 min y sirve frío.'],
+'salvo':['saved','guardado'],
+/* geral */
+'E-mail':['Email','Correo'],
+'Google':['Google','Google'],
+'Facebook':['Facebook','Facebook']
+};
+/* correções em português: story vira FitStory */
+const PTFIX={
+'Seu Story':'Seu FitStory',
+'📸 Novo Story':'📸 Novo FitStory',
+'Publicar story ›':'Publicar FitStory ›',
+'📸 Story publicado! Fica no ar por 24h':'📸 FitStory publicado! Fica no ar por 24h'
+};
+const PTPAR=[
+[/curtiu o story de/g,'curtiu o FitStory de'],
+[/\bStory de/g,'FitStory de']
+];
+/* regras parciais (frases com nome/número) */
+const PAR=[
+[/^Meta: (\d+) kcal$/,'Goal: $1 kcal','Meta: $1 kcal'],
+[/Faltam (\d+) kcal para bater a meta! 💪/,'$1 kcal to reach your goal! 💪','Faltan $1 kcal para alcanzar tu meta! 💪'],
+[/💧 \+250 ml! Faltam (\d+) copos\./,'💧 +250 ml! $1 glasses to go.','💧 +250 ml! Faltan $1 vasos.'],
+[/🍽️ Refeição registrada: \+(\d+) kcal/,'🍽️ Meal logged: +$1 kcal','🍽️ Comida registrada: +$1 kcal'],
+[/🎉 Jejum de (\d+)h concluído!/,'🎉 $1h fast completed!','🎉 ¡Ayuno de $1 h completado!'],
+[/(\d+) h atrás • Treino/g,'$1 h ago • Workout','hace $1 h • Entrenamiento'],
+[/(\d+) h atrás • Dica/g,'$1 h ago • Tip','hace $1 h • Consejo'],
+[/(\d+) h atrás/g,'$1 h ago','hace $1 h'],
+[/há (\d+) min/g,'$1 min ago','hace $1 min'],
+[/há (\d+) h/g,'$1 h ago','hace $1 h'],
+[/❤️ Você curtiu o story de (.+)/,'❤️ You liked $1’s FitStory','❤️ Te gustó el FitStory de $1'],
+[/❤️ Você curtiu o FitStory de (.+)/,'❤️ You liked $1’s FitStory','❤️ Te gustó el FitStory de $1'],
+[/Responder a (.+)\.\.\./,'Reply to $1...','Responder a $1...'],
+[/↩️ Respondendo: (.+)/,'↩️ Replying: $1','↩️ Respondiendo: $1'],
+[/💪 Bem-vinda ao FitClub, (.+)!/,'💪 Welcome to FitClub, $1!','💪 ¡Bienvenida a FitClub, $1!'],
+[/✔ Exercício feito! (\d+) de (\d+)/,'✔ Exercise done! $1 of $2','✔ ¡Ejercicio hecho! $1 de $2'],
+[/Faça todos os exercícios primeiro 💪 Faltam (\d+)/,'Finish all exercises first 💪 $1 left','Termina todos los ejercicios 💪 Faltan $1'],
+[/🎉 Treino concluído! \+180 kcal • Parabéns, (.+)!/,'🎉 Workout done! +180 kcal • Congrats, $1!','🎉 ¡Entrenamiento listo! +180 kcal • ¡Felicidades, $1!'],
+[/(\d+) perfis esperando você/,'$1 profiles waiting for you','$1 perfiles esperándote'],
+[/📍 (.+) • a ([\d.,]+) km • (.+)/,'📍 $1 • $2 km away • $3','📍 $1 • a $2 km • $3'],
+[/Você e (.+) querem evoluir juntos\./,'You and $1 want to grow together.','Tú y $1 quieren evolucionar juntos.'],
+[/💜 Você curtiu (.+)\. Se ela\/ele curtir de volta, dá match!/,'💜 You liked $1. If they like you back, it’s a match!','💜 Te gustó $1. ¡Si le gustas de vuelta, hay match!'],
+[/👥 Você começou a seguir (.+)/,'👥 You started following $1','👥 Empezaste a seguir a $1'],
+[/Você deixou de seguir (.+)/,'You unfollowed $1','Dejaste de seguir a $1'],
+[/👥 Deixar de seguir (.+)/,'👥 Unfollow $1','👥 Dejar de seguir a $1'],
+[/👥 Seguir (.+)/,'👥 Follow $1','👥 Seguir a $1'],
+[/🚫 Bloquear (.+)/,'🚫 Block $1','🚫 Bloquear a $1'],
+[/🔓 Desbloquear (.+)/,'🔓 Unblock $1','🔓 Desbloquear a $1'],
+[/🔓 (.+) desbloqueado\(a\)/,'🔓 $1 unblocked','🔓 $1 desbloqueado(a)'],
+[/🚫 (.+) bloqueado\(a\)\. Você não verá mais essa pessoa\./,'🚫 $1 blocked. You will not see this person anymore.','🚫 $1 bloqueado(a). Ya no verás a esta persona.'],
+[/👥 Seguindo:/,'👥 Following:','👥 Siguiendo:'],
+[/🚩 Denúncias de spam enviadas:/,'🚩 Spam reports sent:','🚩 Denuncias de spam enviadas:'],
+[/💬 (.+) respondeu você!/,'💬 $1 replied to you!','💬 ¡$1 te respondió!'],
+[/Você: /,'You: ','Tú: '],
+[/🍽️ Comi isso — somar (\d+) kcal no meu dia/,'🍽️ I ate this — add $1 kcal to my day','🍽️ Comí esto — sumar $1 kcal a mi día'],
+[/🍽️ \+(\d+) kcal somadas no seu dia!/,'🍽️ +$1 kcal added to your day!','🍽️ ¡+$1 kcal sumadas a tu día!'],
+[/🔥 (\d+) kcal • ⏱️ (.+) • 💪 (\d+) g de proteína/,'🔥 $1 kcal • ⏱️ $2 • 💪 $3 g protein','🔥 $1 kcal • ⏱️ $2 • 💪 $3 g de proteína'],
+[/⏱️ (.+) • 💪 (\d+) g proteína/,'⏱️ $1 • 💪 $2 g protein','⏱️ $1 • 💪 $2 g proteína'],
+[/⏱️ 30 min • (.+) • ~(\d+) kcal/,'⏱️ 30 min • $1 • ~$2 kcal','⏱️ 30 min • $1 • ~$2 kcal'],
+[/(\d+) repetições/g,'$1 reps','$1 repeticiones'],
+[/repetições/g,'reps','repeticiones'],
+[/(\d+) mil membros/g,'$1 thousand members','$1 mil miembros'],
+[/(\d+) pontos/g,'$1 points','$1 puntos'],
+[/\(você\)/g,'(you)','(tú)'],
+[/Intermediária/g,'Intermediate','Intermedia'],
+[/Intermediário/g,'Intermediate','Intermedio'],
+[/Avançada/g,'Advanced','Avanzada'],
+[/Avançado/g,'Advanced','Avanzado'],
+[/Iniciante/g,'Beginner','Principiante'],
+[/Personal trainer/g,'Personal trainer','Entrenador personal']
+];
+/* mistura no dicionário existente e monta o reverso */
+Object.entries(TR).forEach(([pt,v])=>{I18N.en[pt]=v[0];I18N.es[pt]=v[1]});
+const REV={};
+Object.entries(I18N.en).forEach(([pt,en])=>{if(!(en in REV))REV[en]=pt});
+Object.entries(I18N.es).forEach(([pt,es])=>{if(!(es in REV))REV[es]=pt});
+
+function traduzirTexto(txt,lang){
+ lang=lang||S.lang||'pt';
+ const trim=String(txt).trim().replace(/\s+/g,' ');
+ if(!trim)return txt;
+ if(lang==='pt'){
+   const ptOrig=REV[trim];
+   if(ptOrig&&ptOrig!==trim)return PTFIX[ptOrig]||ptOrig;
+   if(PTFIX[trim])return PTFIX[trim];
+   let out=String(txt);PTPAR.forEach(([re,r])=>{out=out.replace(re,r)});return out;
+ }
+ const pt=REV[trim]||trim;
+ const map=I18N[lang]||{};
+ if(map[pt])return map[pt];
+ let out=pt,changed=false;
+ PAR.forEach(([re,en,es])=>{const r=lang==='en'?en:es;if(re.test(out)){out=out.replace(re,r);changed=true}});
+ return changed?out:txt;
+}
+window.__fitclubTraduzir=traduzirTexto;
+
+let _traduzindo=false;
+function traduzirNo(n){
+ const raw=n.textContent,trim=raw.trim().replace(/\s+/g,' ');
+ if(!trim||!/[A-Za-zÀ-ÿ]/.test(trim))return;
+ if(n.__last!==trim){n.__pt=REV[trim]||trim}
+ const alvo=traduzirTexto(n.__pt,S.lang);
+ const novo=alvo===n.__pt&&S.lang==='pt'&&!PTFIX[n.__pt]?raw:raw.replace(raw.trim(),alvo);
+ if(novo!==raw)n.textContent=novo;
+ n.__last=n.textContent.trim().replace(/\s+/g,' ');
+}
+aplicarIdioma=function(){
+ if(_traduzindo)return;_traduzindo=true;
+ try{
+  document.documentElement.lang=S.lang==='pt'?'pt-BR':S.lang;
+  document.title=traduzirTexto('FitClub — A Rede Social Fitness',S.lang);
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+   const p=n.parentElement;if(!p)return;
+   if(p.closest('script,style,#meals,#foodResults,#jejumCard,#treinoTimerCard,.bubble.eu'))return;
+   traduzirNo(n);
+  });
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   const atual=el.getAttribute('placeholder');
+   if(el.dataset.__lastPh!==atual)el.dataset.__ptPh=REV[atual.trim().replace(/\s+/g,' ')]||atual;
+   const alvo=traduzirTexto(el.dataset.__ptPh,S.lang);
+   if(alvo!==atual)el.setAttribute('placeholder',alvo);
+   el.dataset.__lastPh=el.getAttribute('placeholder');
+  });
+  document.querySelectorAll('[title]').forEach(el=>{
+   const atual=el.getAttribute('title');
+   if(el.dataset.__lastTi!==atual)el.dataset.__ptTi=REV[atual.trim()]||atual;
+   const alvo=traduzirTexto(el.dataset.__ptTi,S.lang);
+   if(alvo!==atual)el.setAttribute('title',alvo);
+   el.dataset.__lastTi=el.getAttribute('title');
+  });
+  document.querySelectorAll('img[alt]').forEach(el=>{
+   const atual=el.getAttribute('alt');if(!atual)return;
+   if(el.dataset.__lastAlt!==atual)el.dataset.__ptAlt=REV[atual.trim()]||atual;
+   const alvo=traduzirTexto(el.dataset.__ptAlt,S.lang);
+   if(alvo!==atual)el.setAttribute('alt',alvo);
+   el.dataset.__lastAlt=el.getAttribute('alt');
+  });
+  document.querySelectorAll('.langbtn').forEach(b=>b.classList.toggle('on',b.dataset.lang===S.lang));
+ }finally{_traduzindo=false}
+};
+setLang=function(l){
+ S.lang=l;save();
+ try{render()}catch(e){}
+ try{stories()}catch(e){}
+ try{posts()}catch(e){}
+ try{planos(document.querySelector('#s-treinos .chip.on')?'todos':'todos')}catch(e){}
+ try{desafios();comunidades();tools();ranking()}catch(e){}
+ try{renderMatch()}catch(e){}
+ try{renderInbox()}catch(e){}
+ try{renderBusca()}catch(e){}
+ try{renderReceitas()}catch(e){}
+ try{renderNotifs()}catch(e){}
+ try{renderPriv();atualizarSeguindo()}catch(e){}
+ construirJejum();construirCronometro();atualizarMini();
+ aplicarIdioma();
+ toast(l==='pt'?'🇧🇷 Português':l==='en'?'🇺🇸 English':'🇪🇸 Español');
+};
+/* toasts e caixas do navegador também traduzidos */
+const _toast=toast;
+toast=function(m){_toast(traduzirTexto(String(m),S.lang))};
+const _prompt=window.prompt.bind(window),_confirm=window.confirm.bind(window);
+window.prompt=function(m,d){return _prompt(traduzirTexto(String(m),S.lang),d)};
+window.confirm=function(m){return _confirm(traduzirTexto(String(m),S.lang))};
+
+/* ================= FITSTORY: selo no visualizador ================= */
+if(typeof mostrarStory==='function'){
+ const _mostrarStory=mostrarStory;
+ mostrarStory=function(){
+  _mostrarStory();
+  const cab=document.querySelector('#storyViewer .row b');
+  if(cab&&!document.querySelector('#storyViewer .fitstoryTag')){
+   cab.insertAdjacentHTML('afterend','<span class="fitstoryTag" style="background:linear-gradient(90deg,#6d00e8,#ff00c8);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900">FitStory</span>');
+  }
+  aplicarIdioma();
+ };
+}
+
+/* ================= JEJUM COMPLETO ================= */
+S.jejum=S.jejum||{proto:14,inicio:null,acumulado:0,rodando:false,concluidos:0,ultimo:null};
+function jejumDecorrido(){
+ const j=S.jejum;
+ return Math.floor((j.acumulado||0)+(j.rodando&&j.inicio?(Date.now()-j.inicio)/1000:0));
+}
+function fmtHMS(seg){
+ seg=Math.max(0,Math.floor(seg));
+ const h=String(Math.floor(seg/3600)).padStart(2,'0'),
+       m=String(Math.floor(seg%3600/60)).padStart(2,'0'),
+       s=String(seg%60).padStart(2,'0');
+ return h+':'+m+':'+s;
+}
+function fmtDur(seg){
+ seg=Math.max(0,Math.floor(seg));
+ const h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+ if(h)return h+'h'+String(m).padStart(2,'0')+'min';
+ if(m)return m+'min'+(s?' '+String(s).padStart(2,'0')+'s':'');
+ return s+'s';
+}
+function setTxt(el,txt){if(el&&el.textContent!==txt)el.textContent=txt}
+function construirJejum(){
+ const t=$('jejumT');if(!t)return;
+ const card=t.closest('.card');if(!card)return;
+ card.id='jejumCard';
+ const protos=[12,14,16,18,20];
+ card.innerHTML=
+  '<h3>⏰ '+T('Jejum Intermitente','Intermittent Fasting','Ayuno Intermitente')+'</h3>'+
+  '<div class="chips" id="jejumProtos" style="justify-content:center">'+
+   protos.map(h=>'<button class="chip'+(S.jejum.proto===h?' on':'')+'" onclick="jejumProto('+h+')">'+h+'h</button>').join('')+
+  '</div>'+
+  '<div class="timer" id="jejumT">--:--:--</div>'+
+  '<div class="bar" style="margin:10px 0"><i id="jejumBar" style="width:0%"></i></div>'+
+  '<p class="mut small" id="jejumInfo"></p>'+
+  '<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">'+
+   '<button class="btn small" id="jejumBtn" onclick="jejumToggle()"></button>'+
+   '<button class="btn small ghost" id="jejumEnd" onclick="jejumEncerrar()">'+T('Encerrar','End fast','Terminar')+'</button>'+
+  '</div>'+
+  '<p class="mut small" id="jejumHist" style="margin-bottom:0"></p>';
+ jejumTick();
+}
+window.jejumProto=function(h){
+ if(jejumDecorrido()>0){toast(T('Encerre o jejum atual para trocar o protocolo','End the current fast to change the protocol','Termina el ayuno actual para cambiar el protocolo'));return}
+ S.jejum.proto=h;save();construirJejum();
+};
+window.jejumToggle=function(){
+ const j=S.jejum;
+ if(j.rodando){
+  j.acumulado=jejumDecorrido();j.rodando=false;j.inicio=null;save();
+  toast(T('⏸ Jejum pausado','⏸ Fast paused','⏸ Ayuno pausado'));
+ }else{
+  j.rodando=true;j.inicio=Date.now();save();
+  toast(j.acumulado>0?T('▶ Jejum retomado! Você consegue! 💪','▶ Fast resumed! You can do it! 💪','▶ ¡Ayuno retomado! ¡Tú puedes! 💪')
+                     :T('⏰ Jejum iniciado! Você consegue! 💪','⏰ Fasting started! You can do it! 💪','⏰ ¡Ayuno iniciado! ¡Tú puedes! 💪'));
+ }
+ jejumTick();
+};
+window.jejum=window.jejumToggle;
+window.jejumEncerrar=function(){
+ const dec=jejumDecorrido();if(!dec)return;
+ if(!confirm(T('Encerrar o jejum agora?','End the fast now?','¿Terminar el ayuno ahora?')))return;
+ S.jejum.ultimo=dec;S.jejum.acumulado=0;S.jejum.rodando=false;S.jejum.inicio=null;save();
+ toast(T('🍽️ Jejum encerrado: ','🍽️ Fast ended: ','🍽️ Ayuno terminado: ')+fmtDur(dec));
+ jejumTick();
+};
+function jejumTick(){
+ const t=$('jejumT');if(!t)return;
+ const j=S.jejum,total=j.proto*3600,dec=jejumDecorrido(),rest=Math.max(0,total-dec);
+ if(j.rodando&&rest<=0){
+  j.concluidos=(j.concluidos||0)+1;j.ultimo=total;j.acumulado=0;j.rodando=false;j.inicio=null;save();
+  toast(T('🎉 Jejum de '+j.proto+'h concluído! Parabéns!','🎉 '+j.proto+'h fast completed! Congrats!','🎉 ¡Ayuno de '+j.proto+' h completado! ¡Felicidades!'));
+  if(navigator.vibrate)navigator.vibrate([200,100,200]);
+ }
+ setTxt(t,fmtHMS(rest));
+ const bar=$('jejumBar');if(bar)bar.style.width=Math.min(100,dec/total*100)+'%';
+ const fim=new Date(Date.now()+rest*1000);
+ const hh=String(fim.getHours()).padStart(2,'0'),mm=String(fim.getMinutes()).padStart(2,'0');
+ const info=$('jejumInfo');
+ setTxt(info,dec===0
+  ?T('Janela de jejum de '+j.proto+'h — toque em iniciar quando parar de comer',''+j.proto+'h fasting window — tap start when you stop eating','Ventana de ayuno de '+j.proto+' h — toca iniciar cuando dejes de comer')
+  :j.rodando
+   ?T('⏳ Faltam '+fmtDur(rest)+' • termina às '+hh+':'+mm+' • já foram '+fmtDur(dec),'⏳ '+fmtDur(rest)+' left • ends at '+hh+':'+mm+' • elapsed '+fmtDur(dec),'⏳ Faltan '+fmtDur(rest)+' • termina a las '+hh+':'+mm+' • van '+fmtDur(dec))
+   :T('⏸ Pausado com '+fmtDur(dec)+' de jejum','⏸ Paused at '+fmtDur(dec)+' of fasting','⏸ Pausado con '+fmtDur(dec)+' de ayuno'));
+ const btn=$('jejumBtn');
+ setTxt(btn,j.rodando?T('⏸ Pausar jejum','⏸ Pause fasting','⏸ Pausar ayuno')
+        :dec>0?T('▶ Continuar jejum','▶ Resume fasting','▶ Continuar ayuno')
+        :T('▶ Iniciar jejum','▶ Start fasting','▶ Iniciar ayuno'));
+ const end=$('jejumEnd');if(end)end.style.display=dec>0?'':'none';
+ const hist=$('jejumHist');
+ setTxt(hist,(j.concluidos?T('🏆 Jejuns concluídos: ','🏆 Fasts completed: ','🏆 Ayunos completados: ')+j.concluidos:'')+
+             (j.ultimo?((j.concluidos?' • ':'')+T('último: ','last: ','último: ')+fmtDur(j.ultimo)):''));
+ document.querySelectorAll('#jejumProtos .chip').forEach((c,i)=>{
+  c.classList.toggle('on',[12,14,16,18,20][i]===j.proto);
+ });
+}
+
+/* ================= CRONÔMETRO DE TREINO ================= */
+S.treinoTimer=S.treinoTimer||{inicio:null,acumulado:0,rodando:false};
+S.serieAtual=S.serieAtual||1;
+let descansoFim=null,descansoTotal=0;
+function timerDecorrido(){
+ const t=S.treinoTimer;
+ return Math.floor((t.acumulado||0)+(t.rodando&&t.inicio?(Date.now()-t.inicio)/1000:0));
+}
+function fmtTimer(seg){
+ seg=Math.max(0,Math.floor(seg));
+ const h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+ return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function construirCronometro(){
+ const sec=$('s-treinos');if(!sec)return;
+ let card=$('treinoTimerCard');
+ if(!card){
+  card=document.createElement('div');card.className='card';card.id='treinoTimerCard';
+  card.style.textAlign='center';
+  const planos=$('planos');
+  if(planos)sec.insertBefore(card,planos);else sec.appendChild(card);
+ }
+ card.innerHTML=
+  '<h3>⏱️ '+T('Cronômetro de Treino','Workout Timer','Cronómetro de Entrenamiento')+'</h3>'+
+  '<div class="timer" id="treinoTimerT">00:00</div>'+
+  '<p class="mut small" id="treinoTimerInfo"></p>'+
+  '<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">'+
+   '<button class="btn small" id="treinoTimerBtn" onclick="treinoTimerToggle()"></button>'+
+   '<button class="btn small ghost" onclick="treinoTimerZerar()">'+T('Zerar','Reset','Reiniciar')+'</button>'+
+  '</div>'+
+  '<div class="row" style="justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap">'+
+   '<span class="small mut" style="align-self:center">😮‍💨 '+T('Descanso','Rest','Descanso')+':</span>'+
+   [30,60,90,120].map(s=>'<button class="chip" onclick="descansoIniciar('+s+')">'+(s<120?s+'s':'2min')+'</button>').join('')+
+   '<b id="descansoT" style="align-self:center;color:#ff4dd8"></b>'+
+  '</div>'+
+  '<div class="row" style="justify-content:center;gap:10px;margin-top:12px">'+
+   '<button class="chip" onclick="serieMudar(-1)">−</button>'+
+   '<b style="align-self:center">'+T('Série','Set','Serie')+' <span id="serieNum">'+S.serieAtual+'</span></b>'+
+   '<button class="chip" onclick="serieMudar(1)">+</button>'+
+  '</div>';
+ timerTick();
+}
+window.treinoTimerToggle=function(){
+ const t=S.treinoTimer;
+ if(t.rodando){t.acumulado=timerDecorrido();t.rodando=false;t.inicio=null;save();
+  toast(T('⏸ Cronômetro pausado em ','⏸ Timer paused at ','⏸ Cronómetro pausado en ')+fmtTimer(t.acumulado));
+ }else{t.rodando=true;t.inicio=Date.now();save();
+  toast(T('⏱️ Cronômetro rodando! Bora treinar 💪','⏱️ Timer running! Let’s train 💪','⏱️ ¡Cronómetro en marcha! A entrenar 💪'));
+ }
+ timerTick();atualizarMini();
+};
+window.treinoTimerZerar=function(){
+ S.treinoTimer={inicio:null,acumulado:0,rodando:false};S.serieAtual=1;descansoFim=null;save();
+ const sn=$('serieNum');if(sn)sn.textContent='1';
+ timerTick();atualizarMini();
+};
+window.serieMudar=function(d){
+ S.serieAtual=Math.max(1,Math.min(30,(S.serieAtual||1)+d));save();
+ const sn=$('serieNum');if(sn)sn.textContent=S.serieAtual;
+};
+window.descansoIniciar=function(seg){
+ descansoTotal=seg;descansoFim=Date.now()+seg*1000;
+ toast(T('😮‍💨 Descanso de '+seg+'s — respira!','😮‍💨 '+seg+'s rest — breathe!','😮‍💨 Descanso de '+seg+'s — ¡respira!'));
+ timerTick();
+};
+function apitar(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const ctx=new AC(),o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+  g.gain.setValueAtTime(.25,ctx.currentTime);
+  o.start();o.stop(ctx.currentTime+.45);
+ }catch(e){}
+ if(navigator.vibrate)navigator.vibrate([200,100,200]);
+}
+function timerTick(){
+ const dec=timerDecorrido(),t=S.treinoTimer;
+ setTxt($('treinoTimerT'),fmtTimer(dec));
+ document.querySelectorAll('.miniTimer').forEach(el=>setTxt(el,fmtTimer(dec)));
+ const btn=$('treinoTimerBtn');
+ setTxt(btn,t.rodando?T('⏸ Pausar','⏸ Pause','⏸ Pausar')
+        :dec>0?T('▶ Continuar','▶ Resume','▶ Continuar')
+        :T('▶ Iniciar treino','▶ Start workout','▶ Iniciar entrenamiento'));
+ const info=$('treinoTimerInfo');
+ setTxt(info,t.rodando?T('Treinando… série ','Training… set ','Entrenando… serie ')+S.serieAtual
+        :dec>0?T('Pausado em ','Paused at ','Pausado en ')+fmtTimer(dec)
+        :T('Toque em iniciar quando começar o treino','Tap start when you begin your workout','Toca iniciar cuando empieces el entrenamiento'));
+ document.querySelectorAll('.miniTimerBtn').forEach(el=>
+  setTxt(el,t.rodando?T('⏸ Pausar cronômetro','⏸ Pause timer','⏸ Pausar cronómetro')
+          :dec>0?T('▶ Continuar cronômetro','▶ Resume timer','▶ Continuar cronómetro')
+          :T('⏱️ Iniciar cronômetro','⏱️ Start timer','⏱️ Iniciar cronómetro')));
+ const dt=$('descansoT');
+ if(descansoFim){
+  const rest=Math.ceil((descansoFim-Date.now())/1000);
+  if(rest<=0){
+   descansoFim=null;setTxt(dt,'');
+   apitar();
+   toast(T('⏰ Descanso acabou! Bora para a próxima série 💪','⏰ Rest over! Next set, let’s go 💪','⏰ ¡Descanso terminado! A la próxima serie 💪'));
+  }else setTxt(dt,'😮‍💨 '+fmtTimer(rest));
+ }else setTxt(dt,'');
+}
+function atualizarMini(){
+ const box=$('treinoBox');if(!box||!box.innerHTML.trim())return;
+ if(!box.querySelector('.miniTimerBar')){
+  const alvo=box.querySelector('.card > div')||box;
+  alvo.insertAdjacentHTML('beforeend',
+   '<div class="miniTimerBar row" style="justify-content:center;gap:12px;margin-top:16px;flex-wrap:wrap">'+
+   '<b class="miniTimer" style="font-size:26px;font-variant-numeric:tabular-nums">00:00</b>'+
+   '<button class="btn small miniTimerBtn" onclick="treinoTimerToggle()"></button>'+
+   '<button class="chip" onclick="descansoIniciar(60)">😮‍💨 60s</button></div>');
+ }
+ timerTick();
+}
+if(typeof abrirTreino==='function'){
+ const _abrirTreino=abrirTreino;
+ abrirTreino=function(id){_abrirTreino(id);atualizarMini();aplicarIdioma()};
+}
+if(typeof concluirTreino==='function'){
+ const _concluirTreino=concluirTreino;
+ concluirTreino=function(){
+  const completo=typeof exDone!=='undefined'&&treinoAtual&&exDone.size>=treinoAtual.ex.length;
+  const dec=timerDecorrido();
+  _concluirTreino();
+  if(completo&&dec>0){
+   S.ultimoTreinoSeg=dec;
+   S.treinoTimer={inicio:null,acumulado:0,rodando:false};S.serieAtual=1;descansoFim=null;save();
+   timerTick();
+   setTimeout(()=>toast(T('🏆 Treino concluído em ','🏆 Workout done in ','🏆 Entrenamiento terminado en ')+fmtDur(dec)+' 💪'),50);
+  }
+ };
+}
+
+/* ================= LIGAÇÃO ================= */
+construirJejum();
+construirCronometro();
+aplicarIdioma();
+setInterval(()=>{jejumTick();timerTick()},1000);
+/* traduz também o que é renderizado depois (feed, match, receitas, menus…) */
+let _obsTimer=null;
+const _obs=new MutationObserver(muts=>{
+ if(_traduzindo)return;
+ const relevante=muts.some(m=>{
+  const alvo=m.target.nodeType===1?m.target:m.target.parentElement;
+  if(!alvo)return false;
+  if(alvo.closest&&alvo.closest('#jejumCard,#treinoTimerCard,.miniTimer,.miniTimerBtn,#descansoT'))return false;
+  if(m.type==='characterData'&&!/([A-Za-zÀ-ÿ])/.test(m.target.textContent||''))return false;
+  return true;
+ });
+ if(!relevante)return;
+ clearTimeout(_obsTimer);
+ _obsTimer=setTimeout(()=>aplicarIdioma(),60);
+});
+_obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+window.__fitclubV5={traduzirTexto,fmtHMS,fmtDur,fmtTimer,jejumDecorrido,timerDecorrido};
+})();
+
 </script></body></html>

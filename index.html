@@ -1283,12 +1283,12 @@ Para combater esse problema, é preciso investir em educação e checagem de fat
       <button type="button" class="btn ghost" style="margin-top:10px" onclick="document.getElementById('l3RdFotoInput').click()">📸 Foto da redação manuscrita</button>
       <div id="l3RdFotoPreview"></div>
       <div class="muted" id="l3RdFotoStatus" style="margin-top:6px">Escreveu no papel? Tire foto de cada página: a IA lê sua letra, transcreve, corrige e dá ideias do que você poderia ter colocado.</div>
-      <button type="button" class="btn" style="margin-top:8px" onclick="l3RdCorrigirFoto()">📺 Assistir anúncio, ler foto e corrigir <span class="ia-badge">IA</span></button>
+      <button type="button" class="btn" id="rdBtnFotoIA" style="margin-top:8px" onclick="l3RdCorrigirFoto()">📺 Assistir anúncio, ler foto e corrigir <span class="ia-badge">IA</span></button>
       <textarea class="field" id="rdTexto" style="min-height:300px;margin-top:10px" placeholder="Digite, cole ou envie sua redação aqui... (separe os parágrafos com uma linha em branco)" oninput="rdContar()"></textarea>
       <div class="muted" id="rdContador" style="margin-top:6px">0 palavras · 0 parágrafos</div>
-      <button class="btn" onclick="rdCorrigirIA()">📺 Assistir anúncio e corrigir redação <span class="ia-badge">IA</span></button>
+      <button class="btn" id="rdBtnCorrigirIA" onclick="rdCorrigirIA()">📺 Assistir anúncio e corrigir redação <span class="ia-badge">IA</span></button>
       <button class="btn ghost" onclick="rdCorrigir()">📏 Corrigir sem IA (regras locais)</button>
-      <div class="ia-note">A correção com IA é liberada assistindo a um anúncio. A correção sem IA continua livre.</div>
+      <div class="ia-note" id="rdNotaIA">A correção com IA é liberada assistindo a um anúncio. A correção sem IA continua livre.</div>
       <button class="btn ghost" onclick="rdLimpar()">🗑️ Limpar</button>
     </div>
     <div id="rdResultado"></div>
@@ -1335,9 +1335,9 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <div class="pillrow"><span class="pill" onclick="textoTimerStart('cx')">▶️ Cronômetro</span><span class="pill" onclick="textoTimerReset('cx')">↺ Zerar</span><span class="pill" id="cxTimer">00:00:00</span></div>
       <textarea class="field" id="cxResposta" style="min-height:220px" placeholder="Identifique o problema, fundamente, aplique ao caso e conclua..." oninput="cxContar()"></textarea>
       <div class="muted" id="cxContador" style="margin-top:6px">0 palavras</div>
-      <button class="btn" onclick="cxAvaliarIA()">📺 Assistir anúncio e avaliar minha resposta <span class="ia-badge">IA</span></button>
+      <button class="btn" id="cxBtnAvaliarIA" onclick="cxAvaliarIA()">📺 Assistir anúncio e avaliar minha resposta <span class="ia-badge">IA</span></button>
       <button class="btn ghost" onclick="cxAvaliar()">📏 Avaliar agora</button>
-      <div class="ia-note">A avaliação com IA é liberada assistindo a um anúncio. A avaliação sem IA continua livre.</div>
+      <div class="ia-note" id="cxNotaIA">A avaliação com IA é liberada assistindo a um anúncio. A avaliação sem IA continua livre.</div>
       <button class="btn ghost" onclick="cxLimpar()">🗑️ Novo caso</button>
     </div>
     <div id="cxResultado"></div>
@@ -2864,7 +2864,7 @@ function navigate(id){
   var _alvo=document.getElementById(id); if(!_alvo) return;
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
   _alvo.classList.add('active');
-  currentScreen=id;
+  currentScreen=id; try{ if(typeof atualizarRotulosCorrecaoIA==='function') atualizarRotulosCorrecaoIA(); }catch(e){}
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.remove('on'); });
   var navBtn=document.getElementById('nav-'+id); if(navBtn) navBtn.classList.add('on');
   if(id==='screen-crono') renderCrono();
@@ -3535,7 +3535,7 @@ function tituloCase(str){
 }
 
 function limparTopicoEdital(x){
-  var t=String(x||'').replace(/[•●▪◦·]/g,' ').replace(/\s+/g,' ').trim();
+  var t=String(x||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/[•●▪◦·]/g,' ').replace(/\s+/g,' ').trim();
   t=t.replace(/^[-–—*:;,.]+\s*/,'');
   /* tira numeração repetida: "1. Ortografia", "1.1 Crase", "15) questões" */
   for(var i=0;i<3;i++){
@@ -5514,10 +5514,10 @@ function crTarefaHTML(t,di,ti){
     var chave=normalizarCabecalhoEdital(limpo);
     if(limpo && !vistos[chave]){ vistos[chave]=1; subs.push(limpo); }
   });
-  var assunto=String(t.assunto||'').trim();
+  var assunto=String(t.assunto||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim();
   var assuntoGenerico=/^(topicos do edital|conteudo programatico)$/i.test(normalizarCabecalhoEdital(assunto));
   var assuntoDuplicado=subs.some(function(x){return normalizarCabecalhoEdital(x)===normalizarCabecalhoEdital(assunto);});
-  var topico=String(t.topico||'').trim();
+  var topico=String(t.topico||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim();
   return '<div class="cr-tarefa'+(t.estudada?' feita':'')+'">'
     +'<button type="button" class="cr-check" aria-label="'+(t.estudada?'Desmarcar tarefa':'Marcar tarefa como feita')+'" onclick="toggleTarefa('+di+','+ti+')">'+(t.estudada?'✓':'')+'</button>'
     +'<div class="cr-tarefa-corpo"><div class="cr-mat">'+escapeHtml(t.materia||'Matéria')+'</div>'
@@ -9733,6 +9733,25 @@ async function garantirCorrecaoIAComAnuncio(local){
   var ok=await mostrarAnuncioPremiado(local||'liberar-correcao-ia');
   if(!ok) toast('Anúncio não concluído — correção com IA não liberada');
   return !!ok;
+}
+/* Rotulo honesto dos botoes de correcao com IA: Premium nunca ve texto
+   de "assistir anuncio" (nem com as travas suspensas, quando ninguem
+   assiste). So o gratuito com trava ativa ve o texto do anuncio. */
+function atualizarRotulosCorrecaoIA(){
+  var comAnuncio=(typeof travasAnuncioAtivas==='function' && travasAnuncioAtivas());
+  var mapa={
+    rdBtnFotoIA: comAnuncio?'📺 Assistir anúncio, ler foto e corrigir':'📸 Ler foto e corrigir com IA',
+    rdBtnCorrigirIA: comAnuncio?'📺 Assistir anúncio e corrigir redação':'✨ Corrigir redação com IA',
+    cxBtnAvaliarIA: comAnuncio?'📺 Assistir anúncio e avaliar minha resposta':'✨ Avaliar minha resposta com IA'
+  };
+  Object.keys(mapa).forEach(function(id){
+    var b=document.getElementById(id);
+    if(b) b.innerHTML=mapa[id]+' <span class="ia-badge">IA</span>';
+  });
+  var rn=document.getElementById('rdNotaIA');
+  if(rn) rn.textContent=comAnuncio?'A correção com IA é liberada assistindo a um anúncio. A correção sem IA continua livre.':'A correção com IA está liberada para você, sem anúncio. A correção sem IA continua livre.';
+  var cn=document.getElementById('cxNotaIA');
+  if(cn) cn.textContent=comAnuncio?'A avaliação com IA é liberada assistindo a um anúncio. A avaliação sem IA continua livre.':'A avaliação com IA está liberada para você, sem anúncio. A avaliação sem IA continua livre.';
 }
 
 /* ===== Teste de anúncios (só dona/Premium grátis) =====

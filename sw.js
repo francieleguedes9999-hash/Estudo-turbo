@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v210";
+const CACHE = "estudo-turbo-v211";
 /* Abertura leve: instalar/atualizar nao baixa mais ~20 MB (dados +
    indice) de uma vez; o resto entra no cache conforme o uso. */
 const APP_SHELL = [
