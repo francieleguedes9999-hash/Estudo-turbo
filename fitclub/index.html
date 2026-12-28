@@ -2061,4 +2061,443 @@ marcarNav();
 window.__fitclubV6={abrirAbaLateral,fecharAbaLateral,irFuncionalidade,renderDrawer};
 })();
 
+</script><script>
+/* ================= FitClub v7 — destaque Instagram + Facebook =================
+   Pedido da Franciele (2026-12-28): o que fica em destaque é o estilo
+   Instagram + Facebook (não o Match); o restante fica na aba lateral.
+   Perfil parecido com o Instagram, mas diferente (FitScore, sequência e
+   meta do dia no perfil). FitStory da pessoa na academia (com local).
+   Reels: a pessoa pode postar vídeo, foto ou texto e assistir em tela
+   cheia rolando. Match Fitness sai do menu inferior e vai para a aba
+   lateral. Sem chave de API; pessoas/matches seguem simulados no aparelho. */
+(function(){
+'use strict';
+S.reels=S.reels||[];S.reelLikes=S.reelLikes||{};S.reelSaved=S.reelSaved||{};
+S.reelComments=S.reelComments||{};S.bio=S.bio||'';
+let feedFiltro='paraVoce';
+let reelVideoData='',reelFotoData='',reelVideoNome='';
+
+/* ---------- estilos ---------- */
+const st=document.createElement('style');
+st.textContent=`
+.story .av{display:block}.hl .ring{display:block}
+.composerActs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.composerActs button{flex:1;min-width:70px;padding:11px 6px;border-radius:14px;font-weight:800;font-size:14px;
+ background:rgba(161,0,255,.14);border:1px solid var(--line);color:#fff}
+.composerActs button:active{transform:scale(.97)}
+#reelsBox{display:grid;gap:18px}
+.reel{position:relative;border-radius:26px;overflow:hidden;border:1.5px solid var(--line);
+ background:#12042a;aspect-ratio:9/13.5;max-height:78vh;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+.reel video,.reel>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reel .txtReel{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:28px;
+ font-size:30px;font-weight:900;font-style:italic;line-height:1.25;
+ background:linear-gradient(160deg,#3a0066,#a100ff 55%,#ff00c8);animation:reelPulse 3.2s ease-in-out infinite}
+@keyframes reelPulse{0%,100%{filter:saturate(1)}50%{filter:saturate(1.45) brightness(1.12)}}
+.reel .shade{position:absolute;inset:auto 0 0 0;height:52%;background:linear-gradient(transparent,rgba(3,0,12,.92));pointer-events:none}
+.reel .meta{position:absolute;left:14px;right:76px;bottom:14px;z-index:3;text-shadow:0 2px 10px #000}
+.reel .meta b{font-size:17px}.reel .meta p{margin:5px 0 0;font-size:15px}
+.reel .actsR{position:absolute;right:10px;bottom:16px;z-index:3;display:grid;gap:14px;text-align:center}
+.reel .actsR button{background:rgba(10,3,24,.55);border:1px solid rgba(255,255,255,.25);color:#fff;
+ width:52px;height:52px;border-radius:50%;font-size:24px;display:grid;place-items:center}
+.reel .actsR span{display:block;font-size:12px;font-weight:800;margin-top:2px;text-shadow:0 2px 8px #000}
+.reel .tag{position:absolute;top:14px;left:14px;z-index:3;background:rgba(5,0,16,.78);
+ border:1px solid #e000ff;border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px}
+.reel .playHint{position:absolute;inset:0;display:grid;place-items:center;font-size:74px;z-index:2;
+ text-shadow:0 4px 26px #000;pointer-events:none}
+.profHead{display:flex;gap:16px;align-items:center;margin:6px 0 12px}
+.profAv{position:relative;flex:none;width:96px;height:96px;border-radius:50%;padding:4px;
+ background:conic-gradient(from 210deg,#7b00ff,#ff00c8,#ffd94d,#7b00ff)}
+.profAv img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #0a0318}
+.profAv .plusAv{position:absolute;right:0;bottom:2px;width:30px;height:30px;border-radius:50%;
+ background:linear-gradient(90deg,#6d00e8,#ff00c8);display:grid;place-items:center;font-weight:900;border:2.5px solid #0a0318}
+.profStats{display:flex;flex:1;justify-content:space-around;text-align:center}
+.profStats b{font-size:20px;display:block}.profStats span{font-size:13px;color:var(--mut)}
+.highlights{display:flex;gap:16px;overflow:auto;padding:6px 2px 14px;scrollbar-width:none}
+.hl{flex:none;text-align:center;background:none;border:0;color:#fff;font-size:13px;font-weight:700}
+.hl .ring{width:66px;height:66px;border-radius:50%;padding:3px;margin:0 auto 5px;
+ background:linear-gradient(160deg,#a100ff,#ff00c8)}
+.hl .ring i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-style:normal;
+ font-size:29px;background:#1a0b38;border:2.5px solid #0a0318}
+.profTabs{display:flex;border-top:1px solid var(--line);margin-top:4px}
+.profTabs button{flex:1;padding:13px 4px;background:none;border:0;color:var(--mut);font-weight:900;font-size:15px;
+ border-top:2.5px solid transparent;margin-top:-1px}
+.profTabs button.on{color:#fff;border-top-color:#ff00c8}
+.profGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.profGrid button{position:relative;padding:0;border:0;background:#1a0b38;aspect-ratio:1;overflow:hidden}
+.profGrid img,.profGrid video{width:100%;height:100%;object-fit:cover;display:block}
+.profGrid .badgeG{position:absolute;top:6px;right:8px;font-size:17px;text-shadow:0 2px 8px #000}
+.profGrid .txtG{display:grid;place-items:center;height:100%;padding:10px;text-align:center;font-weight:900;
+ font-style:italic;background:linear-gradient(160deg,#3a0066,#a100ff 60%,#ff00c8)}
+.fitScore{display:flex;gap:12px;align-items:center;background:linear-gradient(90deg,#2a0a52,#4d0096);
+ border:1px solid var(--line);border-radius:20px;padding:13px 15px;margin:0 0 14px}
+.createOpt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:16px 6px;
+ background:none;border:0;border-bottom:1px solid #2a1550;color:#fff;font-size:17px;font-weight:800}
+.createOpt .ic{font-size:30px}.createOpt small{display:block;color:var(--mut);font-weight:600;font-size:13.5px}
+`;
+document.head.appendChild(st);
+
+/* ---------- Reels: seção ---------- */
+if(!$('s-reels')){
+ $('app').insertAdjacentHTML('beforeend',`
+ <section id="s-reels">
+  <div class="row between"><h1 style="margin:0">🎬 Reels</h1>
+  <button class="btn small" onclick="novoReel()">＋ ${T('Postar Reel','Post a Reel','Publicar Reel')}</button></div>
+  <p class="mut" style="margin:8px 0 16px">${T('Vídeos curtos de treino da comunidade. Role para assistir, toque para pausar.','Short workout videos from the community. Scroll to watch, tap to pause.','Videos cortos de entrenamiento de la comunidad. Desliza para ver, toca para pausar.')}</p>
+  <div id="reelsBox"></div>
+ </section>`);
+}
+document.body.insertAdjacentHTML('beforeend',`
+<div class="modal" id="createModal"><div class="sheet">
+ <h2 style="margin-top:0">＋ ${T('Criar no FitClub','Create on FitClub','Crear en FitClub')}</h2>
+ <button class="createOpt" onclick="fecharCriar();novoPostFoto()"><span class="ic">📸</span><span>${T('Publicação','Post','Publicación')}<small>${T('Foto e texto no feed','Photo and text in the feed','Foto y texto en el feed')}</small></span></button>
+ <button class="createOpt" onclick="fecharCriar();novoStory()"><span class="ic">⭕</span><span>FitStory<small>${T('Na academia, em casa, onde estiver — some em 24h','At the gym, at home, anywhere — gone in 24h','En el gimnasio, en casa, donde sea — dura 24 h')}</small></span></button>
+ <button class="createOpt" onclick="fecharCriar();novoReel()"><span class="ic">🎬</span><span>Reel<small>${T('Vídeo curto do seu treino','Short video of your workout','Video corto de tu entrenamiento')}</small></span></button>
+ <button class="createOpt" onclick="fecharCriar();go('treinos')"><span class="ic">🏋️</span><span>${T('Treinar agora','Work out now','Entrenar ahora')}<small>${T('Planos, cronômetro e séries','Plans, timer and sets','Planes, cronómetro y series')}</small></span></button>
+ <button class="btn ghost" style="margin-top:14px" onclick="fecharCriar()">${T('Cancelar','Cancel','Cancelar')}</button>
+</div></div>
+<div class="modal" id="reelModal"><div class="sheet">
+ <h2 style="margin-top:0">🎬 ${T('Novo Reel','New Reel','Nuevo Reel')}</h2>
+ <textarea id="reelTxt" rows="2" placeholder="${T('Legenda do Reel… Ex.: Dia de perna pago! 🍑🔥 #FitClub','Reel caption… e.g. Leg day done! 🍑🔥 #FitClub','Texto del Reel… Ej.: ¡Día de pierna listo! 🍑🔥 #FitClub')}"></textarea>
+ <label class="btn ghost" style="margin:12px 0 8px;display:block;text-align:center">🎥 ${T('Escolher vídeo / gravar','Choose video / record','Elegir video / grabar')}
+  <input type="file" accept="video/*" capture="environment" id="reelVideoFile" style="display:none" onchange="reelVideo(this)"></label>
+ <label class="btn ghost" style="margin:0 0 12px;display:block;text-align:center">🖼️ ${T('Ou foto de capa','Or a cover photo','O foto de portada')}
+  <input type="file" accept="image/*" id="reelFotoFile" style="display:none" onchange="reelFoto(this)"></label>
+ <div id="reelPrevBox" style="display:none;margin-bottom:12px"></div>
+ <p class="small mut" style="margin:0 0 12px">${T('Sem vídeo nem foto, o Reel vai só com seu texto em fundo roxo neon. 💜','With no video or photo, your Reel posts as text on a neon purple background. 💜','Sin video ni foto, tu Reel va solo con texto en fondo morado neón. 💜')}</p>
+ <button class="btn" onclick="publicarReel()">${T('Publicar Reel','Publish Reel','Publicar Reel')} ›</button>
+ <button class="btn ghost" style="margin-top:10px" onclick="$('reelModal').classList.remove('on')">${T('Cancelar','Cancel','Cancelar')}</button>
+</div></div>`);
+
+const REELS_SEED=[
+ {id:'seed1',u:'AnaFit',autorId:'anafit',img:'feed1',txt:'Treino em casa de 20 min que mudou meu corpo 💪 #FitClub',likes:3421,com:188,local:'🏠 Em casa'},
+ {id:'seed2',u:'LucasTrainer',autorId:'lucas',img:'muscle',txt:'3 exercícios para definir o abdômen 🔥 Salva aí!',likes:5102,com:264,local:'🏋️ Academia'},
+ {id:'seed3',u:'RafaRun',autorId:'rafa',img:'run',txt:'5 km às 5h da manhã. Quem vem amanhã? 🏃',likes:1876,com:93,local:'🌅 Beira-Mar'},
+ {id:'seed4',u:'FitGirl_Oficial',autorId:'fitgirl',img:'woman',txt:'Dia de perna é o melhor dia 🍑🔥',likes:8930,com:412,local:'🏋️ Academia'}];
+const todosReels=()=>[...S.reels,...REELS_SEED].filter(r=>!(r.autorId&&S.blocked&&S.blocked[r.autorId]));
+
+window.renderReels=function(){
+ const box=$('reelsBox');if(!box)return;
+ const list=todosReels();
+ box.innerHTML=list.length?list.map(r=>{
+  const aid=r.autorId,mine=!aid;
+  const media=r.video?`<video src="${r.video}" loop muted playsinline preload="metadata" onclick="reelPlay(this)"></video><div class="playHint">▶️</div>`
+   :r.imgData?`<img src="${r.imgData}">`
+   :r.img?`<img src="${IMG[r.img]}">`
+   :`<div class="txtReel">${esc(r.txt||'💪')}</div>`;
+  return `<article class="reel" data-reel="${r.id}">${media}<div class="shade"></div>
+   <span class="tag">🎬 Reel${r.local?' • '+esc(r.local):''}</span>
+   <div class="meta"><b>@${esc(r.u)}</b> ${aid&&!mine?`<button class="followbtn ${S.following[aid]?'on':''}" style="padding:5px 13px;font-size:13px" onclick="toggleFollow('${aid}');renderReels()">${S.following[aid]?T('Seguindo','Following','Siguiendo'):T('Seguir','Follow','Seguir')}</button>`:''}
+   <p>${esc(r.txt||'')}</p></div>
+   <div class="actsR">
+    <div><button onclick="curtirReel('${r.id}')">${S.reelLikes[r.id]?'❤️':'🤍'}</button><span>${fmt((r.likes||0)+(S.reelLikes[r.id]?1:0))}</span></div>
+    <div><button onclick="comentarReel('${r.id}')">💬</button><span>${(r.com||0)+((S.reelComments[r.id]||[]).length)}</span></div>
+    <div><button onclick="compartilhar('${r.id}')">↗️</button><span>${T('Enviar','Share','Enviar')}</span></div>
+    <div><button onclick="salvarReel('${r.id}')">${S.reelSaved[r.id]?'🔖':'🏷️'}</button><span>${T('Salvar','Save','Guardar')}</span></div>
+    ${mine?`<div><button onclick="excluirReel('${r.id}')">🗑️</button><span>${T('Excluir','Delete','Eliminar')}</span></div>`:''}
+   </div></article>`}).join('')
+  :`<p class="mut">${T('Nenhum Reel ainda. Poste o primeiro! 🎬','No Reels yet. Post the first one! 🎬','Aún no hay Reels. ¡Publica el primero! 🎬')}</p>`;
+ observarReels();
+};
+let reelObs=null;
+function observarReels(){
+ if(reelObs)reelObs.disconnect();
+ if(!('IntersectionObserver' in window))return;
+ reelObs=new IntersectionObserver(es=>es.forEach(e=>{
+  const v=e.target.querySelector('video');if(!v)return;
+  if(e.isIntersecting&&e.intersectionRatio>.55){v.play().catch(()=>{});const h=e.target.querySelector('.playHint');if(h)h.style.display='none'}
+  else v.pause();
+ }),{threshold:[.55]});
+ document.querySelectorAll('#reelsBox .reel').forEach(el=>reelObs.observe(el));
+}
+window.reelPlay=function(v){
+ const hint=v.parentElement.querySelector('.playHint');
+ if(v.paused){v.muted=false;v.play().catch(()=>{});if(hint)hint.style.display='none'}
+ else{v.pause();if(hint)hint.style.display='grid'}
+};
+window.curtirReel=function(id){S.reelLikes[id]=!S.reelLikes[id];save();renderReels()};
+window.salvarReel=function(id){S.reelSaved[id]=!S.reelSaved[id];save();renderReels();
+ toast(S.reelSaved[id]?'🔖 '+T('Reel salvo!','Reel saved!','¡Reel guardado!'):T('Removido dos salvos','Removed from saved','Eliminado de guardados'))};
+window.comentarReel=function(id){
+ const c=prompt(T('Escreva um comentário 💬','Write a comment 💬','Escribe un comentario 💬'));
+ if(!c||!c.trim())return;
+ (S.reelComments[id]=S.reelComments[id]||[]).push(c.trim());
+ save();renderReels();toast('💬 '+T('Comentário publicado!','Comment posted!','¡Comentario publicado!'))};
+window.excluirReel=function(id){
+ if(!confirm(T('Excluir este Reel?','Delete this Reel?','¿Eliminar este Reel?')))return;
+ S.reels=S.reels.filter(r=>r.id!==id);save();renderReels();renderPerfilV7();
+ toast('🗑️ '+T('Reel excluído','Reel deleted','Reel eliminado'))};
+window.novoReel=function(){
+ reelVideoData='';reelFotoData='';reelVideoNome='';
+ $('reelTxt').value='';$('reelPrevBox').style.display='none';$('reelPrevBox').innerHTML='';
+ $('reelModal').classList.add('on')};
+window.reelVideo=function(inp){
+ const f=inp.files[0];if(!f)return;reelVideoNome=f.name;
+ const r=new FileReader();
+ r.onload=()=>{reelVideoData=r.result;reelFotoData='';
+  const b=$('reelPrevBox');b.style.display='block';
+  b.innerHTML=`<video src="${reelVideoData}" controls playsinline style="width:100%;max-height:300px;border-radius:18px;background:#000"></video>`;
+  toast('🎥 '+T('Vídeo pronto!','Video ready!','¡Video listo!'))};
+ r.readAsDataURL(f)};
+window.reelFoto=function(inp){
+ const f=inp.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{
+   const c=document.createElement('canvas');const w=Math.min(720,im.width);
+   c.width=w;c.height=im.height*w/im.width;
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   reelFotoData=c.toDataURL('image/jpeg',.72);reelVideoData='';
+   const b=$('reelPrevBox');b.style.display='block';
+   b.innerHTML=`<img src="${reelFotoData}" style="width:100%;max-height:300px;object-fit:cover;border-radius:18px">`;
+   toast('🖼️ '+T('Foto pronta!','Photo ready!','¡Foto lista!'))};
+  im.src=r.result};
+ r.readAsDataURL(f)};
+window.publicarReel=function(){
+ const t=$('reelTxt').value.trim();
+ if(!t&&!reelVideoData&&!reelFotoData)
+  return toast(T('Escreva uma legenda ou escolha um vídeo 🎬','Write a caption or choose a video 🎬','Escribe un texto o elige un video 🎬'));
+ const reel={id:'reel'+Date.now(),u:S.nome+'Guedes',txt:t,likes:0,com:0,local:'🏋️ '+T('Academia','Gym','Gimnasio'),quando:Date.now()};
+ if(reelFotoData)reel.imgData=reelFotoData;
+ if(reelVideoData){
+  /* vídeo grande não cabe no aparelho: fica na sessão, sem travar o app */
+  if(reelVideoData.length<2600000)reel.video=reelVideoData;
+  else reel.videoSessao=reelVideoData;
+ }
+ S.reels.unshift(reel);
+ try{save()}catch(e){
+  if(reel.video){reel.videoSessao=reel.video;delete reel.video;try{save()}catch(e2){}}
+ }
+ if(reel.videoSessao){reel.video=reel.videoSessao;delete reel.videoSessao;
+  toast('🎬 '+T('Reel publicado! Vídeo grande fica só nesta sessão.','Reel published! Large video stays in this session.','¡Reel publicado! El video grande queda en esta sesión.'))}
+ else toast('🎬 '+T('Reel publicado!','Reel published!','¡Reel publicado!'));
+ $('reelModal').classList.remove('on');
+ go('reels');renderReels();renderPerfilV7();
+};
+
+/* ---------- criar (+) estilo Instagram ---------- */
+window.fecharCriar=function(){$('createModal').classList.remove('on')};
+window.novoPostFoto=function(){$('modal').classList.add('on')};
+novoPost=function(){$('createModal').classList.add('on')};
+
+/* ---------- feed destaque Instagram + Facebook ---------- */
+function montarFeedV7(){
+ const feed=$('s-feed');if(!feed)return;
+ const banner=$('feedMatchBanner');if(banner)banner.remove();
+ const head=$('feedSocialHead');
+ if(head){
+  head.innerHTML=`
+   <h1 style="margin-top:2px">${T('Olá','Hi','Hola')}, <span class="uname">${esc(S.nome)}</span>! 👋</h1>
+   <p class="mut" style="margin:0 0 12px">💜 ${T('Sua rede social fitness: FitStory da academia, publicações, Reels e a comunidade. Treinos e calorias ficam na aba lateral 🏋️','Your fitness social network: gym FitStories, posts, Reels and the community. Workouts and calories live in the side tab 🏋️','Tu red social fitness: FitStory del gimnasio, publicaciones, Reels y la comunidad. Entrenamientos y calorías van en la pestaña lateral 🏋️')}</p>
+   <div class="feedChips">
+    <button class="chip ${feedFiltro==='paraVoce'?'on':''}" onclick="feedFiltroV7('paraVoce')">✨ ${T('Para você','For you','Para ti')}</button>
+    <button class="chip ${feedFiltro==='seguindo'?'on':''}" onclick="feedFiltroV7('seguindo')">👥 ${T('Seguindo','Following','Siguiendo')}</button>
+    <button class="chip" onclick="go('reels')">🎬 Reels</button>
+    <button class="chip" onclick="novoStory()">⭕ FitStory</button>
+    <button class="chip" onclick="abrirAbaLateral()">🏋️ ${T('Funcionalidades','Features','Funciones')}</button>
+   </div>`;
+ }
+ /* composer estilo Facebook */
+ const inp=$('postTxt');
+ if(inp){
+  inp.placeholder=T('No que você está pensando, ','What are you thinking, ','¿Qué estás pensando, ')+S.nome+'? 💪';
+  const card=inp.closest('.card');
+  if(card&&!$('composerActs')){
+   card.insertAdjacentHTML('beforeend',`<div class="composerActs" id="composerActs">
+    <button onclick="novoPostFoto()">📸 ${T('Foto','Photo','Foto')}</button>
+    <button onclick="novoReel()">🎬 Reel</button>
+    <button onclick="novoStory()">⭕ FitStory</button>
+    <button onclick="go('treinos')">🏋️ ${T('Treino','Workout','Entreno')}</button>
+   </div>`);
+  }
+ }
+ aplicarFeedFiltro();
+}
+window.feedFiltroV7=function(f){feedFiltro=f;montarFeedV7();posts()};
+function aplicarFeedFiltro(){
+ const arts=[...document.querySelectorAll('#posts article')];
+ if(feedFiltro!=='seguindo'){arts.forEach(a=>a.style.display='');return}
+ const all=[...S.posts,...FEED].filter(p=>!S.deletedPosts[p.id]&&!S.hiddenPosts[p.id]&&!(authorId(p)&&S.blocked[authorId(p)]));
+ let visiveis=0;
+ arts.forEach((a,i)=>{const p=all[i];const aid=p&&authorId(p);
+  const show=!p||!aid||S.following[aid];a.style.display=show?'':'none';if(show)visiveis++});
+ if(!visiveis)toast(T('Siga pessoas em 🔎 Pesquisar para ver aqui 👥','Follow people in 🔎 Search to see them here 👥','Sigue personas en 🔎 Buscar para verlas aquí 👥'));
+}
+const _postsV7=posts;
+posts=function(){_postsV7();aplicarFeedFiltro()};
+
+/* ---------- FitStory na academia: local ---------- */
+(function(){
+ const sheet=document.querySelector('#storyModal2 .sheet');
+ if(sheet&&!$('storyLocal')){
+  const sel=document.createElement('select');sel.id='storyLocal';
+  sel.style.cssText='width:100%;margin:0 0 12px;padding:14px;border-radius:16px;background:var(--card);color:#fff;border:1.5px solid var(--line);font-weight:800';
+  sel.innerHTML=['🏋️ Academia','🏠 Em casa','🌳 Parque','🏖️ Praia','🏃 Rua / corrida','🍎 Refeição fit']
+   .map(x=>`<option>${x}</option>`).join('');
+  const btn=sheet.querySelector('.btn');
+  sheet.insertBefore(sel,btn);
+ }
+ const _pub=publicarStory;
+ publicarStory=function(){
+  const sel=$('storyLocal'),txt=$('storyTxt');
+  if(sel&&txt&&!txt.value.includes(sel.value))
+   txt.value=(txt.value.trim()?txt.value.trim()+' ':'')+'📍 '+sel.value;
+  _pub();renderPerfilV7();
+ };
+})();
+
+/* ---------- perfil Instagram, mas diferente ---------- */
+let profTab='posts';
+window.profTabV7=function(t){profTab=t;renderPerfilV7()};
+window.editarPerfilV7=function(){
+ const bio=prompt(T('Sua bio do FitClub ✏️','Your FitClub bio ✏️','Tu bio de FitClub ✏️'),S.bio||'');
+ if(bio===null)return;S.bio=bio.trim().slice(0,120);save();renderPerfilV7();
+ toast('✏️ '+T('Perfil atualizado!','Profile updated!','¡Perfil actualizado!'))};
+window.compartilharPerfilV7=function(){
+ const txt='💜 @'+S.nome+'Guedes no FitClub — '+location.href;
+ if(navigator.share)navigator.share({title:'FitClub',text:txt,url:location.href}).catch(()=>{});
+ else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('🔗 '+T('Link do perfil copiado!','Profile link copied!','¡Enlace del perfil copiado!')))};
+function fitScore(){
+ return Math.min(999,(S.treinos||0)*37+Math.round((S.steps||0)/90)+Math.round((S.kcal||0)/4)+S.posts.length*11+S.reels.length*17);
+}
+window.renderPerfilV7=function(){
+ const sec=$('s-perfil');if(!sec)return;
+ let box=$('perfilV7');
+ if(!box){box=document.createElement('div');box.id='perfilV7';sec.insertAdjacentElement('afterbegin',box)}
+ const meusPosts=S.posts.filter(p=>!S.deletedPosts[p.id]);
+ const salvos=[...S.posts,...FEED].filter(p=>S.saved[p.id]&&!S.deletedPosts[p.id]);
+ const seguindo=682+Object.values(S.following||{}).filter(Boolean).length;
+ const meta=S.meta||600,pct=Math.min(100,Math.round((S.kcal||0)/meta*100));
+ const objetivo=(S.profile&&S.profile.objetivo)||T('Emagrecer','Lose weight','Adelgazar');
+ let grid='';
+ if(profTab==='posts'){
+  const itens=[...meusPosts,...FEED.filter(p=>p.u===S.nome+'Guedes')];
+  grid=itens.length?`<div class="profGrid">${itens.map(p=>`<button onclick="go('feed')"><img src="${p.img}"><span class="badgeG">📸</span></button>`).join('')}</div>`
+   :`<p class="mut" style="text-align:center;padding:22px 0">${T('Nenhuma publicação ainda. Toque no ＋ e poste seu treino! 📸','No posts yet. Tap ＋ and post your workout! 📸','Aún no hay publicaciones. ¡Toca ＋ y publica tu entrenamiento! 📸')}</p>`;
+ }else if(profTab==='reels'){
+  grid=S.reels.length?`<div class="profGrid">${S.reels.map(r=>`<button onclick="go('reels')">${r.video?`<video src="${r.video}" muted playsinline preload="metadata"></video>`:r.imgData?`<img src="${r.imgData}">`:`<span class="txtG">${esc((r.txt||'🎬').slice(0,42))}</span>`}<span class="badgeG">🎬</span></button>`).join('')}</div>`
+   :`<p class="mut" style="text-align:center;padding:22px 0">${T('Nenhum Reel ainda. Poste o primeiro! 🎬','No Reels yet. Post the first one! 🎬','Aún no hay Reels. ¡Publica el primero! 🎬')}<br><button class="btn small" style="margin-top:12px" onclick="novoReel()">🎬 ${T('Postar Reel','Post a Reel','Publicar Reel')}</button></p>`;
+ }else{
+  grid=salvos.length?`<div class="profGrid">${salvos.map(p=>`<button onclick="go('feed')"><img src="${p.img}"><span class="badgeG">🔖</span></button>`).join('')}</div>`
+   :`<p class="mut" style="text-align:center;padding:22px 0">${T('Nada salvo ainda. Toque em 🏷️ numa publicação para salvar.','Nothing saved yet. Tap 🏷️ on a post to save it.','Nada guardado aún. Toca 🏷️ en una publicación para guardarla.')}</p>`;
+ }
+ box.innerHTML=`
+ <div class="row between" style="margin-bottom:10px">
+  <b style="font-size:20px">@${esc(S.nome)}Guedes <span style="color:#c400ff">✔</span></b>
+  <span class="row" style="gap:8px">
+   <button class="iconbtn" onclick="novoStory()" title="FitStory">⭕</button>
+   <button class="iconbtn" onclick="abrirAbaLateral()" title="${T('Funcionalidades','Features','Funciones')}">☰</button>
+  </span></div>
+ <div class="profHead">
+  <button class="profAv" onclick="novoStory()" aria-label="FitStory"><img src="${IMG.selfie}"><span class="plusAv">＋</span></button>
+  <div class="profStats">
+   <div><b>${meusPosts.length+S.reels.length+FEED.filter(p=>p.u===S.nome+'Guedes').length}</b><span>${T('publicações','posts','publicaciones')}</span></div>
+   <div><b>12,4K</b><span>${T('seguidores','followers','seguidores')}</span></div>
+   <div><b>${seguindo}</b><span>${T('seguindo','following','siguiendo')}</span></div>
+  </div></div>
+ <b>${esc(S.nome)} Guedes</b> <span class="small" style="color:#ff4dd8">💜 FitClub Member</span>
+ <p style="margin:5px 0 4px">${esc(S.bio||T('Disciplina hoje, resultados sempre! 💪❤️','Discipline today, results always! 💪❤️','¡Disciplina hoy, resultados siempre! 💪❤️'))}</p>
+ <p class="small mut" style="margin:0 0 12px">🎯 ${T('Objetivo','Goal','Objetivo')}: <b style="color:#fff">${esc(objetivo)}</b> • 🏋️ ${S.treinos||0} ${T('treinos','workouts','entrenamientos')}</p>
+ <div class="fitScore"><span style="font-size:34px">🔥</span>
+  <div class="grow"><b>FitScore ${fitScore()}</b><br>
+  <span class="small mut">${T('Meta de hoje','Today’s goal','Meta de hoy')}: ${S.kcal||0}/${meta} kcal (${pct}%) • 👣 ${fmt(S.steps||0)} ${T('passos','steps','pasos')}</span>
+  <div class="bar" style="margin-top:7px"><i style="width:${pct}%"></i></div></div></div>
+ <div class="row" style="gap:10px;margin-bottom:14px">
+  <button class="btn small grow" onclick="editarPerfilV7()">✏️ ${T('Editar perfil','Edit profile','Editar perfil')}</button>
+  <button class="btn small ghost grow" onclick="compartilharPerfilV7()">↗️ ${T('Compartilhar perfil','Share profile','Compartir perfil')}</button>
+ </div>
+ <div class="highlights">
+  <button class="hl" onclick="novoStory()"><span class="ring"><i>＋</i></span>FitStory</button>
+  <button class="hl" onclick="go('treinos')"><span class="ring"><i>🏋️</i></span>${T('Treinos','Workouts','Entrenos')}</button>
+  <button class="hl" onclick="go('reels')"><span class="ring"><i>🎬</i></span>Reels</button>
+  <button class="hl" onclick="go('receitas')"><span class="ring"><i>🥗</i></span>${T('Receitas','Recipes','Recetas')}</button>
+  <button class="hl" onclick="go('progresso')"><span class="ring"><i>📈</i></span>${T('Evolução','Progress','Evolución')}</button>
+  <button class="hl" onclick="go('ranking')"><span class="ring"><i>🏆</i></span>${T('Desafios','Challenges','Retos')}</button>
+ </div>
+ <div class="profTabs">
+  <button class="${profTab==='posts'?'on':''}" onclick="profTabV7('posts')">▦ ${T('Publicações','Posts','Publicaciones')}</button>
+  <button class="${profTab==='reels'?'on':''}" onclick="profTabV7('reels')">🎬 Reels</button>
+  <button class="${profTab==='salvos'?'on':''}" onclick="profTabV7('salvos')">🔖 ${T('Salvos','Saved','Guardados')}</button>
+ </div>
+ ${grid}
+ <h2 style="margin-top:22px">🏋️ ${T('Ferramentas e comunidades','Tools and communities','Herramientas y comunidades')}</h2>`;
+ /* esconde o cabeçalho antigo do perfil (capa, foto, contadores, atalhos) */
+ [...sec.children].forEach(el=>{
+  if(el===box)return;
+  if(el.tagName==='IMG'&&el.classList.contains('cover'))el.style.display='none';
+  else if(el.classList&&el.classList.contains('row')&&el.querySelector('.uname'))el.style.display='none';
+  else if(el.classList&&el.classList.contains('grid3')&&el.querySelector('#nPosts'))el.style.display='none';
+  else if(el.classList&&el.classList.contains('grid4')&&!el.id)el.style.display='none';
+  else if(el.tagName==='H2'&&/Ferramentas Fitness/.test(el.textContent))el.style.display='none';
+ });
+};
+
+/* ---------- menu inferior Instagram; Match vai para a aba lateral ---------- */
+function renderNavV7(){
+ const navIn=document.querySelector('#nav .in');if(!navIn)return;
+ navIn.innerHTML=`
+ <button data-s="feed" onclick="go('feed')"><span class="ic">🏠</span>${T('Início','Home','Inicio')}</button>
+ <button data-s="reels" onclick="go('reels')"><span class="ic">🎬</span>Reels</button>
+ <button onclick="novoPost()" aria-label="${T('Criar','Create','Crear')}"><span class="plus">+</span></button>
+ <button data-s="mensagens" onclick="go('mensagens')"><span class="ic">💬</span>${T('Mensagens','Messages','Mensajes')}<i id="chatBadge" style="display:none">0</i></button>
+ <button data-s="perfil" onclick="go('perfil')"><span class="ic">👤</span>${T('Perfil','Profile','Perfil')}</button>`;
+ const badge=$('chatBadge');
+ if(badge)badge.style.cssText='position:absolute;top:0;right:calc(50% - 24px);background:#ff004c;color:#fff;font-size:11px;font-style:normal;font-weight:800;border-radius:50%;width:19px;height:19px;place-items:center';
+ navIn.querySelectorAll('button').forEach(b=>b.style.position='relative');
+ if(typeof atualizarBadge==='function')atualizarBadge();
+ const atual=document.querySelector('section.on');
+ const id=atual?atual.id.replace('s-',''):'feed';
+ navIn.querySelectorAll('button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+}
+/* aba lateral ganha Match + Reels + Pesquisar (o restante fica lá) */
+const _abrirAba=window.abrirAbaLateral;
+window.abrirAbaLateral=function(){
+ _abrirAba();
+ const drawer=$('drawer');if(!drawer||$('drawerExtrasV7'))return;
+ const voltar=[...drawer.querySelectorAll('button')].find(b=>/Voltar para o feed|Back to the social feed|Volver al feed/.test(b.textContent));
+ const extras=document.createElement('div');extras.id='drawerExtrasV7';
+ extras.innerHTML=`
+ <button class="drawerItem" onclick="fecharAbaLateral();go('match')"><span class="ic">💜</span><span class="grow"><b>Match Fitness</b><span class="small mut">${T('Mesmo interesse ou corpo dos sonhos','Same interest or dream body','Mismo interés o cuerpo soñado')}</span></span><span style="font-size:20px">›</span></button>
+ <button class="drawerItem" onclick="fecharAbaLateral();go('reels')"><span class="ic">🎬</span><span class="grow"><b>Reels</b><span class="small mut">${T('Vídeos curtos de treino','Short workout videos','Videos cortos de entrenamiento')}</span></span><span style="font-size:20px">›</span></button>
+ <button class="drawerItem" onclick="fecharAbaLateral();go('buscar')"><span class="ic">🔎</span><span class="grow"><b>${T('Pesquisar','Search','Buscar')}</b><span class="small mut">${T('Pessoas, publicações e receitas','People, posts and recipes','Personas, publicaciones y recetas')}</span></span><span style="font-size:20px">›</span></button>
+ <button class="drawerItem" onclick="fecharAbaLateral();go('notificacoes')"><span class="ic">🔔</span><span class="grow"><b>${T('Notificações','Notifications','Notificaciones')}</b><span class="small mut">${T('Curtidas, comentários e seguidores','Likes, comments and followers','Me gusta, comentarios y seguidores')}</span></span><span style="font-size:20px">›</span></button>`;
+ if(voltar)drawer.insertBefore(extras,voltar);else drawer.appendChild(extras);
+};
+
+/* ---------- abertura vende Instagram + Facebook fitness ---------- */
+function montarSplashV7(){
+ const sub=document.querySelector('#splash .in p');
+ if(sub)sub.textContent=T('A rede social fitness — feed, FitStory e Reels!','The fitness social network — feed, FitStory and Reels!','¡La red social fitness: feed, FitStory y Reels!');
+ const feats=document.querySelectorAll('#splash .feat');
+ const lista=[
+  ['📸','Feed estilo Instagram + Facebook','Instagram + Facebook style feed','Feed estilo Instagram + Facebook'],
+  ['⭕','FitStory do seu treino na academia','FitStory of your gym workout','FitStory de tu entrenamiento en el gimnasio'],
+  ['🎬','Reels: poste vídeo do seu treino','Reels: post a video of your workout','Reels: publica un video de tu entrenamiento'],
+  ['💬','Mensagens, comunidades e desafios','Messages, communities and challenges','Mensajes, comunidades y retos'],
+  ['🏋️','Treinos, calorias e Match na aba lateral','Workouts, calories and Match in the side tab','Entrenamientos, calorías y Match en la pestaña lateral']
+ ];
+ feats.forEach((f,i)=>{if(lista[i])f.innerHTML=`<span class="ic">${lista[i][0]}</span>${T(lista[i][1],lista[i][2],lista[i][3])}`});
+}
+
+/* ---------- ligações ---------- */
+const _goV7=go;
+go=function(s){
+ _goV7(s);
+ if(s==='reels')renderReels();
+ if(s==='perfil')renderPerfilV7();
+ if(s==='feed')montarFeedV7();
+ document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+ if(s!=='reels')document.querySelectorAll('#reelsBox video').forEach(v=>v.pause());
+};
+const _setLangV7=setLang;
+setLang=function(l){
+ _setLangV7(l);
+ renderNavV7();montarSplashV7();montarFeedV7();renderReels();renderPerfilV7();
+};
+renderNavV7();
+montarSplashV7();
+montarFeedV7();
+renderReels();
+renderPerfilV7();
+window.__fitclubV7={renderReels,novoReel,publicarReel,renderPerfilV7,montarFeedV7,renderNavV7};
+})();
+
 </script></body></html>
