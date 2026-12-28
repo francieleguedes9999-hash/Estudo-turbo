@@ -1865,4 +1865,200 @@ _obs.observe(document.body,{childList:true,subtree:true,characterData:true});
 window.__fitclubV5={traduzirTexto,fmtHMS,fmtDur,fmtTimer,jejumDecorrido,timerDecorrido};
 })();
 
+
+/* ================= FitClub v6 — nasce rede social =================
+   Pedido da Franciele (2026-12-28): o FitClub tem que nascer uma rede
+   social para chamar mais atenção, e todas as funcionalidades ficam
+   numa aba lateral.
+   - Entrada cai direto no Feed social (FitStory + publicações).
+   - Menu inferior é social: Feed, Match Fitness, +, Mensagens, Perfil.
+   - Funcionalidades fitness (meu dia, treinos, cronômetro, nutrição,
+     receitas, jejum, progresso, ranking/desafios, comunidades) ficam
+     na aba lateral: botão ☰, lingueta "FITNESS" na borda esquerda e
+     deslizar da borda para abrir. */
+(function(){
+'use strict';
+const FIT_TELAS=['inicio','treinos','nutricao','receitas','progresso','ranking'];
+let telaAtual='feed';
+
+/* ---------- estilos da aba lateral ---------- */
+const st=document.createElement('style');
+st.textContent=`
+#sideTab{position:fixed;left:0;top:36%;z-index:60;display:none;writing-mode:vertical-rl;
+ padding:16px 7px;border-radius:0 16px 16px 0;font-weight:900;letter-spacing:2px;font-size:13px;color:#fff;
+ background:linear-gradient(180deg,#7b00ff,#e000ff 60%,#ff00c8);box-shadow:4px 0 22px rgba(224,0,255,.55)}
+body.inapp #sideTab{display:block}
+#sideTab.on{box-shadow:4px 0 30px rgba(255,0,200,.95)}
+#drawerWrap{position:fixed;inset:0;z-index:130;visibility:hidden}
+#drawerWrap.on{visibility:visible}
+#drawerBack{position:absolute;inset:0;background:rgba(3,0,10,.72);backdrop-filter:blur(3px);opacity:0;transition:opacity .3s}
+#drawerWrap.on #drawerBack{opacity:1}
+#drawer{position:absolute;left:0;top:0;bottom:0;width:min(86vw,348px);overflow:auto;
+ padding:18px 16px calc(22px + env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,#22104a,#0a0318 55%);border-right:1.5px solid var(--line);
+ box-shadow:18px 0 50px rgba(0,0,0,.65);transform:translateX(-106%);transition:transform .34s cubic-bezier(.2,.9,.25,1)}
+#drawerWrap.on #drawer{transform:none}
+.drawerItem{display:flex;gap:13px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px;
+ border-radius:18px;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line)}
+.drawerItem .ic{font-size:27px;flex:none;filter:drop-shadow(0 0 8px rgba(161,0,255,.75))}
+.drawerItem b{font-size:17px;display:block}
+.drawerItem.on{border-color:#e000ff;background:linear-gradient(90deg,#3a1470,#6d00e8);box-shadow:0 6px 20px rgba(161,0,255,.5)}
+.feedChips{display:flex;gap:9px;overflow:auto;padding:2px 0 12px;scrollbar-width:none}
+.top .logo{font-size:27px;white-space:nowrap}.top .iconbtn{width:40px;height:40px;flex:none;font-size:18px}.top{gap:8px}.top .row{gap:8px}
+`;
+document.head.appendChild(st);
+
+/* ---------- aba lateral (drawer) ---------- */
+const ITENS=[
+ ['🌅','Meu dia','My day','Mi día','Calorias, passos e sua meta','Calories, steps and your goal','Calorías, pasos y tu meta','inicio',''],
+ ['🏋️','Treinos','Workouts','Entrenamientos','Planos para casa e academia','Plans for home and gym','Planes para casa y gimnasio','treinos',''],
+ ['⏱️','Cronômetro de treino','Workout timer','Cronómetro de entrenamiento','Séries e descanso com apito','Sets and rest with a beep','Series y descanso con pitido','treinos','treinoTimerCard'],
+ ['🍎','Nutrição e calorias','Nutrition & calories','Nutrición y calorías','1.209 alimentos, marcas e manual','1,209 foods, brands and manual','1.209 alimentos, marcas y manual','nutricao',''],
+ ['🥗','Receitas Fit','Fit recipes','Recetas fit','Com foto, kcal e passo a passo','With photo, kcal and steps','Con foto, kcal y paso a paso','receitas',''],
+ ['⏰','Jejum intermitente','Intermittent fasting','Ayuno intermitente','Protocolos de 12h a 20h','12h to 20h protocols','Protocolos de 12h a 20h','nutricao','jejumCard'],
+ ['📊','Progresso','Progress','Progreso','Peso, metas e conquistas','Weight, goals and achievements','Peso, metas y logros','progresso',''],
+ ['🏆','Ranking e desafios','Ranking & challenges','Ranking y retos','Desafio da semana e os mais focados','Weekly challenge and top focus','Reto de la semana y los más enfocados','ranking',''],
+ ['👥','Comunidades','Communities','Comunidades','Treino em casa, emagrecimento e mais','Home workout, weight loss and more','Entrenamiento en casa, adelgazar y más','perfil','comunidades']
+];
+document.body.insertAdjacentHTML('beforeend',`
+<button id="sideTab" onclick="abrirAbaLateral()" aria-label="Abrir funcionalidades fitness">🏋️ FITNESS</button>
+<div id="drawerWrap" aria-hidden="true">
+ <div id="drawerBack" onclick="fecharAbaLateral()"></div>
+ <aside id="drawer" aria-label="Funcionalidades"></aside>
+</div>`);
+
+function renderDrawer(){
+ const meta=(typeof S!=='undefined'&&S.meta)||600;
+ const kcal=(typeof S!=='undefined'&&S.kcal)||0;
+ const passos=(typeof S!=='undefined'&&S.steps)||0;
+ const nome=(typeof S!=='undefined'&&S.nome)||'';
+ $('drawer').innerHTML=`
+ <div class="row between" style="margin-bottom:4px">
+  <div class="logo" style="font-size:27px"><span class="db">🏋️</span> Fit<b>Club</b></div>
+  <button class="iconbtn" onclick="fecharAbaLateral()" aria-label="Fechar">✕</button></div>
+ <p class="mut small" style="margin:0 0 14px">👋 ${nome} • 🔥 ${kcal}/${meta} kcal • 👣 ${passos.toLocaleString('pt-BR')} ${T('passos','steps','pasos')}</p>
+ <h2 style="margin:6px 0 2px">🏋️ ${T('Funcionalidades','Features','Funciones')}</h2>
+ <p class="mut small" style="margin:0 0 16px">${T('Tudo do seu treino, numa aba só. O social fica na frente! 💜','All your training in one tab. Social stays up front! 💜','Todo tu entrenamiento en una pestaña. ¡Lo social va al frente! 💜')}</p>
+ ${ITENS.map(it=>`<button class="drawerItem ${telaAtual===it[7]&&!it[8]?'on':''}" onclick="irFuncionalidade('${it[7]}','${it[8]}')">
+   <span class="ic">${it[0]}</span><span class="grow"><b>${T(it[1],it[2],it[3])}</b>
+   <span class="small mut">${T(it[4],it[5],it[6])}</span></span><span style="font-size:20px">›</span></button>`).join('')}
+ <button class="btn" style="margin:8px 0 14px" onclick="irFuncionalidade('feed','')">💜 ${T('Voltar para o feed social','Back to the social feed','Volver al feed social')}</button>
+ <div class="langbar" style="justify-content:center;margin:0 0 12px">
+  ${['pt','en','es'].map(l=>`<button class="langbtn ${S.lang===l?'on':''}" data-lang="${l}" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join('')}
+ </div>
+ <button class="btn ghost" onclick="fecharAbaLateral();sair()">${T('Sair','Log out','Salir')}</button>
+ <p class="small mut" style="text-align:center">${T('Sua melhor versão, todos os dias!','Your best version, every day!','¡Tu mejor versión, todos los días!')}</p>`;
+}
+window.abrirAbaLateral=function(){renderDrawer();$('drawerWrap').classList.add('on');$('drawerWrap').setAttribute('aria-hidden','false')};
+window.fecharAbaLateral=function(){$('drawerWrap').classList.remove('on');$('drawerWrap').setAttribute('aria-hidden','true')};
+window.irFuncionalidade=function(tela,alvo){
+ fecharAbaLateral();go(tela);
+ if(alvo)setTimeout(()=>{const el=$(alvo);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},120);
+};
+/* deslizar da borda esquerda abre; deslizar para a esquerda fecha */
+let toqueX=null;
+document.addEventListener('touchstart',e=>{toqueX=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(toqueX===null||!document.body.classList.contains('inapp'))return;
+ const dx=e.changedTouches[0].clientX-toqueX;
+ if(toqueX<26&&dx>70)abrirAbaLateral();
+ else if($('drawerWrap').classList.contains('on')&&dx<-70)fecharAbaLateral();
+ toqueX=null;
+},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharAbaLateral()});
+
+/* ---------- topo: ☰ + logo social; match/mensagens saem do topo ---------- */
+const top=document.querySelector('.top');
+if(top){
+ top.insertAdjacentHTML('afterbegin',
+  `<button class="iconbtn" id="burgerBtn" onclick="abrirAbaLateral()" aria-label="Abrir funcionalidades" title="Funcionalidades">☰</button>`);
+ const logo=top.querySelector('.logo');
+ if(logo){logo.style.cursor='pointer';logo.setAttribute('onclick',"go('feed')");logo.title='FitClub — feed social'}
+ top.querySelectorAll('.row .iconbtn').forEach(b=>{
+  const oc=b.getAttribute('onclick')||'';
+  if(oc.includes("go('match')")||oc.includes("go('mensagens')"))b.remove();
+ });
+}
+
+/* ---------- menu inferior social ---------- */
+function renderNavSocial(){
+ const navIn=document.querySelector('#nav .in');
+ if(!navIn)return;
+ navIn.innerHTML=`
+ <button data-s="feed" onclick="go('feed')"><span class="ic">🏠</span>${T('Início','Home','Inicio')}</button>
+ <button data-s="match" onclick="go('match')"><span class="ic">💜</span>Match</button>
+ <button onclick="novoPost()" aria-label="Nova publicação"><span class="plus">+</span></button>
+ <button data-s="mensagens" onclick="go('mensagens')"><span class="ic">💬</span>${T('Mensagens','Messages','Mensajes')}<i id="chatBadge" style="display:none">0</i></button>
+ <button data-s="perfil" onclick="go('perfil')"><span class="ic">👤</span>${T('Perfil','Profile','Perfil')}</button>`;
+ const badge=$('chatBadge');
+ if(badge){badge.style.cssText='position:absolute;top:0;right:calc(50% - 24px);background:#ff004c;color:#fff;font-size:11px;font-style:normal;font-weight:800;border-radius:50%;width:19px;height:19px;place-items:center'}
+ navIn.querySelectorAll('button').forEach(b=>b.style.position='relative');
+ marcarNav();
+ if(typeof atualizarBadge==='function')atualizarBadge();
+}
+function marcarNav(){
+ const mapa={chat:'mensagens',buscar:'feed',notificacoes:'feed'};
+ const alvo=mapa[telaAtual]||telaAtual;
+ document.querySelectorAll('#nav button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===alvo));
+ const tab=$('sideTab');if(tab)tab.classList.toggle('on',FIT_TELAS.includes(telaAtual));
+}
+
+/* ---------- feed como casa social ---------- */
+function montarFeedSocial(){
+ const feed=$('s-feed');if(!feed||$('feedSocialHead'))return;
+ feed.insertAdjacentHTML('afterbegin',`
+ <div id="feedSocialHead">
+  <h1 style="margin-top:2px">${T('Olá','Hi','Hola')}, <span class="uname"></span>! 👋</h1>
+  <p class="mut" style="margin:0 0 12px">💜 ${T('A rede social fitness — poste seu treino, faça FitStory e ache seu Match.','The fitness social network — post your workout, share a FitStory and find your Match.','La red social fitness: publica tu entrenamiento, comparte un FitStory y encuentra tu Match.')}</p>
+  <div class="feedChips">
+   <button class="chip on" onclick="go('feed')">✨ ${T('Para você','For you','Para ti')}</button>
+   <button class="chip" onclick="go('match')">💜 Match Fitness</button>
+   <button class="chip" onclick="go('ranking')">🏆 ${T('Desafios','Challenges','Retos')}</button>
+   <button class="chip" onclick="abrirAbaLateral()">🏋️ ${T('Funcionalidades','Features','Funciones')}</button>
+  </div>
+ </div>`);
+ const posts=$('posts');
+ if(posts)posts.insertAdjacentHTML('beforebegin',`
+ <button class="card plan" id="feedMatchBanner" onclick="go('match')" style="background:linear-gradient(90deg,#3a0066,#a100ff 60%,#ff00c8)">
+  <span style="font-size:34px">💜</span><span class="grow"><span class="small">Match Fitness</span>
+  <h3 style="font-size:21px">${T('Ache quem quer o mesmo corpo que você','Find who wants the same body as you','Encuentra quién quiere el mismo cuerpo que tú')}</h3>
+  <span class="small">${T('Mesmo interesse, mesmo objetivo, perto de você','Same interest, same goal, near you','Mismo interés, mismo objetivo, cerca de ti')}</span></span>
+  <span style="font-size:24px">›</span></button>`);
+ if(typeof render==='function')render();
+}
+
+/* ---------- abertura vende a rede social primeiro ---------- */
+function montarSplashSocial(){
+ const sub=document.querySelector('#splash .in p');
+ if(sub)sub.textContent=T('A maior rede social fitness do Brasil!','The biggest fitness social network in Brazil!','¡La mayor red social fitness de Brasil!');
+ const feats=document.querySelectorAll('#splash .feat');
+ const lista=[
+  ['👥','Conecte-se com pessoas fitness','Connect with fitness people','Conéctate con personas fitness'],
+  ['📸','Feed e FitStory do seu treino','Feed and FitStory of your workout','Feed y FitStory de tu entrenamiento'],
+  ['💜','Match Fitness: mesmo objetivo, corpo dos sonhos','Match Fitness: same goal, dream body','Match Fitness: mismo objetivo, cuerpo soñado'],
+  ['💬','Mensagens, comunidades e desafios','Messages, communities and challenges','Mensajes, comunidades y retos'],
+  ['🏋️','Treinos, calorias e progresso na aba lateral','Workouts, calories and progress in the side tab','Entrenamientos, calorías y progreso en la pestaña lateral']
+ ];
+ feats.forEach((f,i)=>{if(lista[i])f.innerHTML=`<span class="ic">${lista[i][0]}</span>${T(lista[i][1],lista[i][2],lista[i][3])}`});
+}
+
+/* ---------- ligações: entrar cai no feed; go marca nav/aba ---------- */
+const _go=go;
+go=function(s){telaAtual=s;_go(s);marcarNav()};
+const _entrarApp=entrarApp;
+entrarApp=function(){_entrarApp();document.body.classList.add('inapp');go('feed')};
+const _sair=sair;
+sair=function(){fecharAbaLateral();document.body.classList.remove('inapp');_sair()};
+const _setLang=setLang;
+setLang=function(l){_setLang(l);renderNavSocial();montarSplashSocial();
+ const head=$('feedSocialHead');if(head){head.remove();const b=$('feedMatchBanner');if(b)b.remove();montarFeedSocial()}
+ if($('drawerWrap').classList.contains('on'))renderDrawer()};
+
+renderNavSocial();
+montarFeedSocial();
+montarSplashSocial();
+marcarNav();
+window.__fitclubV6={abrirAbaLateral,fecharAbaLateral,irFuncionalidade,renderDrawer};
+})();
+
 </script></body></html>
