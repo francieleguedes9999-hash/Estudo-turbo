@@ -2500,4 +2500,723 @@ renderPerfilV7();
 window.__fitclubV7={renderReels,novoReel,publicarReel,renderPerfilV7,montarFeedV7,renderNavV7};
 })();
 
+</script><script>
+/* ================= FitClub v8 — cronograma do mês, clubes, mensagens completas,
+   evolução privada, trilha/passos =================
+   Pedido da Franciele (2026-12-28): perguntas geram planejamento perfeito do mês
+   (treinos por dia, o que treinar, o que comer, calorias, jejum); desafios, clubes
+   e grupos (jejum, caminhada, hidratação... oficiais e criados pelas pessoas);
+   mensagens com áudio, emojis, arquivos e fotos da galeria, SEM videochamada;
+   evolução privada (foto antes/mês/atual, medidas, relatórios semanais);
+   smartwatch, trilha do caminho, passos pelo celular e postar a conquista;
+   cada funcionalidade numa página própria, sem poluir. */
+(function(){
+'use strict';
+/* ---------- estado novo (tudo no aparelho, versão de teste) ---------- */
+S.planoResp=S.planoResp||null;          /* respostas extras do cronograma */
+S.planoFeitos=S.planoFeitos||{};        /* treinos do mês marcados */
+S.clubesJoined=S.clubesJoined||{};
+S.clubesMeus=S.clubesMeus||[];
+S.clubePosts=S.clubePosts||{};
+S.desafiosJoined=S.desafiosJoined||{};
+S.desafiosCheck=S.desafiosCheck||{};
+S.evolucao=S.evolucao||[];              /* registros privados */
+S.diario=S.diario||{};                  /* foto do dia p/ relatório semanal */
+S.trilhas=S.trilhas||[];
+S.watch=S.watch||null;
+save();
+
+const hojeISO=()=>new Date().toISOString().slice(0,10);
+function snapshotDia(){
+  S.diario[hojeISO()]={kcal:S.kcal||0,steps:S.steps||0,agua:S.agua||0,
+    treinos:Object.keys(S.planoFeitos).length,peso:(S.pesos&&S.pesos[S.pesos.length-1])||null};
+  save();
+}
+snapshotDia();
+
+/* ---------- estilos v8 ---------- */
+const st=document.createElement('style');st.textContent=`
+.v8head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
+.v8head h1{margin:0}
+.v8grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.v8dia{border:1px solid var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.03)}
+.v8dia.feito{border-color:#00e676;background:rgba(0,230,118,.07)}
+.v8dia.descanso{opacity:.65}
+.v8ex{font-size:14px;padding:5px 0;border-bottom:1px dashed #2a1550;display:flex;justify-content:space-between;gap:8px}
+.v8ex:last-child{border-bottom:0}
+.v8semana{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.v8semana button{flex:0 0 auto}
+.v8clube{display:flex;gap:12px;align-items:center}
+.v8clube .ic{font-size:34px;width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#3a1470,#6d00e8);flex:0 0 auto}
+.v8foto{width:100%;border-radius:14px;object-fit:cover;aspect-ratio:3/4;background:#1a0b33}
+.v8cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.v8delta{font-weight:900}
+.emojiPanel{display:none;grid-template-columns:repeat(8,1fr);gap:4px;padding:10px;background:rgba(10,3,24,.96);border:1px solid var(--line);border-radius:16px;margin:0 0 8px}
+.emojiPanel.on{display:grid}
+.emojiPanel button{background:none;border:0;font-size:24px;padding:5px;cursor:pointer}
+.bubble audio{width:210px;max-width:62vw;height:38px}
+.bubble img.msgfoto{max-width:230px;width:100%;border-radius:12px;display:block}
+.bubble a.arq{color:#fff;font-weight:800;text-decoration:underline;word-break:break-all}
+.recDot{color:#ff3355;animation:v8blink 1s infinite}
+@keyframes v8blink{50%{opacity:.25}}
+#trilhaCanvas{width:100%;height:220px;border-radius:16px;background:#12062b;border:1px solid var(--line)}
+.v8big{font-size:34px;font-weight:900;font-style:italic}
+`;document.head.appendChild(st);
+
+/* ---------- páginas próprias (sem poluição) ---------- */
+$('app').insertAdjacentHTML('beforeend',`
+<section id="s-cronograma"><div id="cronogramaBox"></div></section>
+<section id="s-clubes"><div id="clubesBox"></div></section>
+<section id="s-evolucao"><div id="evolucaoBox"></div></section>
+<section id="s-trilha"><div id="trilhaBox"></div></section>`);
+
+const headV8=(ic,pt,en,es,sub)=>`<div class="v8head"><button class="iconbtn" onclick="go('feed')" aria-label="Voltar">←</button>
+<h1>${ic} ${T(pt,en,es)}</h1></div>${sub?`<p class="mut" style="margin-top:0">${sub}</p>`:''}`;
+
+/* ================= CRONOGRAMA DO MÊS ================= */
+const SPLITS={
+ 3:[['A','Corpo todo — força'],['B','Pernas e glúteo'],['C','Superior + abdômen']],
+ 4:[['A','Superior (empurrar)'],['B','Inferior completo'],['C','Superior (puxar)'],['D','Pernas + core']],
+ 5:[['A','Peito e tríceps'],['B','Costas e bíceps'],['C','Pernas'],['D','Ombros e abdômen'],['E','Glúteo e posterior']],
+ 6:[['A','Empurrar'],['B','Puxar'],['C','Pernas'],['D','Empurrar 2'],['E','Puxar 2'],['F','Pernas e glúteo 2']]
+};
+const EXERCICIOS={
+ 'Corpo todo — força':['Agachamento','Flexão de braço','Remada','Levantamento terra romeno','Prancha'],
+ 'Pernas e glúteo':['Agachamento','Afundo','Elevação pélvica','Cadeira extensora / agachamento sumô','Panturrilha em pé'],
+ 'Superior + abdômen':['Supino / flexão','Remada curvada','Desenvolvimento de ombros','Rosca direta','Abdominal infra'],
+ 'Superior (empurrar)':['Supino reto','Supino inclinado','Desenvolvimento','Elevação lateral','Tríceps testa'],
+ 'Inferior completo':['Agachamento livre','Leg press / afundo','Stiff','Mesa flexora / ponte','Panturrilha'],
+ 'Superior (puxar)':['Puxada / barra fixa','Remada baixa','Remada unilateral','Face pull / remada alta','Rosca alternada'],
+ 'Pernas + core':['Agachamento sumô','Afundo búlgaro','Elevação pélvica','Prancha lateral','Abdominal bicicleta'],
+ 'Peito e tríceps':['Supino reto','Supino inclinado','Crucifixo / flexão aberta','Tríceps corda','Mergulho no banco'],
+ 'Costas e bíceps':['Puxada frontal','Remada curvada','Remada unilateral','Rosca direta','Rosca martelo'],
+ 'Pernas':['Agachamento','Leg press / agachamento goblet','Afundo','Stiff','Panturrilha sentado'],
+ 'Ombros e abdômen':['Desenvolvimento','Elevação lateral','Elevação frontal','Encolhimento','Prancha + infra'],
+ 'Glúteo e posterior':['Elevação pélvica','Stiff','Abdução / coice','Mesa flexora / ponte unilateral','Panturrilha'],
+ 'Empurrar':['Supino reto','Desenvolvimento','Supino inclinado','Elevação lateral','Tríceps corda'],
+ 'Puxar':['Barra / puxada','Remada curvada','Remada baixa','Rosca direta','Rosca martelo'],
+ 'Empurrar 2':['Supino inclinado','Desenvolvimento halteres','Crucifixo','Elevação lateral','Tríceps testa'],
+ 'Pernas e glúteo 2':['Agachamento sumô','Elevação pélvica','Afundo','Abdução','Panturrilha em pé']
+};
+const CASA={'Agachamento livre':'Agachamento com mochila','Leg press / afundo':'Afundo','Supino reto':'Flexão de braço','Supino inclinado':'Flexão inclinada (pés no sofá)','Puxada / barra fixa':'Remada com mochila','Barra / puxada':'Remada com toalha na porta','Cadeira extensora / agachamento sumô':'Agachamento sumô','Mesa flexora / ponte':'Ponte de glúteo','Tríceps corda':'Tríceps no banco','Puxada frontal':'Remada com mochila','Crucifixo / flexão aberta':'Flexão aberta'};
+let semanaSel=1;
+function seriesReps(nivel,obj){
+  if(obj==='condicionamento')return nivel==='avancado'?'4 × 40s':'3 × 30s';
+  return nivel==='iniciante'?'3 × 10–12':nivel==='avancado'?'4 × 6–10':'4 × 8–12';
+}
+function renderCronograma(){
+  const box=$('cronogramaBox');if(!box)return;
+  const p=S.profile;
+  let h=headV8('📅','Meu Cronograma','My Schedule','Mi Cronograma',
+    T('Planejamento do mês feito das suas respostas: treinos, comida, calorias e jejum. 💜',
+      'Your month planned from your answers: workouts, food, calories and fasting. 💜',
+      'Tu mes planificado desde tus respuestas: entrenos, comida, calorías y ayuno. 💜'));
+  if(!p){
+    h+=`<div class="card"><h3>❓ ${T('Primeiro, responda as perguntas','First, answer the questions','Primero, responde las preguntas')}</h3>
+    <p class="mut">${T('A inteligência do FitClub monta seu planejamento perfeito a partir delas.','FitClub intelligence builds your perfect plan from them.','La inteligencia de FitClub crea tu plan perfecto desde ellas.')}</p>
+    <button class="btn" onclick="abrirPerguntas()">${T('Responder agora','Answer now','Responder ahora')}</button></div>`;
+    box.innerHTML=h;return;
+  }
+  if(!S.planoResp){
+    h+=`<div class="card"><h3>✨ ${T('Só mais 4 perguntinhas','Just 4 more questions','Solo 4 preguntitas más')}</h3>
+    <p class="mut small">${T('Para fechar seu cronograma do mês certinho.','To finish your month schedule just right.','Para cerrar tu cronograma del mes.')}</p>
+    <label class="small mut">${T('Restrição alimentar','Food restriction','Restricción alimentaria')}</label>
+    <select id="prRestricao" style="margin:6px 0 12px"><option value="nenhuma">✅ ${T('Nenhuma','None','Ninguna')}</option>
+    <option value="vegetariana">🥦 ${T('Vegetariana','Vegetarian','Vegetariana')}</option>
+    <option value="lactose">🥛 ${T('Sem lactose','Lactose-free','Sin lactosa')}</option>
+    <option value="gluten">🌾 ${T('Sem glúten','Gluten-free','Sin gluten')}</option></select>
+    <label class="small mut">${T('Quer fazer jejum intermitente?','Want intermittent fasting?','¿Quieres ayuno intermitente?')}</label>
+    <select id="prJejum" style="margin:6px 0 12px"><option value="nao">🙂 ${T('Não por enquanto','Not for now','No por ahora')}</option>
+    <option value="12">⏰ 12h</option><option value="14">⏰ 14h</option><option value="16">⏰ 16h</option><option value="18">⏰ 18h</option></select>
+    <label class="small mut">${T('Horário que prefere treinar','Preferred workout time','Horario preferido')}</label>
+    <select id="prHorario" style="margin:6px 0 12px"><option value="manha">🌅 ${T('Manhã','Morning','Mañana')}</option>
+    <option value="tarde">☀️ ${T('Tarde','Afternoon','Tarde')}</option><option value="noite">🌙 ${T('Noite','Night','Noche')}</option></select>
+    <label class="small mut">${T('Foco extra (o que mais quer melhorar)','Extra focus','Enfoque extra')}</label>
+    <select id="prFoco" style="margin:6px 0 14px"><option value="geral">⚖️ ${T('Geral, tudo um pouco','Overall','General')}</option>
+    <option value="gluteo">🍑 ${T('Glúteo','Glutes','Glúteos')}</option><option value="abdomen">🎯 ${T('Abdômen','Abs','Abdomen')}</option>
+    <option value="superior">💪 ${T('Braços e costas','Arms and back','Brazos y espalda')}</option>
+    <option value="pernas">🦵 ${T('Pernas','Legs','Piernas')}</option></select>
+    <button class="btn" onclick="salvarPlanoResp()">✨ ${T('Montar meu cronograma','Build my schedule','Crear mi cronograma')}</button></div>`;
+    box.innerHTML=h;return;
+  }
+  const r=S.planoResp, dias=Math.min(6,Math.max(3,+p.dias||4));
+  const split=SPLITS[dias], sr=seriesReps(p.nivel,p.objetivo);
+  const objTxt={emagrecer:'🔥 Emagrecer',musculo:'💪 Ganhar músculo',condicionamento:'🏃 Condicionamento',saude:'❤️ Saúde'}[p.objetivo]||p.objetivo;
+  const localTxt={casa:'🏠 Em casa',academia:'🏋️ Academia',ambos:'🔀 Casa e academia'}[p.local]||p.local;
+  const totalTreinos=dias*4, feitos=Object.keys(S.planoFeitos).length;
+  h+=`<div class="card" style="background:linear-gradient(120deg,#3a1470,#6d00e8)">
+    <h3 style="margin:0 0 6px">🎯 ${objTxt} • ${dias}×/${T('semana','week','semana')} • ${localTxt}</h3>
+    <p style="margin:0" class="small">🔥 <b>${S.meta} kcal/${T('dia','day','día')}</b> • 👣 ${fmt(S.passosMeta||8000)} ${T('passos','steps','pasos')} • 💧 ${S.aguaMeta} ${T('copos de água','glasses of water','vasos de agua')}
+    ${r.jejum!=='nao'?' • ⏰ '+T('Jejum','Fasting','Ayuno')+' '+r.jejum+'h':''}</p>
+    <div class="bar" style="margin-top:12px"><i style="width:${Math.round(feitos/totalTreinos*100)}%"></i></div>
+    <p class="small" style="margin:6px 0 0">✅ ${feitos}/${totalTreinos} ${T('treinos do mês feitos','workouts done this month','entrenos del mes hechos')}</p></div>`;
+  /* semanas */
+  const prog=[T('Adaptação: aprenda os movimentos, carga leve','Adaptation: learn the moves, light load','Adaptación: aprende los movimientos'),
+              T('Progresso: +2 repetições em cada exercício','Progress: +2 reps each exercise','Progreso: +2 repeticiones'),
+              T('Intensidade: aumente a carga um pouco','Intensity: raise the load a bit','Intensidad: sube la carga'),
+              T('Consolidação: mesmo treino, capriche na técnica','Consolidation: same workout, perfect form','Consolidación: técnica perfecta')];
+  h+=`<div class="v8semana">${[1,2,3,4].map(s=>`<button class="chip ${semanaSel===s?'on':''}" onclick="semanaCronograma(${s})">${T('Semana','Week','Semana')} ${s}</button>`).join('')}</div>
+  <p class="mut small" style="margin-top:0">📌 ${prog[semanaSel-1]}</p><div class="v8grid">`;
+  const nomesDias=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  let ti=0;
+  for(let d=0;d<7;d++){
+    const treina=d<dias||(dias===6&&d===5);
+    if(d<dias){
+      const [letra,nome]=split[ti];const id='s'+semanaSel+'d'+d;const feito=!!S.planoFeitos[id];
+      let exs=(EXERCICIOS[nome]||[]).slice();
+      if(p.local==='casa')exs=exs.map(e=>CASA[e]||e);
+      if(r.foco==='abdomen')exs.push('Abdominal prancha 3 × 40s');
+      if(r.foco==='gluteo'&&/Superior|Peito|Costas|Ombros|Empurrar|Puxar/.test(nome))exs.push('Elevação pélvica (foco 🍑)');
+      if(p.restricao==='joelho')exs=exs.map(e=>/Afundo|Agachamento/.test(e)?e+' (sem dor, amplitude curta)':e);
+      h+=`<div class="v8dia ${feito?'feito':''}" style="${d===6?'grid-column:1/-1':''}">
+        <div class="row between"><b>${nomesDias[d]} • ${letra}</b><span class="small mut">~${p.nivel==='iniciante'?45:60} min</span></div>
+        <b class="small" style="color:#ff7ae0">${nome}</b>
+        ${exs.map(e=>`<div class="v8ex"><span>${e}</span><b>${sr}</b></div>`).join('')}
+        <button class="btn small ${feito?'ghost':''}" style="margin-top:10px;width:100%" onclick="marcarTreinoMes('${id}')">${feito?'✅ '+T('Feito!','Done!','¡Hecho!'):T('Marcar como feito','Mark as done','Marcar hecho')}</button></div>`;
+      ti++;
+    }else{
+      h+=`<div class="v8dia descanso"><b>${nomesDias[d]}</b><br><span class="small mut">😴 ${T('Descanso','Rest','Descanso')}<br>${T('Caminhada leve + alongamento','Light walk + stretching','Caminata leve + estiramiento')}</span></div>`;
+    }
+  }
+  h+='</div>';
+  /* comida do dia */
+  const peso=parseFloat(String(p.peso).replace(',','.'))||70;
+  const prot=Math.round(peso*(p.objetivo==='musculo'?2.2:p.objetivo==='emagrecer'?2.0:1.6));
+  const gord=Math.round(S.meta*0.25/9), carb=Math.max(0,Math.round((S.meta-prot*4-gord*9)/4));
+  const nRef=+p.refeicoes||4;
+  const veg=r.restricao==='vegetariana';
+  const protFontes=veg?'ovos, iogurte grego, tofu, lentilha, whey':(r.restricao==='lactose'?'frango, peixe, ovos, carne moída magra':'frango, peixe, ovos, iogurte grego, whey');
+  const carbFontes=r.restricao==='gluten'?'arroz, batata-doce, tapioca, frutas, aveia sem glúten':'arroz, batata-doce, aveia, pão integral, frutas';
+  const refeicoes=[['☕ Café da manhã',.25,`${veg?'Ovos mexidos':'Ovos ou iogurte grego'} + ${r.restricao==='gluten'?'tapioca':'aveia'} + fruta`],
+    ['🍽️ Almoço',.35,`Proteína (${protFontes.split(',')[0]}) + arroz/batata + salada à vontade`],
+    ['🥤 Lanche',.15,`${r.restricao==='lactose'?'Shake de proteína sem lactose':'Whey ou iogurte'} + banana ou castanhas`],
+    ['🌙 Jantar',.25,'Proteína + legumes + carboidrato leve'],
+    ['🍎 Ceia (se der fome)',.10,'Fruta ou iogurte natural']].slice(0,nRef===3?3:nRef===5?5:4);
+  h+=`<h2>🍎 ${T('O que comer para bater a meta','What to eat to hit your goal','Qué comer para tu meta')}</h2>
+  <div class="card"><p style="margin-top:0">🔥 <b>${S.meta} kcal/${T('dia','day','día')}</b> • 🥩 ${T('Proteína','Protein','Proteína')} <b>${prot}g</b> • 🍚 ${T('Carboidrato','Carbs','Carbohidratos')} <b>${carb}g</b> • 🥑 ${T('Gordura','Fat','Grasa')} <b>${gord}g</b></p>
+  ${refeicoes.map(m=>`<div class="v8ex"><span>${m[0]}<br><span class="mut small">${m[2]}</span></span><b>~${Math.round(S.meta*m[1])} kcal</b></div>`).join('')}
+  <p class="small mut">🥩 ${T('Proteínas boas:','Good proteins:','Proteínas buenas:')} ${protFontes}.<br>🍚 ${T('Energia boa:','Good energy:','Energía buena:')} ${carbFontes}.<br>
+  ${T('Anote tudo em Nutrição (1.209 alimentos) e o app soma se passou ou ficou abaixo da meta.','Log everything in Nutrition (1,209 foods) and the app sums over/under your goal.','Anota todo en Nutrición (1.209 alimentos) y la app suma si pasaste tu meta.')}</p>
+  <button class="btn small" onclick="go('nutricao')">🍎 ${T('Anotar o que comi','Log what I ate','Anotar lo que comí')}</button></div>`;
+  /* jejum */
+  if(r.jejum!=='nao'){
+    const janela=24-(+r.jejum);
+    h+=`<div class="card"><h3 style="margin-top:0">⏰ ${T('Seu jejum','Your fasting','Tu ayuno')}: ${r.jejum}h</h3>
+    <p class="mut" style="margin:0">${T(`Janela de alimentação de ${janela}h. Sugestão: última refeição às 20h e primeira refeição ${r.jejum}h depois, no dia seguinte. Água, café e chá sem açúcar liberados no jejum. Comece 3× na semana e aumente aos poucos.`,
+      `Eating window of ${janela}h. Water, coffee and unsweetened tea are fine while fasting. Start 3× a week.`,
+      `Ventana de alimentación de ${janela}h. Agua, café y té sin azúcar están liberados. Empieza 3× por semana.`)}</p>
+    <button class="btn small" style="margin-top:10px" onclick="irFuncionalidade('nutricao','jejumCard')">⏰ ${T('Abrir cronômetro de jejum','Open fasting timer','Abrir cronómetro de ayuno')}</button></div>`;
+  }
+  h+=`<button class="btn ghost" onclick="refazerCronograma()">🔄 ${T('Refazer perguntas e cronograma','Redo questions and schedule','Rehacer preguntas y cronograma')}</button>
+  <p class="small mut" style="text-align:center">${T('Planejamento geral de bem-estar, não substitui médico/nutricionista. Sentiu dor? Pare e procure ajuda.','General wellness plan, not medical advice. Pain? Stop and get help.','Plan general de bienestar, no es consejo médico.')}</p>`;
+  box.innerHTML=h;
+}
+window.semanaCronograma=s=>{semanaSel=s;renderCronograma()};
+window.salvarPlanoResp=()=>{
+  S.planoResp={restricao:$('prRestricao').value,jejum:$('prJejum').value,horario:$('prHorario').value,foco:$('prFoco').value};
+  save();renderCronograma();toast('📅 '+T('Cronograma do mês pronto!','Your month schedule is ready!','¡Cronograma del mes listo!'));
+  notify('📅','Seu <b>cronograma do mês</b> foi montado!','cronograma');
+};
+window.refazerCronograma=()=>{S.planoResp=null;save();renderCronograma()};
+window.marcarTreinoMes=id=>{
+  if(S.planoFeitos[id])delete S.planoFeitos[id];
+  else{S.planoFeitos[id]=hojeISO();S.treinos=(S.treinos||0)+1;snapshotDia();
+    toast('✅ '+T('Treino feito! Orgulho!','Workout done! Proud of you!','¡Entreno hecho!'));}
+  save();renderCronograma();
+};
+
+/* ================= CLUBES, GRUPOS E DESAFIOS ================= */
+const CLUBES_OFICIAIS=[
+ {id:'jejum',ic:'⏰',n:'Clube do Jejum',cat:'jejum',membros:18400,d:'Protocolos 12h–20h, apoio diário e check-in de jejum.'},
+ {id:'caminhada',ic:'🚶',n:'Caminhada Todo Dia',cat:'caminhada',membros:32100,d:'10 mil passos, trilhas e companhia para não desistir.'},
+ {id:'hidratacao',ic:'💧',n:'Hidratação em Dia',cat:'hidratacao',membros:9800,d:'Lembrete de água e meta diária em grupo.'},
+ {id:'emagrecimento',ic:'🔥',n:'Emagrecimento Real',cat:'emagrecimento',membros:54200,d:'Sem terrorismo: comida de verdade e constância.'},
+ {id:'hipertrofia',ic:'💪',n:'Hipertrofia Natural',cat:'musculo',membros:41700,d:'Treino, proteína e progressão de carga.'},
+ {id:'casa',ic:'🏠',n:'Treino em Casa',cat:'casa',membros:28900,d:'Sem academia, sem desculpa. Só o corpo e vontade.'},
+ {id:'corrida',ic:'🏃',n:'Corrida e Cardio',cat:'corrida',membros:15300,d:'Do primeiro km aos 10k, com planilha e apoio.'},
+ {id:'receitas',ic:'🥗',n:'Receitas Fit',cat:'receitas',membros:22600,d:'Receita com foto todo dia, barata e gostosa.'},
+ {id:'maes',ic:'🌸',n:'Mães que Treinam',cat:'comunidade',membros:11400,d:'Treino possível na rotina real de mãe.'},
+ {id:'desafio30',ic:'🏆',n:'Desafio 30 Dias',cat:'desafio',membros:67800,d:'Um desafio novo a cada mês, todo mundo junto.'}
+];
+const DESAFIOS=[
+ {id:'passos7',ic:'👣',n:'10 mil passos por 7 dias',d:'Bata sua meta de passos 7 dias seguidos.',meta:7,un:'dias'},
+ {id:'agua7',ic:'💧',n:'Água em dia por 7 dias',d:'Complete seus copos de água 7 dias.',meta:7,un:'dias'},
+ {id:'treino4',ic:'🏋️',n:'Treinar 4× na semana',d:'Marque 4 treinos no cronograma.',meta:4,un:'treinos'},
+ {id:'jejum5',ic:'⏰',n:'Jejum 5× na semana',d:'Complete seu protocolo 5 vezes.',meta:5,un:'jejuns'},
+ {id:'acucar7',ic:'🍬',n:'7 dias sem açúcar',d:'Sem refrigerante nem doce por 7 dias.',meta:7,un:'dias'},
+ {id:'story7',ic:'📸',n:'FitStory todo dia',d:'Poste seu treino no FitStory 7 dias.',meta:7,un:'dias'}
+];
+let clubeCat='todos', clubeAberto=null;
+const todosClubes=()=>[...S.clubesMeus,...CLUBES_OFICIAIS];
+function renderClubes(){
+  const box=$('clubesBox');if(!box)return;
+  if(clubeAberto)return renderClubeDetalhe(box);
+  let h=headV8('👥','Clubes e Desafios','Clubs & Challenges','Clubes y Retos',
+    T('Entre em clubes do FitClub ou crie o seu. Juntos é mais fácil! 💜',
+      'Join FitClub clubs or create your own. Together is easier! 💜',
+      'Únete a clubes de FitClub o crea el tuyo. ¡Juntos es más fácil! 💜'));
+  const cats=[['todos','✨ Todos'],['jejum','⏰ Jejum'],['caminhada','🚶 Caminhada'],['hidratacao','💧 Hidratação'],
+    ['emagrecimento','🔥 Emagrecimento'],['musculo','💪 Músculo'],['desafio','🏆 Desafios']];
+  h+=`<div class="chips" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px">${cats.map(c=>
+    `<button class="chip ${clubeCat===c[0]?'on':''}" style="flex:0 0 auto" onclick="clubeFiltro('${c[0]}')">${c[1]}</button>`).join('')}</div>`;
+  const lista=todosClubes().filter(c=>clubeCat==='todos'||c.cat===clubeCat);
+  h+=lista.map(c=>{const dentro=!!S.clubesJoined[c.id];
+    return `<div class="card v8clube"><span class="ic">${c.ic}</span>
+    <div class="grow"><b>${esc(c.n)}</b> ${c.meu?'<span class="small" style="color:#ff7ae0">• seu clube</span>':''}<br>
+    <span class="mut small">${esc(c.d)}</span><br><span class="small mut">👥 ${fmt(c.membros+(dentro?1:0))} ${T('membros','members','miembros')}</span></div>
+    <div style="display:grid;gap:6px"><button class="btn small ${dentro?'ghost':''}" onclick="toggleClube('${c.id}')">${dentro?'✔ '+T('Dentro','Joined','Dentro'):T('Entrar','Join','Unirme')}</button>
+    <button class="btn small ghost" onclick="abrirClube('${c.id}')">${T('Abrir','Open','Abrir')}</button></div></div>`}).join('')
+    ||`<p class="mut">${T('Nenhum clube aqui ainda. Crie o primeiro!','No clubs here yet. Create the first!','Sin clubes aquí. ¡Crea el primero!')}</p>`;
+  h+=`<div class="card"><h3 style="margin-top:0">➕ ${T('Criar meu clube','Create my club','Crear mi club')}</h3>
+    <input id="clubeNome" placeholder="${T('Nome do clube (ex.: Foco de manhã)','Club name','Nombre del club')}" style="margin-bottom:10px">
+    <select id="clubeCatNovo" style="margin-bottom:10px">
+      <option value="comunidade">👥 ${T('Comunidade','Community','Comunidad')}</option><option value="jejum">⏰ Jejum</option>
+      <option value="caminhada">🚶 ${T('Caminhada','Walking','Caminata')}</option><option value="hidratacao">💧 ${T('Hidratação','Hydration','Hidratación')}</option>
+      <option value="emagrecimento">🔥 ${T('Emagrecimento','Weight loss','Adelgazar')}</option><option value="musculo">💪 ${T('Músculo','Muscle','Músculo')}</option>
+      <option value="desafio">🏆 ${T('Desafio','Challenge','Reto')}</option></select>
+    <input id="clubeDesc" placeholder="${T('Para que é o clube?','What is it for?','¿Para qué es?')}" style="margin-bottom:12px">
+    <button class="btn" onclick="criarClube()">👥 ${T('Criar clube','Create club','Crear club')}</button></div>`;
+  h+=`<h2>🏆 ${T('Desafios para entrar','Challenges to join','Retos para unirse')}</h2>`;
+  h+=DESAFIOS.map(d=>{const dentro=!!S.desafiosJoined[d.id];const prog=Math.min(d.meta,(S.desafiosCheck[d.id]||[]).length);
+    const pct=Math.round(prog/d.meta*100);
+    return `<div class="card"><div class="row between"><b>${d.ic} ${d.n}</b>
+    <button class="btn small ${dentro?'ghost':''}" onclick="toggleDesafio('${d.id}')">${dentro?'✔ '+T('Dentro','Joined','Dentro'):T('Entrar','Join','Unirme')}</button></div>
+    <p class="mut small" style="margin:6px 0">${d.d}</p>
+    ${dentro?`<div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row between" style="margin-top:8px"><span class="small mut">${prog}/${d.meta} ${d.un}</span>
+    ${prog>=d.meta?`<button class="btn small" onclick="postarConquista('${d.ic} Completei o desafio: ${d.n}! 🏆💜')">📣 ${T('Postar conquista','Post achievement','Publicar logro')}</button>`
+      :`<button class="btn small" onclick="checkDesafio('${d.id}')">✅ ${T('Fiz hoje!','Done today!','¡Hecho hoy!')}</button>`}</div>`:''}
+    </div>`}).join('');
+  box.innerHTML=h;
+}
+function renderClubeDetalhe(box){
+  const c=todosClubes().find(x=>x.id===clubeAberto);
+  if(!c){clubeAberto=null;return renderClubes()}
+  const dentro=!!S.clubesJoined[c.id];
+  const posts=S.clubePosts[c.id]||[];
+  const exemplos=[{u:'AnaFit',t:'Bom dia, clube! Hoje eu já fiz minha parte 💪'},{u:'LucasTrainer',t:'Constância vence motivação. Bora! 🔥'}];
+  box.innerHTML=`<div class="v8head"><button class="iconbtn" onclick="fecharClube()">←</button><h1>${c.ic} ${esc(c.n)}</h1></div>
+  <p class="mut" style="margin-top:0">${esc(c.d)}<br><span class="small">👥 ${fmt(c.membros+(dentro?1:0))} ${T('membros','members','miembros')}</span></p>
+  <button class="btn ${dentro?'ghost':''}" onclick="toggleClube('${c.id}')">${dentro?'✔ '+T('Você está dentro — tocar para sair','You are in — tap to leave','Estás dentro — toca para salir'):T('Entrar no clube','Join club','Unirme al club')}</button>
+  <h2>💬 ${T('Mural do clube','Club wall','Muro del club')}</h2>
+  <div class="card"><textarea id="clubePostTxt" rows="2" placeholder="${T('Escreva para o clube…','Write to the club…','Escribe al club…')}"></textarea>
+  <button class="btn small" style="margin-top:10px" onclick="postarNoClube()">📣 ${T('Postar no mural','Post to wall','Publicar')}</button></div>
+  ${[...posts,...exemplos].map(p=>`<div class="card"><b>${esc(p.u)}</b><p style="margin:6px 0 0">${esc(p.t)}</p></div>`).join('')}
+  <p class="small mut" style="text-align:center">${T('Versão de teste: membros e posts de exemplo neste aparelho.','Test version: sample members/posts on this device.','Versión de prueba: miembros de ejemplo.')}</p>`;
+}
+window.clubeFiltro=c=>{clubeCat=c;renderClubes()};
+window.toggleClube=id=>{
+  S.clubesJoined[id]=!S.clubesJoined[id];if(!S.clubesJoined[id])delete S.clubesJoined[id];
+  save();renderClubes();
+  const c=todosClubes().find(x=>x.id===id);
+  toast(S.clubesJoined[id]?'🎉 '+T('Você entrou em ','You joined ','Entraste en ')+(c?c.n:''):T('Você saiu do clube.','You left the club.','Saliste del club.'));
+};
+window.abrirClube=id=>{clubeAberto=id;renderClubes();window.scrollTo(0,0)};
+window.fecharClube=()=>{clubeAberto=null;renderClubes()};
+window.criarClube=()=>{
+  const n=$('clubeNome').value.trim();if(!n){toast('✏️ '+T('Dê um nome ao clube','Name your club','Pon un nombre'));return}
+  const id='meu'+Date.now();
+  S.clubesMeus.unshift({id,ic:'💜',n,cat:$('clubeCatNovo').value,membros:1,d:$('clubeDesc').value.trim()||'Clube criado por '+S.nome,meu:true});
+  S.clubesJoined[id]=true;save();clubeCat='todos';renderClubes();
+  toast('👥 '+T('Clube criado! Chame suas amigas 💜','Club created! Invite your friends 💜','¡Club creado!'));
+  notify('👥','Você criou o clube <b>'+esc(n)+'</b>','clubes');
+};
+window.postarNoClube=()=>{
+  const t=$('clubePostTxt').value.trim();if(!t)return;
+  (S.clubePosts[clubeAberto]=S.clubePosts[clubeAberto]||[]).unshift({u:S.nome,t});
+  save();renderClubes();toast('📣 '+T('Postado no clube!','Posted to the club!','¡Publicado!'));
+};
+window.toggleDesafio=id=>{
+  S.desafiosJoined[id]=!S.desafiosJoined[id];if(!S.desafiosJoined[id])delete S.desafiosJoined[id];
+  save();renderClubes();
+  toast(S.desafiosJoined[id]?'🏆 '+T('Desafio aceito! Bora!','Challenge accepted!','¡Reto aceptado!'):T('Você saiu do desafio.','You left the challenge.','Saliste del reto.'));
+};
+window.checkDesafio=id=>{
+  const arr=S.desafiosCheck[id]=S.desafiosCheck[id]||[];
+  if(arr.includes(hojeISO())){toast('✅ '+T('Já marcou hoje!','Already checked today!','¡Ya marcaste hoy!'));return}
+  arr.push(hojeISO());save();renderClubes();
+  const d=DESAFIOS.find(x=>x.id===id);
+  toast(arr.length>=d.meta?'🏆 '+T('Desafio completo!','Challenge complete!','¡Reto completo!'):'✅ '+arr.length+'/'+d.meta);
+};
+window.postarConquista=txt=>{
+  S.posts.unshift({id:'p'+Date.now(),u:S.nome+'Guedes',t:'agora',txt,likes:0});
+  save();if(typeof posts==='function')posts();
+  toast('📣 '+T('Conquista postada no feed!','Achievement posted!','¡Logro publicado!'));
+  go('feed');
+};
+
+/* ================= EVOLUÇÃO PRIVADA + RELATÓRIO SEMANAL ================= */
+let evoFoto=null;
+function comprimirFoto(file,cb){
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const max=800,esc2=Math.min(1,max/Math.max(img.width,img.height));
+    const cv=document.createElement('canvas');cv.width=Math.round(img.width*esc2);cv.height=Math.round(img.height*esc2);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);cb(cv.toDataURL('image/jpeg',.78))};
+  img.onerror=()=>{URL.revokeObjectURL(url);cb(null)};
+  img.src=url;
+}
+function deltaTxt(a,b,un,menorMelhor){
+  if(a==null||b==null||a===''||b==='')return '—';
+  const d=Math.round((b-a)*10)/10;if(!d)return '±0 '+un;
+  const bom=menorMelhor?d<0:d>0;
+  return `<span class="v8delta" style="color:${bom?'#00e676':'#ffb74d'}">${d>0?'▲ +':'▼ '}${String(d).replace('.',',')} ${un}</span>`;
+}
+function renderEvolucao(){
+  const box=$('evolucaoBox');if(!box)return;
+  snapshotDia();
+  const regs=[...S.evolucao].sort((a,b)=>a.data<b.data?-1:1);
+  const primeiro=regs[0],ultimo=regs[regs.length-1];
+  let h=headV8('📈','Minha Evolução','My Progress','Mi Evolución',
+    '🔒 '+T('Só você vê. Foto de antes, do mês e de hoje, medidas e relatório da semana.',
+      'Only you see this. Before, month and today photos, measures and weekly report.',
+      'Solo tú lo ves. Fotos, medidas y reporte semanal.'));
+  if(regs.length>=2){
+    h+=`<div class="card"><h3 style="margin-top:0">🪞 ${T('Antes × Agora','Before × Now','Antes × Ahora')}</h3>
+    <div class="v8cmp"><div>${primeiro.foto?`<img class="v8foto" src="${primeiro.foto}">`:'<div class="v8foto" style="display:grid;place-items:center;font-size:44px">📷</div>'}
+      <p class="small mut" style="text-align:center">${T('Antes','Before','Antes')} • ${primeiro.data.split('-').reverse().join('/')}<br><b>${primeiro.peso||'—'} kg</b></p></div>
+    <div>${ultimo.foto?`<img class="v8foto" src="${ultimo.foto}">`:'<div class="v8foto" style="display:grid;place-items:center;font-size:44px">📷</div>'}
+      <p class="small mut" style="text-align:center">${T('Agora','Now','Ahora')} • ${ultimo.data.split('-').reverse().join('/')}<br><b>${ultimo.peso||'—'} kg</b></p></div></div>
+    <div class="v8ex"><span>⚖️ ${T('Peso','Weight','Peso')}</span>${deltaTxt(primeiro.peso,ultimo.peso,'kg',true)}</div>
+    <div class="v8ex"><span>📏 ${T('Cintura','Waist','Cintura')}</span>${deltaTxt(primeiro.cintura,ultimo.cintura,'cm',true)}</div>
+    <div class="v8ex"><span>🍑 ${T('Quadril','Hips','Cadera')}</span>${deltaTxt(primeiro.quadril,ultimo.quadril,'cm',false)}</div>
+    <div class="v8ex"><span>💪 ${T('Braço','Arm','Brazo')}</span>${deltaTxt(primeiro.braco,ultimo.braco,'cm',false)}</div>
+    <div class="v8ex"><span>🦵 ${T('Coxa','Thigh','Muslo')}</span>${deltaTxt(primeiro.coxa,ultimo.coxa,'cm',false)}</div>
+    <button class="btn small" style="margin-top:10px" onclick="postarConquista('📈 Minha evolução no FitClub: ${primeiro.peso||''} kg → ${ultimo.peso||''} kg. Constância! 💜🔥')">📣 ${T('Postar evolução (só se quiser)','Post progress (only if you want)','Publicar evolución')}</button></div>`;
+  }
+  h+=`<div class="card"><h3 style="margin-top:0">➕ ${T('Novo registro de hoje','New record today','Nuevo registro de hoy')}</h3>
+  <div class="v8grid">
+   <input id="evoPeso" type="number" step="0.1" inputmode="decimal" placeholder="⚖️ ${T('Peso (kg)','Weight (kg)','Peso (kg)')}">
+   <input id="evoCintura" type="number" step="0.5" inputmode="decimal" placeholder="📏 ${T('Cintura (cm)','Waist (cm)','Cintura (cm)')}">
+   <input id="evoQuadril" type="number" step="0.5" inputmode="decimal" placeholder="🍑 ${T('Quadril (cm)','Hips (cm)','Cadera (cm)')}">
+   <input id="evoBraco" type="number" step="0.5" inputmode="decimal" placeholder="💪 ${T('Braço (cm)','Arm (cm)','Brazo (cm)')}">
+   <input id="evoCoxa" type="number" step="0.5" inputmode="decimal" placeholder="🦵 ${T('Coxa (cm)','Thigh (cm)','Muslo (cm)')}">
+   <input id="evoPeito" type="number" step="0.5" inputmode="decimal" placeholder="🧍 ${T('Peito (cm)','Chest (cm)','Pecho (cm)')}"></div>
+  <label class="btn ghost" style="margin:12px 0;display:block;text-align:center">📷 ${T('Foto de hoje (galeria)','Today photo (gallery)','Foto de hoy')}
+    <input type="file" accept="image/*" style="display:none" onchange="evoEscolherFoto(this)"></label>
+  <div id="evoPrev">${evoFoto?`<img class="v8foto" src="${evoFoto}" style="aspect-ratio:4/3">`:''}</div>
+  <input id="evoNota" placeholder="${T('Como você está se sentindo?','How do you feel?','¿Cómo te sientes?')}" style="margin:10px 0">
+  <button class="btn" onclick="salvarEvolucao()">💾 ${T('Salvar registro privado','Save private record','Guardar registro privado')}</button></div>`;
+  /* relatório semanal */
+  const dias=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);
+    const k=d.toISOString().slice(0,10);dias.push({k,r:S.diario[k]})}
+  const comReg=dias.filter(d=>d.r);
+  const media=(f)=>comReg.length?Math.round(comReg.reduce((a,d)=>a+(f(d.r)||0),0)/comReg.length):0;
+  const passosTot=comReg.reduce((a,d)=>a+(d.r.steps||0),0);
+  h+=`<h2>🗓️ ${T('Relatório da semana','Weekly report','Reporte de la semana')}</h2><div class="card">
+  ${comReg.length?`
+  <div class="v8ex"><span>📅 ${T('Dias registrados','Days logged','Días registrados')}</span><b>${comReg.length}/7</b></div>
+  <div class="v8ex"><span>🔥 ${T('Calorias (média/dia)','Calories (avg/day)','Calorías (promedio)')}</span><b>${fmt(media(r=>r.kcal))} / ${S.meta} kcal</b></div>
+  <div class="v8ex"><span>👣 ${T('Passos na semana','Steps this week','Pasos en la semana')}</span><b>${fmt(passosTot)}</b></div>
+  <div class="v8ex"><span>💧 ${T('Água (média/dia)','Water (avg/day)','Agua (promedio)')}</span><b>${media(r=>r.agua)}/${S.aguaMeta} ${T('copos','glasses','vasos')}</b></div>
+  <div class="v8ex"><span>🏋️ ${T('Treinos do mês marcados','Month workouts marked','Entrenos marcados')}</span><b>${Object.keys(S.planoFeitos).length}</b></div>
+  <p class="small mut">${T('Continue registrando: o relatório fica mais completo a cada dia. 💜','Keep logging: the report gets richer every day. 💜','Sigue registrando: el reporte mejora cada día. 💜')}</p>`
+  :`<p class="mut">${T('Seu relatório começa hoje. Use o app e volte aqui no fim da semana!','Your report starts today. Use the app and come back at week end!','Tu reporte empieza hoy. ¡Vuelve al fin de semana!')}</p>`}
+  </div>`;
+  if(regs.length){
+    h+=`<h2>🗂️ ${T('Meus registros','My records','Mis registros')}</h2>`+[...regs].reverse().map(r=>
+    `<div class="card"><div class="row" style="align-items:flex-start;gap:12px">
+     ${r.foto?`<img src="${r.foto}" style="width:74px;height:92px;object-fit:cover;border-radius:12px">`:'<span style="font-size:40px">📷</span>'}
+     <div class="grow"><b>${r.data.split('-').reverse().join('/')}</b> ${r.peso?'• ⚖️ '+r.peso+' kg':''}<br>
+     <span class="small mut">${[r.cintura&&'Cintura '+r.cintura+'cm',r.quadril&&'Quadril '+r.quadril+'cm',r.braco&&'Braço '+r.braco+'cm',r.coxa&&'Coxa '+r.coxa+'cm'].filter(Boolean).join(' • ')}</span>
+     ${r.nota?`<br><span class="small">💬 ${esc(r.nota)}</span>`:''}</div>
+     <button class="iconbtn" onclick="excluirEvolucao('${r.id}')" aria-label="Excluir">🗑️</button></div></div>`).join('');
+  }
+  box.innerHTML=h;
+}
+window.evoEscolherFoto=input=>{
+  const f=input.files&&input.files[0];if(!f)return;
+  comprimirFoto(f,d=>{evoFoto=d;const pv=$('evoPrev');
+    if(pv)pv.innerHTML=d?`<img class="v8foto" src="${d}" style="aspect-ratio:4/3">`:'';});
+};
+window.salvarEvolucao=()=>{
+  const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isNaN(v)?null:v};
+  const reg={id:'e'+Date.now(),data:hojeISO(),peso:num('evoPeso'),cintura:num('evoCintura'),
+    quadril:num('evoQuadril'),braco:num('evoBraco'),coxa:num('evoCoxa'),peito:num('evoPeito'),
+    foto:evoFoto,nota:$('evoNota').value.trim()};
+  if(!reg.peso&&!reg.cintura&&!reg.foto){toast('✏️ '+T('Coloque peso, medida ou foto','Add weight, measure or photo','Pon peso, medida o foto'));return}
+  try{S.evolucao.push(reg);save()}catch(e){reg.foto=null;S.evolucao.push(reg);save();
+    toast('⚠️ '+T('Foto grande demais para guardar; salvei sem foto.','Photo too big to store; saved without it.','Foto muy grande; guardé sin foto.'))}
+  if(reg.peso){S.pesos.push(reg.peso);save()}
+  evoFoto=null;snapshotDia();renderEvolucao();
+  toast('📈 '+T('Evolução salva! Só você vê. 🔒','Progress saved! Only you see it. 🔒','¡Evolución guardada! 🔒'));
+};
+window.excluirEvolucao=id=>{S.evolucao=S.evolucao.filter(r=>r.id!==id);save();renderEvolucao();toast('🗑️ '+T('Registro excluído.','Record deleted.','Registro eliminado.'))};
+
+/* ================= TRILHA, PASSOS E SMARTWATCH ================= */
+let trilha={ativa:false,pausada:false,inicio:0,acumulado:0,pontos:[],dist:0,passosSensor:0,watchId:null,timer:null,ultimoPico:0};
+function haversine(a,b){const R=6371000,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
+  const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x))}
+function trilhaSegundos(){return trilha.acumulado+(trilha.ativa&&!trilha.pausada?(Date.now()-trilha.inicio)/1000:0)}
+function fmtTempo(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
+  return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+function renderTrilha(){
+  const box=$('trilhaBox');if(!box)return;
+  const meta=S.passosMeta||10000, pct=Math.min(100,Math.round((S.steps||0)/meta*100));
+  const bateu=(S.steps||0)>=meta;
+  box.innerHTML=headV8('🗺️','Trilha e Passos','Trail & Steps','Ruta y Pasos',
+    T('Caminhe ou corra, o celular desenha seu caminho e conta os passos. 👣',
+      'Walk or run, your phone draws your path and counts steps. 👣',
+      'Camina o corre, el celular dibuja tu camino y cuenta pasos. 👣'))+`
+  <div class="card" style="background:linear-gradient(120deg,#3a1470,#6d00e8)">
+    <div class="row between"><div><span class="small">👣 ${T('Passos de hoje','Steps today','Pasos de hoy')}</span>
+    <div class="v8big">${fmt(S.steps||0)} <span class="small mut">/ ${fmt(meta)}</span></div></div>
+    <span style="font-size:44px">${bateu?'🏆':'👟'}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <p class="small" style="margin:8px 0 0">${bateu?'🎉 '+T('Meta de passos batida!','Step goal reached!','¡Meta de pasos lograda!')
+      :T(`Faltam ${fmt(meta-(S.steps||0))} passos para a meta.`,`${fmt(meta-(S.steps||0))} steps to go.`,`Faltan ${fmt(meta-(S.steps||0))} pasos.`)}</p>
+    ${bateu?`<button class="btn small" style="margin-top:10px" onclick="postarConquista('👣 Completei ${fmt(S.steps)} passos hoje no FitClub! Meta batida! 🏆💜')">📣 ${T('Postar minha conquista','Post my achievement','Publicar mi logro')}</button>`:''}
+  </div>
+  <div class="card"><h3 style="margin-top:0">⌚ ${T('Smartwatch','Smartwatch','Smartwatch')}</h3>
+    <p class="mut small" style="margin-top:0">${S.watch?'✅ '+T('Conectado: ','Connected: ','Conectado: ')+esc(S.watch)
+      :T('Conecte seu relógio para trazer passos e treinos. Se o navegador não deixar, use o celular mesmo — funciona igual para a trilha.',
+         'Connect your watch for steps and workouts. If the browser blocks it, the phone works too.',
+         'Conecta tu reloj. Si el navegador no deja, el celular funciona igual.')}</p>
+    <button class="btn small ghost" onclick="conectarWatch()">⌚ ${S.watch?T('Reconectar','Reconnect','Reconectar'):T('Conectar smartwatch','Connect smartwatch','Conectar smartwatch')}</button></div>
+  <div class="card"><h3 style="margin-top:0">🏃 ${T('Minha trilha','My trail','Mi ruta')}</h3>
+    <canvas id="trilhaCanvas" width="640" height="440"></canvas>
+    <div class="v8grid" style="margin-top:12px;text-align:center">
+      <div><span class="small mut">⏱️ ${T('Tempo','Time','Tiempo')}</span><br><b id="trTempo" style="font-size:22px">${fmtTempo(trilhaSegundos())}</b></div>
+      <div><span class="small mut">📏 ${T('Distância','Distance','Distancia')}</span><br><b id="trDist" style="font-size:22px">${(trilha.dist/1000).toFixed(2).replace('.',',')} km</b></div>
+      <div><span class="small mut">👣 ${T('Passos (sensor)','Steps (sensor)','Pasos (sensor)')}</span><br><b id="trPassos" style="font-size:22px">${fmt(trilha.passosSensor)}</b></div>
+      <div><span class="small mut">⚡ ${T('Ritmo','Pace','Ritmo')}</span><br><b id="trRitmo" style="font-size:22px">${trilha.dist>50?fmtTempo(trilhaSegundos()/(trilha.dist/1000))+'/km':'—'}</b></div>
+    </div>
+    <div class="row" style="margin-top:14px;gap:10px">
+    ${!trilha.ativa?`<button class="btn grow" onclick="iniciarTrilha()">▶️ ${T('Começar trilha','Start trail','Empezar ruta')}</button>`
+      :trilha.pausada?`<button class="btn grow" onclick="continuarTrilha()">▶️ ${T('Continuar','Resume','Continuar')}</button>
+                       <button class="btn ghost grow" onclick="finalizarTrilha()">🏁 ${T('Finalizar','Finish','Finalizar')}</button>`
+      :`<button class="btn ghost grow" onclick="pausarTrilha()">⏸️ ${T('Pausar','Pause','Pausar')}</button>
+        <button class="btn grow" onclick="finalizarTrilha()">🏁 ${T('Finalizar','Finish','Finalizar')}</button>`}
+    </div>
+    <p class="small mut">📍 ${T('Usa o GPS do celular para desenhar o caminho e o sensor de movimento para contar passos. Permita localização/movimento quando o celular pedir.',
+      'Uses phone GPS to draw the path and motion sensor to count steps. Allow location/motion when asked.',
+      'Usa el GPS para dibujar el camino y el sensor para contar pasos.')}</p></div>
+  ${S.trilhas.length?`<h2>🗂️ ${T('Trilhas feitas','Past trails','Rutas hechas')}</h2>`+S.trilhas.slice(0,8).map(t=>
+    `<div class="card"><b>🏃 ${t.km} km</b> • ⏱️ ${t.tempo} • 👣 ${fmt(t.passos)}<br><span class="small mut">${t.data}</span>
+     <button class="btn small ghost" style="float:right" onclick="postarConquista('🏃 Fiz uma trilha de ${t.km} km em ${t.tempo} no FitClub! 👣💜')">📣 ${T('Postar','Post','Publicar')}</button></div>`).join(''):''}`;
+  desenharTrilha();
+}
+function desenharTrilha(){
+  const cv=$('trilhaCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='rgba(160,80,255,.18)';ctx.lineWidth=1;
+  for(let x=0;x<cv.width;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke()}
+  for(let y=0;y<cv.height;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.stroke()}
+  const pts=trilha.pontos;
+  if(pts.length<2){ctx.fillStyle='#b9a8d9';ctx.font='600 26px system-ui';ctx.textAlign='center';
+    ctx.fillText('📍 '+(trilha.ativa?'Andando… seu caminho aparece aqui':'Toque em Começar trilha'),cv.width/2,cv.height/2);return}
+  const las=pts.map(p=>p[0]),los=pts.map(p=>p[1]);
+  const minLa=Math.min(...las),maxLa=Math.max(...las),minLo=Math.min(...los),maxLo=Math.max(...los);
+  const esc2=Math.min((cv.width-70)/Math.max(1e-9,maxLo-minLo),(cv.height-70)/Math.max(1e-9,maxLa-minLa));
+  const xy=p=>[35+(p[1]-minLo)*esc2,cv.height-35-(p[0]-minLa)*esc2];
+  ctx.strokeStyle='#ff00c8';ctx.lineWidth=7;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.shadowColor='#a020f0';ctx.shadowBlur=16;ctx.beginPath();
+  pts.forEach((p,i)=>{const [x,y]=xy(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  ctx.shadowBlur=0;
+  const [sx,sy]=xy(pts[0]),[ex,ey]=xy(pts[pts.length-1]);
+  ctx.fillStyle='#00e676';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,13,0,7);ctx.fill();
+  ctx.strokeStyle='#ff00c8';ctx.lineWidth=5;ctx.beginPath();ctx.arc(ex,ey,13,0,7);ctx.stroke();
+}
+function atualizarTrilhaUI(){
+  if(!$('trTempo'))return;
+  $('trTempo').textContent=fmtTempo(trilhaSegundos());
+  $('trDist').textContent=(trilha.dist/1000).toFixed(2).replace('.',',')+' km';
+  $('trPassos').textContent=fmt(trilha.passosSensor);
+  $('trRitmo').textContent=trilha.dist>50?fmtTempo(trilhaSegundos()/(trilha.dist/1000))+'/km':'—';
+  desenharTrilha();
+}
+function aoMover(e){
+  if(!trilha.ativa||trilha.pausada)return;
+  const a=e.accelerationIncludingGravity;if(!a)return;
+  const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);
+  const agora=Date.now();
+  if(mag>13.5&&agora-trilha.ultimoPico>320){trilha.ultimoPico=agora;trilha.passosSensor++;
+    if(trilha.passosSensor%10===0)atualizarTrilhaUI()}
+}
+window.iniciarTrilha=async()=>{
+  trilha={ativa:true,pausada:false,inicio:Date.now(),acumulado:0,pontos:[],dist:0,passosSensor:0,watchId:null,timer:null,ultimoPico:0};
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)
+    await DeviceMotionEvent.requestPermission()}catch(e){}
+  window.addEventListener('devicemotion',aoMover);
+  if(navigator.geolocation){
+    trilha.watchId=navigator.geolocation.watchPosition(pos=>{
+      if(!trilha.ativa||trilha.pausada)return;
+      const p=[pos.coords.latitude,pos.coords.longitude],ult=trilha.pontos[trilha.pontos.length-1];
+      if(!ult||haversine(ult,p)>=4){if(ult)trilha.dist+=haversine(ult,p);trilha.pontos.push(p);atualizarTrilhaUI()}
+    },()=>toast('📍 '+T('Sem GPS: a trilha conta tempo e passos mesmo assim.','No GPS: time and steps still count.','Sin GPS: tiempo y pasos cuentan igual.')),
+    {enableHighAccuracy:true,maximumAge:3000});
+  }
+  trilha.timer=setInterval(atualizarTrilhaUI,1000);
+  renderTrilha();toast('🏃 '+T('Trilha começou! Bora!','Trail started! Go!','¡Ruta empezada!'));
+};
+window.pausarTrilha=()=>{trilha.acumulado=trilhaSegundos();trilha.pausada=true;renderTrilha()};
+window.continuarTrilha=()=>{trilha.inicio=Date.now();trilha.pausada=false;renderTrilha()};
+window.finalizarTrilha=()=>{
+  const seg=trilhaSegundos(),km=(trilha.dist/1000);
+  const passos=trilha.passosSensor||Math.round(trilha.dist/0.75);
+  clearInterval(trilha.timer);
+  if(trilha.watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(trilha.watchId);
+  window.removeEventListener('devicemotion',aoMover);
+  const resumo={km:km.toFixed(2).replace('.',','),tempo:fmtTempo(seg),passos,
+    data:new Date().toLocaleString('pt-BR')};
+  S.trilhas.unshift(resumo);
+  S.steps=(S.steps||0)+passos;save();snapshotDia();
+  trilha.ativa=false;trilha.pausada=false;
+  renderTrilha();if(typeof render==='function')render();
+  toast('🏁 '+resumo.km+' km • '+resumo.tempo+' • 👣 '+fmt(passos));
+  notify('🏃','Trilha concluída: <b>'+resumo.km+' km</b> em '+resumo.tempo,'trilha');
+};
+window.conectarWatch=async()=>{
+  if(!navigator.bluetooth){toast('⌚ '+T('Este navegador não conecta relógio. Use o celular para passos e trilha — funciona!','This browser cannot connect a watch. Phone steps/trail work!','Este navegador no conecta reloj. ¡El celular funciona!'));return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
+    S.watch=dev.name||'Smartwatch';save();renderTrilha();
+    toast('⌚ '+T('Conectado: ','Connected: ','Conectado: ')+S.watch);
+  }catch(e){toast('⌚ '+T('Nenhum relógio escolhido. Sem problema: o celular conta seus passos.','No watch chosen. Phone counts your steps.','Sin reloj: el celular cuenta tus pasos.'))}
+};
+
+/* ================= MENSAGENS: áudio, emojis, fotos e arquivos (sem videochamada) ================= */
+(function mensagensV8(){
+  /* tira o botão de videochamada: não é o objetivo da rede */
+  document.querySelectorAll('#s-chat button').forEach(b=>{
+    if(b.textContent.includes('📹'))b.remove();
+  });
+  const inp=$('chatIn');if(!inp)return;
+  const row=inp.parentElement;
+  /* tira o botão antigo de foto "em breve" */
+  row.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('📷'))b.remove()});
+  const extras=document.createElement('span');
+  extras.style.display='contents';
+  extras.innerHTML=`
+   <button class="iconbtn" id="chatEmojiBtn" aria-label="Emojis" onclick="toggleEmojis()">😊</button>
+   <button class="iconbtn" id="chatAudioBtn" aria-label="Áudio" onclick="toggleAudio()">🎤</button>
+   <label class="iconbtn" aria-label="Foto ou arquivo" style="cursor:pointer;display:grid;place-items:center">📎
+     <input type="file" id="chatFile" style="display:none" onchange="enviarArquivoChat(this)"></label>`;
+  row.insertBefore(extras,inp);
+  const panel=document.createElement('div');
+  panel.id='emojiPanel';panel.className='emojiPanel';
+  panel.innerHTML=['😀','😂','🥰','😍','😎','🤩','😅','🙏','💪','🔥','💜','❤️','👏','🎉','🏆','👣',
+    '🏋️','🥗','🍎','💧','⏰','📸','🌸','✨','😴','🤔','👍','👎','🫶','💯','🚀','⭐']
+    .map(e=>`<button onclick="inserirEmoji('${e}')">${e}</button>`).join('');
+  row.parentElement.insertBefore(panel,row);
+})();
+window.toggleEmojis=()=>$('emojiPanel').classList.toggle('on');
+window.inserirEmoji=e=>{const i=$('chatIn');i.value+=e;i.focus()};
+function pushMsgChat(m){
+  if(!chatAtual||!S.chats[chatAtual])return;
+  S.chats[chatAtual].msgs.push(m);
+  try{save()}catch(err){toast('⚠️ '+T('Aparelho sem espaço para guardar isso.','Device storage full.','Sin espacio en el celular.'));return}
+  renderChat();
+  const id=chatAtual;
+  setTimeout(()=>{if(!S.chats[id])return;
+    const resp=m.tipo==='audio'?'Ouvi seu áudio! 🎧💜':m.tipo==='foto'?'Que foto linda! 📸🔥':
+      m.tipo==='arquivo'?'Recebi o arquivo, obrigada! 📎':'Boa, Fran! 💪 Bora manter o foco!';
+    S.chats[id].msgs.push({de:'eles',t:resp});
+    if(chatAtual===id&&$('s-chat').classList.contains('on'))renderChat();
+    else{S.chats[id].unread++;toast('💬 '+person(id).n+' respondeu você!')}
+    save();atualizarBadge()},1600);
+}
+let gravador=null,gravChunks=[],gravInicio=0;
+window.toggleAudio=async()=>{
+  const btn=$('chatAudioBtn');
+  if(gravador&&gravador.state==='recording'){gravador.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){
+    toast('🎤 '+T('Este navegador não grava áudio. Tente no Chrome do celular.','This browser cannot record audio. Try Chrome on your phone.','Este navegador no graba audio.'));return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    gravChunks=[];gravInicio=Date.now();
+    gravador=new MediaRecorder(stream);
+    gravador.ondataavailable=e=>{if(e.data.size)gravChunks.push(e.data)};
+    gravador.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      btn.innerHTML='🎤';
+      const blob=new Blob(gravChunks,{type:gravador.mimeType||'audio/webm'});
+      const dur=Math.max(1,Math.round((Date.now()-gravInicio)/1000));
+      if(blob.size>1800000){toast('🎤 '+T('Áudio muito longo para a versão de teste. Grave mais curtinho.','Audio too long for the test version.','Audio muy largo.'));return}
+      const rd=new FileReader();
+      rd.onload=()=>pushMsgChat({de:'eu',tipo:'audio',t:'🎤 Áudio ('+dur+'s)',audio:rd.result,dur});
+      rd.readAsDataURL(blob);
+    };
+    gravador.start();
+    btn.innerHTML='<span class="recDot">⏹️</span>';
+    toast('🎤 '+T('Gravando… toque de novo para enviar','Recording… tap again to send','Grabando… toca para enviar'));
+  }catch(e){toast('🎤 '+T('Permita o microfone para mandar áudio.','Allow the microphone to send audio.','Permite el micrófono.'))}
+};
+window.enviarArquivoChat=input=>{
+  const f=input.files&&input.files[0];input.value='';if(!f)return;
+  if(f.type.startsWith('image/')){
+    comprimirFoto(f,d=>{if(d)pushMsgChat({de:'eu',tipo:'foto',t:'📸 Foto',foto:d});
+      else toast('📸 '+T('Não consegui abrir essa foto.','Could not open that photo.','No pude abrir la foto.'))});
+    return;
+  }
+  if(f.size>900000){toast('📎 '+T('Arquivo grande demais para a versão de teste (máx. ~900 KB).','File too big for test version (~900 KB max).','Archivo muy grande (~900 KB).'));return}
+  const rd=new FileReader();
+  rd.onload=()=>pushMsgChat({de:'eu',tipo:'arquivo',t:'📎 '+f.name,arq:rd.result,nome:f.name,tam:f.size});
+  rd.readAsDataURL(f);
+};
+/* renderChat com tipos de mensagem */
+renderChat=function(){
+  const c=S.chats[chatAtual];if(!c)return;
+  $('chatMsgs').innerHTML=c.msgs.map((m,i)=>{
+    let corpo='';
+    if(m.tipo==='audio'&&m.audio)corpo=`<audio controls src="${m.audio}"></audio><div class="small" style="opacity:.8">🎤 ${m.dur||''}s</div>`;
+    else if(m.tipo==='foto'&&m.foto)corpo=`<img class="msgfoto" src="${m.foto}">`;
+    else if(m.tipo==='arquivo'&&m.arq)corpo=`<a class="arq" href="${m.arq}" download="${esc(m.nome||'arquivo')}">📎 ${esc(m.nome||'arquivo')}</a><div class="small" style="opacity:.8">${Math.round((m.tam||0)/1024)} KB • toque para baixar</div>`;
+    else corpo=esc(m.t);
+    return `<div class="bubble ${m.de}" style="cursor:pointer" onclick="menuMsg(${i})" title="Toque para opções">
+    ${m.replyTo?`<div class="small" style="opacity:.75;border-left:3px solid #ff00c8;padding-left:8px;margin-bottom:5px">↩️ ${esc(m.replyTo)}</div>`:''}
+    ${corpo}${m.editado?' <span class="small" style="opacity:.7">(editado)</span>':''}${m.liked?' <span>❤️</span>':''}</div>`;
+  }).join('')||'<p class="mut" style="text-align:center">Diga oi! 👋</p>';
+  window.scrollTo(0,document.body.scrollHeight);
+};
+/* menu da mensagem: editar só texto */
+const _menuMsg=menuMsg;
+menuMsg=function(i){
+  const m=S.chats[chatAtual].msgs[i];if(!m)return;
+  if(!m.tipo)return _menuMsg(i);
+  abrirMenu(`<button class="opt" onclick="curtirMsg(${i})">${m.liked?'💔 Descurtir':'❤️ Curtir'} mensagem</button>
+  <button class="opt" onclick="responderMsg(${i})">↩️ Responder</button>
+  ${m.de==='eu'?`<button class="opt danger" onclick="excluirMsg(${i})">🗑️ Excluir mensagem</button>`
+    :`<button class="opt" onclick="denunciarSpam('${chatAtual}','mensagem')">🚩 Denunciar como spam</button>
+      <button class="opt danger" onclick="toggleBlock('${chatAtual}');fecharMenu();go('mensagens')">🚫 Bloquear ${person(chatAtual).n}</button>`}`);
+};
+
+/* ================= navegação + aba lateral ================= */
+const _goV8=go;
+go=function(s){
+  _goV8(s);snapshotDia();
+  if(s==='cronograma')renderCronograma();
+  if(s==='clubes')renderClubes();
+  if(s==='evolucao')renderEvolucao();
+  if(s==='trilha')renderTrilha();
+};
+const _abrirAba=window.abrirAbaLateral;
+window.abrirAbaLateral=function(){
+  _abrirAba();
+  const drawer=$('drawer');if(!drawer||drawer.querySelector('.v8drawer'))return;
+  const itens=[
+   ['📅','Meu Cronograma','My Schedule','Mi Cronograma','Treinos do mês, comida e jejum','Month workouts, food & fasting','Entrenos del mes, comida y ayuno','cronograma'],
+   ['👥','Clubes e Desafios','Clubs & Challenges','Clubes y Retos','Jejum, caminhada, hidratação e mais','Fasting, walking, hydration & more','Ayuno, caminata, hidratación y más','clubes'],
+   ['📈','Minha Evolução','My Progress','Mi Evolución','Fotos, medidas e relatório 🔒','Photos, measures & report 🔒','Fotos, medidas y reporte 🔒','evolucao'],
+   ['🗺️','Trilha e Passos','Trail & Steps','Ruta y Pasos','GPS, smartwatch e meta de passos','GPS, smartwatch & step goal','GPS, smartwatch y pasos','trilha']
+  ];
+  const html=itens.map(it=>`<button class="drawerItem v8drawer" onclick="irFuncionalidade('${it[7]}','')">
+    <span class="ic">${it[0]}</span><span class="grow"><b>${T(it[1],it[2],it[3])}</b>
+    <span class="small mut">${T(it[4],it[5],it[6])}</span></span><span style="font-size:20px">›</span></button>`).join('');
+  const primeiro=drawer.querySelector('.drawerItem');
+  if(primeiro)primeiro.insertAdjacentHTML('beforebegin',html);
+};
+const _setLangV8=setLang;
+setLang=function(l){
+  _setLangV8(l);
+  if($('s-cronograma').classList.contains('on'))renderCronograma();
+  if($('s-clubes').classList.contains('on'))renderClubes();
+  if($('s-evolucao').classList.contains('on'))renderEvolucao();
+  if($('s-trilha').classList.contains('on'))renderTrilha();
+};
+window.__fitclubV8={renderCronograma,renderClubes,renderEvolucao,renderTrilha};
+})();
+
 </script></body></html>
