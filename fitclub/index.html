@@ -439,7 +439,7 @@ function entrarApp(){$('splash').style.display='none';$('app').style.display='bl
 function entrar(){const n=$('nome').value.trim();if(n)S.nome=n.split(' ')[0];
  if(!S.profile){qData.nome=n||S.nome;abrirPerguntas();return}
  save();entrarApp();toast('💪 '+T('Bem-vinda ao FitClub, ','Welcome to FitClub, ','Bienvenida a FitClub, ')+S.nome+'!')}
-/* ---------- Nutrição: 1.209 alimentos + manual ---------- */
+/* ---------- Nutrição: 2.325 alimentos + manual ---------- */
 let alimentoSel=null;
 (function(){
  const cards=document.querySelectorAll('#s-nutricao .card');
@@ -1913,7 +1913,7 @@ const ITENS=[
  ['🌅','Meu dia','My day','Mi día','Calorias, passos e sua meta','Calories, steps and your goal','Calorías, pasos y tu meta','inicio',''],
  ['🏋️','Treinos','Workouts','Entrenamientos','Planos para casa e academia','Plans for home and gym','Planes para casa y gimnasio','treinos',''],
  ['⏱️','Cronômetro de treino','Workout timer','Cronómetro de entrenamiento','Séries e descanso com apito','Sets and rest with a beep','Series y descanso con pitido','treinos','treinoTimerCard'],
- ['🍎','Nutrição e calorias','Nutrition & calories','Nutrición y calorías','1.209 alimentos, marcas e manual','1,209 foods, brands and manual','1.209 alimentos, marcas y manual','nutricao',''],
+ ['🍎','Nutrição e calorias','Nutrition & calories','Nutrición y calorías','2.325 alimentos, marcas e manual','2,325 foods, brands and manual','2.325 alimentos, marcas y manual','nutricao',''],
  ['🥗','Receitas Fit','Fit recipes','Recetas fit','Com foto, kcal e passo a passo','With photo, kcal and steps','Con foto, kcal y paso a paso','receitas',''],
  ['⏰','Jejum intermitente','Intermittent fasting','Ayuno intermitente','Protocolos de 12h a 20h','12h to 20h protocols','Protocolos de 12h a 20h','nutricao','jejumCard'],
  ['📊','Progresso','Progress','Progreso','Peso, metas e conquistas','Weight, goals and achievements','Peso, metas y logros','progresso',''],
@@ -2696,7 +2696,7 @@ function renderCronograma(){
   <div class="card"><p style="margin-top:0">🔥 <b>${S.meta} kcal/${T('dia','day','día')}</b> • 🥩 ${T('Proteína','Protein','Proteína')} <b>${prot}g</b> • 🍚 ${T('Carboidrato','Carbs','Carbohidratos')} <b>${carb}g</b> • 🥑 ${T('Gordura','Fat','Grasa')} <b>${gord}g</b></p>
   ${refeicoes.map(m=>`<div class="v8ex"><span>${m[0]}<br><span class="mut small">${m[2]}</span></span><b>~${Math.round(S.meta*m[1])} kcal</b></div>`).join('')}
   <p class="small mut">🥩 ${T('Proteínas boas:','Good proteins:','Proteínas buenas:')} ${protFontes}.<br>🍚 ${T('Energia boa:','Good energy:','Energía buena:')} ${carbFontes}.<br>
-  ${T('Anote tudo em Nutrição (1.209 alimentos) e o app soma se passou ou ficou abaixo da meta.','Log everything in Nutrition (1,209 foods) and the app sums over/under your goal.','Anota todo en Nutrición (1.209 alimentos) y la app suma si pasaste tu meta.')}</p>
+  ${T('Anote tudo em Nutrição (2.325 alimentos) e o app soma se passou ou ficou abaixo da meta.','Log everything in Nutrition (2,325 foods) and the app sums over/under your goal.','Anota todo en Nutrición (2.325 alimentos) y la app suma si pasaste tu meta.')}</p>
   <button class="btn small" onclick="go('nutricao')">🍎 ${T('Anotar o que comi','Log what I ate','Anotar lo que comí')}</button></div>`;
   /* jejum */
   if(r.jejum!=='nao'){
@@ -3217,6 +3217,101 @@ setLang=function(l){
   if($('s-trilha').classList.contains('on'))renderTrilha();
 };
 window.__fitclubV8={renderCronograma,renderClubes,renderEvolucao,renderTrilha};
+})();
+
+
+
+/* ===== FitClub v9: 2.325 alimentos do mundo, alongamento/mobilidade YouTube creditado,
+   privacidade/termos, excluir conta, ficar logada ===== */
+(function(){
+const VIDEOS=[{"canal": "Thali na rotina", "duracaoMin": 5, "foco": {"en": "Hips", "es": "Cadera", "pt": "Quadril"}, "id": "mXnuAyBVWYM", "momento": "antes", "titulo": "ALONGAMENTO E MOBILIDADE DE QUADRIL | APENAS 5 MIN DIÁRIOS PARA MELHORAR SUA FLEXIBILIDADE EM CASA!"}, {"canal": "Ulisses Trainer", "duracaoMin": 18, "foco": {"en": "Pre-workout and hips", "es": "Pre-entrenamiento y cadera", "pt": "Pré-treino e quadril"}, "id": "XSLAnlsBgqU", "momento": "antes", "titulo": "Faça isso ANTES de Treinar para Melhorar Mobilidade"}, {"canal": "Fernanda Yoga", "duracaoMin": null, "foco": {"en": "Pre-workout, full body", "es": "Pre-entrenamiento, cuerpo completo", "pt": "Pré-treino, corpo todo"}, "id": "7D-GtNQ2uOc", "momento": "antes", "titulo": "Yoga para Mobilidade e Alongamento Pré-Treino – MAIS RESULTADO, AQUECER o Corpo e EVITAR Lesões"}, {"canal": "Bruno Germann", "duracaoMin": 10, "foco": {"en": "Full body on waking", "es": "Cuerpo completo al despertar", "pt": "Corpo todo ao acordar"}, "id": "eCO5gcdx0Vs", "momento": "antes", "titulo": "Mobilidade ao acordar | Faça comigo"}, {"canal": "will personalll", "duracaoMin": 3, "foco": {"en": "Hips and lower back", "es": "Cadera y zona lumbar", "pt": "Quadril e lombar"}, "id": "_9wMupHYv8w", "momento": "antes", "titulo": "Passa o dia sentado? 3 Exercícios para DESTRAVAR o Quadril e Aliviar a Lombar!"}, {"canal": "longevidade.yoga", "duracaoMin": 20, "foco": {"en": "Post-workout, full body", "es": "Post-entrenamiento, cuerpo completo", "pt": "Pós-treino, corpo todo"}, "id": "cOex_wGvBBY", "momento": "depois", "titulo": "Yoga • Alongamento PÓS TREINO para CORPO TODO"}, {"canal": "Daniel Suassuna", "duracaoMin": 20, "foco": {"en": "Legs and hamstrings", "es": "Piernas e isquiotibiales", "pt": "Pernas e posterior de coxa"}, "id": "TNCKefFXTVE", "momento": "depois", "titulo": "ALONGAMENTO para PERNAS em 20 MINUTOS: Solte a POSTERIOR da COXA e Muito Mais"}, {"canal": "André Lima Oliveira", "duracaoMin": 10, "foco": {"en": "Shoulders", "es": "Hombros", "pt": "Ombros"}, "id": "c30qfbhdoU8", "momento": "depois", "titulo": "10 Minutos de Alongamento para Alívio Imediato da Dor no Ombro"}, {"canal": "Rafael Andrade", "duracaoMin": 18, "foco": {"en": "Hips", "es": "Cadera", "pt": "Quadril"}, "id": "de368JOUgts", "momento": "ambos", "titulo": "Alongamento/Mobilidade - Quadril | 18minutos"}, {"canal": "Daniel Suassuna", "duracaoMin": 23, "foco": {"en": "Hips and back", "es": "Cadera y espalda", "pt": "Quadril e costas"}, "id": "pDYJ2xlgaGA", "momento": "ambos", "titulo": "QUADRIL Travado e COSTAS Tensionadas: TREINO de MOBILIDADE, ALONGAMENTO e FLEXIBILIDADE"}, {"canal": "Babi Rezende", "duracaoMin": 10, "foco": {"en": "Shoulders and neck, beginners", "es": "Hombros y cuello, principiantes", "pt": "Ombros e pescoço, iniciantes"}, "id": "BGBoh1RIyRo", "momento": "ambos", "titulo": "🙅‍♀️ YOGA para Ombros e Pescoço | (Ioga para Iniciantes) - 10 min."}, {"canal": "Rafael Andrade", "duracaoMin": 15, "foco": {"en": "Lower back", "es": "Zona lumbar", "pt": "Coluna lombar"}, "id": "vHRJ8qKnWPc", "momento": "ambos", "titulo": "Alongamento e fortalecimento de LOMBAR - 15 minutos"}, {"canal": "Cortes do Fisioterapeuta Amigo", "duracaoMin": null, "foco": {"en": "Spine and posture", "es": "Columna y postura", "pt": "Coluna e postura"}, "id": "uZj0bprr9y8", "momento": "ambos", "titulo": "Postura curvada? Alongue a coluna com esta rotina"}, {"canal": "Daniel Suassuna", "duracaoMin": 17, "foco": {"en": "Full body, beginners", "es": "Cuerpo completo, principiantes", "pt": "Corpo todo, iniciantes"}, "id": "awajs2TNZGY", "momento": "ambos", "titulo": "ROTINA de ALONGAMENTO simples, rápida, COMPLETA e LEVE para INICIANTES"}, {"canal": "Daniel Suassuna", "duracaoMin": null, "foco": {"en": "Mobility for stiff beginners", "es": "Movilidad para principiantes con rigidez", "pt": "Mobilidade para encurtados e iniciantes"}, "id": "oEi-OsQRyGo", "momento": "ambos", "titulo": "Alongamento para ENCURTADOS: Treino SIMPLES para MOBILIDADE e FLEXIBILIDADE"}, {"canal": "Exercício em Casa", "duracaoMin": 10, "foco": {"en": "Full body", "es": "Cuerpo completo", "pt": "Corpo todo"}, "id": "cvhQkEjB--o", "momento": "ambos", "titulo": "Alongamento Completo em 10 minutos #4"}];
+/* contagens novas */
+document.querySelectorAll('body *').forEach(e=>{if(e.children.length===0&&e.textContent){e.textContent=e.textContent.replace(/1\.209/g,'2.325').replace(/1,209/g,'2,325')}});
+/* tela alongamento */
+const sec=document.createElement('section');sec.id='s-alongamento';
+sec.innerHTML=`<h2>🧘 ${T('Alongamento e Mobilidade','Stretching & Mobility','Estiramiento y Movilidad')}</h2>
+<p class="mut small">${T('Antes do treino aqueça e solte as articulações; depois, alongue para relaxar. Vídeos do YouTube, creditados a cada canal — a visualização conta no YouTube.','Warm up before training; stretch after to relax. YouTube videos, credited to each channel — views count on YouTube.','Calienta antes de entrenar; estira después. Videos de YouTube, con crédito a cada canal.')}</p>
+<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap">
+<button class="chip on" onclick="filtrarAlong('todos',this)">${T('Todos','All','Todos')}</button>
+<button class="chip" onclick="filtrarAlong('antes',this)">${T('Antes do treino','Before workout','Antes de entrenar')}</button>
+<button class="chip" onclick="filtrarAlong('depois',this)">${T('Depois do treino','After workout','Después de entrenar')}</button></div>
+<div id="alongLista"></div>
+<div class="card"><p class="small mut">⚕️ ${T('Alongue sem dor e sem forçar. Se sentir dor, tontura ou tiver alguma lesão, pare e procure um profissional de saúde. O FitClub não substitui médico, fisioterapeuta ou nutricionista.','Stretch without pain. If you feel pain or have an injury, stop and see a health professional. FitClub does not replace a doctor or nutritionist.','Estira sin dolor. Si duele o tienes una lesión, para y busca un profesional de salud.')}</p></div>`;
+const app=$('app'); if(app)app.appendChild(sec);
+function lang(){return (window.S&&S.lang)||localStorage.getItem('fitclub_lang')||'pt'}
+window.renderAlongamento=function(filtro){
+ const lista=$('alongLista'); if(!lista)return;
+ const itens=VIDEOS.filter(v=>!filtro||filtro==='todos'||v.momento===filtro||v.momento==='ambos');
+ lista.innerHTML=itens.map(v=>`<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
+  <div id="yt-${v.id}" style="position:relative;aspect-ratio:16/9;background:#000;cursor:pointer" onclick="tocarAlong('${v.id}')">
+   <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;opacity:.85">
+   <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;text-shadow:0 2px 18px #000">▶️</span></div>
+  <div style="padding:12px 14px"><b>${v.titulo}</b>
+  <p class="small mut" style="margin:6px 0 0">🎯 ${v.foco[lang()]||v.foco.pt}${v.duracaoMin?' · ⏱️ '+v.duracaoMin+' min':''} · ${v.momento==='antes'?T('Antes do treino','Before','Antes'):v.momento==='depois'?T('Depois do treino','After','Después'):T('Antes ou depois','Before or after','Antes o después')}</p>
+  <p class="small" style="margin:4px 0 0">📺 ${T('Vídeo de','Video by','Video de')} <b>${v.canal}</b> · YouTube</p></div></div>`).join('');
+};
+window.filtrarAlong=function(f,btn){document.querySelectorAll('#s-alongamento .chip').forEach(c=>c.classList.remove('on'));if(btn)btn.classList.add('on');renderAlongamento(f)};
+window.tocarAlong=function(id){const el=$('yt-'+id);if(el)el.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="YouTube" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0"></iframe>`};
+renderAlongamento('todos');
+/* aba lateral: alongamento */
+const _abrir=window.abrirAbaLateral;
+window.abrirAbaLateral=function(){_abrir();const d=$('drawer');if(!d||d.querySelector('.v9drawer'))return;
+ const primeiro=d.querySelector('.drawerItem');
+ const html=`<button class="drawerItem v9drawer" onclick="irFuncionalidade('alongamento','')"><span class="ic">🧘</span><span class="grow"><b>${T('Alongamento e Mobilidade','Stretching & Mobility','Estiramiento y Movilidad')}</b><span class="small mut">${T('Vídeos do YouTube creditados','Credited YouTube videos','Videos de YouTube con crédito')}</span></span><span style="font-size:20px">›</span></button>`;
+ if(primeiro)primeiro.insertAdjacentHTML('beforebegin',html);};
+/* privacidade / termos / excluir conta */
+const TEXTOS={
+priv:`<h3>🔒 Política de Privacidade — FitClub</h3><div class="small" style="line-height:1.55;text-align:left">
+<p><b>Versão de teste:</b> hoje o FitClub guarda seus dados <b>só neste aparelho</b> (perfil, refeições, treinos, fotos e mensagens que você cria). Nada é enviado para servidor e nenhuma outra pessoa vê.</p>
+<p><b>Dados de saúde</b> (peso, medidas, calorias, jejum, evolução) são seus e privados: servem só para montar seu cronograma e suas metas.</p>
+<p><b>Câmera, galeria, microfone e localização</b> só são usados quando você toca para postar foto/vídeo, gravar áudio ou começar uma trilha. A localização da trilha fica no aparelho.</p>
+<p><b>Vídeos de alongamento</b> são do YouTube, creditados a cada canal; ao assistir, valem as regras do YouTube/Google.</p>
+<p><b>Seus direitos:</b> você pode apagar suas publicações, mensagens e registros, bloquear pessoas e excluir sua conta e todos os dados do aparelho em Perfil → Conta e privacidade → Excluir minha conta.</p>
+<p>Quando as contas de verdade entrarem (servidor próprio do FitClub), esta política será atualizada antes, explicando o que sobe para o servidor, por quanto tempo fica e como apagar tudo — também por uma página na web, como a Play Store exige.</p></div>`,
+termos:`<h3>📜 Termos de Uso e Regras da Comunidade — FitClub</h3><div class="small" style="line-height:1.55;text-align:left">
+<p>Ao usar o FitClub você concorda com estes termos. O FitClub é uma rede social fitness para <b>maiores de 18 anos</b>; o Match Fitness é só para adultos.</p>
+<p><b>Não pode:</b> assédio, discurso de ódio, conteúdo sexual, golpe, spam, foto de outra pessoa sem permissão, nem qualquer conteúdo envolvendo menores. Quem desrespeitar pode ter o conteúdo removido e a conta encerrada.</p>
+<p><b>Denuncie e bloqueie:</b> toda publicação, comentário, perfil e mensagem tem opção de denunciar e bloquear.</p>
+<p><b>Saúde:</b> treinos, calorias, jejum e alongamentos são orientação geral e não substituem médico, nutricionista ou educador físico. Sem promessa de emagrecimento. Pare se sentir dor ou mal-estar.</p>
+<p><b>Seu conteúdo é seu;</b> ao postar, você autoriza o FitClub a mostrá-lo dentro do app. Vídeos do YouTube pertencem aos seus canais e são exibidos com crédito.</p></div>`};
+window.abrirTextoLegal=function(qual){
+ let m=$('legalModal');
+ if(!m){m=document.createElement('div');m.id='legalModal';
+  m.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(5,0,15,.88);overflow:auto;padding:22px 14px';
+  document.body.appendChild(m);}
+ m.innerHTML=`<div class="card" style="max-width:560px;margin:0 auto">${TEXTOS[qual]}
+ <button class="btn" style="width:100%;margin-top:14px" onclick="document.getElementById('legalModal').remove()">${T('Entendi, fechar','Got it, close','Entendido, cerrar')}</button></div>`;
+ m.style.display='block';};
+window.excluirMinhaConta=function(){
+ if(!confirm(T('Excluir sua conta e TODOS os seus dados deste aparelho? Não dá para desfazer.','Delete your account and ALL your data on this device? This cannot be undone.','¿Eliminar tu cuenta y TODOS tus datos? No se puede deshacer.')))return;
+ if(!confirm(T('Tem certeza mesmo? Perfil, refeições, treinos, fotos, mensagens e evolução serão apagados.','Are you really sure? Profile, meals, workouts, photos, messages and progress will be erased.','¿Segura? Se borrará todo.')))return;
+ localStorage.removeItem('fitclub_v1');localStorage.removeItem('fitclub_saiu');
+ alert(T('Conta e dados apagados deste aparelho.','Account and data erased from this device.','Cuenta y datos borrados.'));
+ location.reload();};
+/* botões no perfil (privBox é re-renderizado; observa e injeta) */
+function injetarLegal(){const box=$('privBox');if(!box||box.querySelector('.v9legal'))return;
+ box.insertAdjacentHTML('beforeend',`<div class="v9legal" style="margin-top:12px;display:grid;gap:8px">
+ <button class="btn ghost" onclick="abrirTextoLegal('priv')">🔒 ${T('Política de Privacidade','Privacy Policy','Política de Privacidad')}</button>
+ <button class="btn ghost" onclick="abrirTextoLegal('termos')">📜 ${T('Termos de Uso e Regras da Comunidade','Terms & Community Rules','Términos y Reglas')}</button>
+ <button class="btn ghost" style="color:#ff5c7a;border-color:#ff5c7a" onclick="excluirMinhaConta()">🗑️ ${T('Excluir minha conta e meus dados','Delete my account and data','Eliminar mi cuenta y datos')}</button>
+ <p class="small mut">${T('Nesta versão de teste seus dados ficam só neste aparelho. Conta de verdade, com login no servidor próprio do FitClub, é o próximo passo antes da Play Store.','In this test version your data stays on this device. Real accounts on FitClub’s own server are the next step before the Play Store.','En esta versión de prueba tus datos quedan en este dispositivo.')}</p></div>`);}
+setInterval(injetarLegal,1200);injetarLegal();
+/* aceite na abertura */
+const splashIn=document.querySelector('#splash .in');
+if(splashIn&&!splashIn.querySelector('.v9aceite')){
+ const p=document.createElement('p');p.className='small v9aceite';p.style.cssText='text-align:center;opacity:.85;margin-top:14px';
+ p.innerHTML=`${T('Ao entrar, você aceita os','By entering, you accept the','Al entrar, aceptas los')} <a href="#" onclick="abrirTextoLegal('termos');return false" style="color:#c99aff">${T('Termos de Uso','Terms of Use','Términos de Uso')}</a> ${T('e a','and','y la')} <a href="#" onclick="abrirTextoLegal('priv');return false" style="color:#c99aff">${T('Política de Privacidade','Privacy Policy','Política de Privacidad')}</a>. ${T('Rede social fitness para maiores de 18 anos.','Fitness social network for ages 18+.','Red social fitness para mayores de 18 años.')}`;
+ splashIn.appendChild(p);}
+/* ficar logada: só sai se tocar em sair */
+const _sair=window.sair;
+window.sair=function(){localStorage.setItem('fitclub_saiu','1');if(_sair)_sair();};
+const _entrar=window.entrar;
+window.entrar=function(){localStorage.removeItem('fitclub_saiu');if(_entrar)_entrar();};
+try{
+ if(window.S&&S.profile&&!localStorage.getItem('fitclub_saiu')&&typeof entrarApp==='function'){
+   setTimeout(()=>{if($('splash')&&$('splash').style.display!=='none')entrarApp();},350);}
+}catch(e){}
+window.__fitclubV9={renderAlongamento,VIDEOS};
 })();
 
 </script></body></html>
