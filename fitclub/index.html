@@ -589,4 +589,187 @@ document.querySelectorAll('#s-progresso .chip').forEach(c=>{c.onclick=()=>{
 })();
 aplicarIdioma();
 
+</script><script>
+/* FitClub v3 — rede social de verdade: stories, mensagens, Match Fitness */
+const PEOPLE=[
+{id:'anafit',n:'AnaFit',idade:27,cidade:'Fortaleza, CE',obj:'emagrecer',corpo:'Definida e leve',nivel:'Intermediária',img:'feed1',bio:'Perdi 12 kg treinando em casa. Bora juntas? 💪',interesses:['Treino em casa','Corrida','Receitas fit'],match:true,dist:2},
+{id:'lucas',n:'LucasTrainer',idade:31,cidade:'Fortaleza, CE',obj:'musculo',corpo:'Hipertrofia natural',nivel:'Personal trainer',img:'muscle',bio:'Personal há 8 anos. Treino e dieta sem terrorismo.',interesses:['Musculação','Hipertrofia','Nutrição'],match:true,dist:5},
+{id:'juufit',n:'JuuFit',idade:24,cidade:'Maracanaú, CE',obj:'emagrecer',corpo:'Corpo dos sonhos: slim forte',nivel:'Iniciante',img:'run',bio:'Comecei agora e quero uma parceira de treino! 🌸',interesses:['Caminhada','Dança','Desafio 30 dias'],match:false,dist:12},
+{id:'rafa',n:'RafaRun',idade:29,cidade:'Fortaleza, CE',obj:'condicionamento',corpo:'Atleta de corrida',nivel:'Avançado',img:'couple',bio:'Maratonista amador. 5h da manhã na Beira-Mar 🏃',interesses:['Corrida','Ciclismo','Trilha'],match:true,dist:3},
+{id:'fitgirl',n:'FitGirl_Oficial',idade:26,cidade:'São Paulo, SP',obj:'musculo',corpo:'Glúteo e perna definidos',nivel:'Avançada',img:'woman',bio:'Treino inferior é meu dia favorito 🍑',interesses:['Treino inferior','Hipertrofia','Posing'],match:false,dist:2800},
+{id:'vida',n:'VidaFitSempre',idade:35,cidade:'Recife, PE',obj:'saude',corpo:'Saudável e ativa',nivel:'Intermediário',img:'plank',bio:'Mãe de dois, treino 30 min por dia. Sem desculpa!',interesses:['Yoga','Treino em casa','Meditação'],match:true,dist:800},
+{id:'bia',n:'BiaStrong',idade:23,cidade:'Fortaleza, CE',obj:'emagrecer',corpo:'Definida e leve',nivel:'Intermediária',img:'squat',bio:'Crossfit e alimentação de verdade 🔥',interesses:['Crossfit','Treino em casa','Receitas fit'],match:false,dist:4},
+{id:'diego',n:'DiegoShape',idade:28,cidade:'Caucaia, CE',obj:'musculo',corpo:'Hipertrofia natural',nivel:'Avançado',img:'lunge',bio:'Shape em construção, um dia de cada vez.',interesses:['Musculação','Suplementos','Treino inferior'],match:true,dist:18}];
+S.stories=S.stories||[];S.chats=S.chats||null;S.matches=S.matches||[];S.matchSeen=S.matchSeen||{};S.following=S.following||{};
+if(!S.chats){S.chats={
+ anafit:{unread:2,msgs:[{de:'eles',t:'Oi Fran! Vi seu treino de hoje 💪'},{de:'eles',t:'Você treina em casa ou academia?'}]},
+ lucas:{unread:1,msgs:[{de:'eles',t:'Boa! Quer que eu monte seu treino superior?'}]},
+ juufit:{unread:0,msgs:[{de:'eu',t:'Bora fazer o Desafio 30 Dias juntas?'},{de:'eles',t:'Boraaa! Começo segunda 🌸'}]}};save()}
+const person=id=>PEOPLE.find(p=>p.id===id);
+const esc=s=>String(s).replace(/</g,'&lt;');
+/* ---------- design polish ---------- */
+const st=document.createElement('style');st.textContent=`
+.card{backdrop-filter:blur(6px)} .btn{transition:transform .15s} section.on{animation:fcin .35s ease}
+@keyframes fcin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.matchcard{position:relative;border-radius:28px;overflow:hidden;border:1.5px solid var(--line);box-shadow:0 18px 44px rgba(161,0,255,.35);margin-bottom:16px;animation:fcin .3s}
+.matchcard img{width:100%;height:430px;object-fit:cover;display:block}
+.matchcard .info{position:absolute;left:0;right:0;bottom:0;padding:70px 18px 16px;background:linear-gradient(transparent,rgba(5,0,16,.94))}
+.tag{display:inline-block;background:rgba(161,0,255,.28);border:1px solid #a100ff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;margin:0 6px 6px 0}
+.matchbtns{display:flex;justify-content:center;gap:22px;margin:6px 0 18px}
+.matchbtns button{width:68px;height:68px;border-radius:50%;font-size:29px;background:var(--card);border:1.5px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.5);transition:transform .15s}
+.matchbtns button:active{transform:scale(.9)} .matchbtns .love{background:linear-gradient(135deg,#a100ff,#ff00c8);border:0;box-shadow:0 12px 32px rgba(255,0,200,.55)}
+.thread{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:13px 4px;border-bottom:1px solid #2a1550}
+.thread img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon)}
+.bubble{max-width:78%;padding:11px 15px;border-radius:20px;margin:5px 0;line-height:1.4;word-wrap:break-word}
+.bubble.eu{margin-left:auto;background:linear-gradient(90deg,#6d00e8,#c400ff);border-bottom-right-radius:6px}
+.bubble.eles{background:#22104a;border:1px solid var(--line);border-bottom-left-radius:6px}
+#storyViewer{position:fixed;inset:0;background:#050010;z-index:99;display:none;flex-direction:column}
+#storyViewer.on{display:flex} #storyViewer .media{flex:1;display:grid;place-items:center;position:relative;overflow:hidden}
+#storyViewer .media img{width:100%;height:100%;object-fit:cover}
+#storyViewer .txt{font-size:34px;font-weight:900;font-style:italic;text-align:center;padding:30px;line-height:1.25}
+.sbar{height:4px;background:rgba(255,255,255,.3);border-radius:9px;flex:1;overflow:hidden}.sbar i{display:block;height:100%;background:#fff;width:0}
+.celebrate{text-align:center;padding:10px 0}.celebrate .big{font-size:64px;animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.searchrow{display:flex;gap:10px;margin:0 0 14px}`;document.head.appendChild(st);
+/* ---------- sections ---------- */
+const wrap=$('app');
+wrap.insertAdjacentHTML('beforeend',`
+<section id="s-match"><h1>💜 Match Fitness</h1>
+<p class="mut">${'Combine com quem tem o mesmo interesse — ou o corpo que você quer conquistar.'}</p>
+<div class="chips" id="matchChips">
+<button class="chip on" onclick="matchFiltro(this,'todos')">✨ Todos</button>
+<button class="chip" onclick="matchFiltro(this,'objetivo')">🎯 Mesmo objetivo</button>
+<button class="chip" onclick="matchFiltro(this,'corpo')">🍑 Corpo dos sonhos</button>
+<button class="chip" onclick="matchFiltro(this,'perto')">📍 Perto de mim</button></div>
+<div id="matchBox"></div>
+<h2>💜 Seus matches</h2><div id="matchList" class="card"></div></section>
+<section id="s-mensagens"><h1>💬 Mensagens</h1>
+<div class="searchrow"><input id="chatSearch" placeholder="🔎 Buscar pessoa..." oninput="renderInbox()"></div>
+<div id="inbox"></div></section>
+<section id="s-chat"><div class="row" style="margin-bottom:10px">
+<button class="iconbtn" onclick="go('mensagens')">←</button><img id="chatAv" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon)">
+<div class="grow"><h3 id="chatName" style="margin:0"></h3><span class="small grn">● online agora</span></div>
+<button class="iconbtn" onclick="toast('📹 Videochamada em breve no FitClub!')">📹</button></div>
+<div id="chatMsgs" style="min-height:46vh"></div>
+<div class="row" style="position:sticky;bottom:96px;background:rgba(10,3,24,.92);padding:8px;border-radius:999px;border:1px solid var(--line)">
+<button class="iconbtn" onclick="toast('📸 Foto na conversa em breve!')">📷</button>
+<input id="chatIn" placeholder="Mensagem..." style="border:0;background:none" onkeydown="if(event.key==='Enter')enviarMsg()">
+<button class="play" onclick="enviarMsg()">➤</button></div></section>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="storyViewer"></div>
+<div class="modal" id="matchModal"><div class="sheet celebrate"><div class="big">💜🔥</div>
+<h1 style="font-style:italic">É um Match Fitness!</h1><p class="mut" id="matchModalTxt"></p>
+<button class="btn" id="matchChatBtn">💬 Mandar mensagem</button>
+<button class="btn ghost" style="margin-top:10px" onclick="$('matchModal').classList.remove('on')">Continuar explorando</button></div></div>
+<div class="modal" id="storyModal2"><div class="sheet"><h2 style="margin-top:0">📸 Novo Story</h2>
+<textarea id="storyTxt" rows="2" placeholder="Treino concluído! 💪🔥"></textarea>
+<label class="btn ghost" style="margin:12px 0;display:block;text-align:center">🖼️ Escolher foto / tirar foto
+<input type="file" accept="image/*" capture="environment" id="storyFile" style="display:none" onchange="storyFoto(this)"></label>
+<img id="storyPrev" style="display:none;width:100%;border-radius:18px;margin-bottom:12px;max-height:300px;object-fit:cover">
+<button class="btn" onclick="publicarStory()">Publicar story ›</button>
+<button class="btn ghost" style="margin-top:10px" onclick="$('storyModal2').classList.remove('on')">Cancelar</button></div></div>`);
+/* top bar buttons */
+const topRow=document.querySelector('.top .row');
+topRow.insertAdjacentHTML('afterbegin',`<button class="iconbtn" onclick="go('match')" title="Match Fitness">💜</button>
+<button class="iconbtn" onclick="go('mensagens')" title="Mensagens">💬<i id="chatBadge">3</i></button>`);
+/* home match banner */
+const inicio=$('s-inicio');
+inicio.insertAdjacentHTML('beforeend',`<button class="card plan" onclick="go('match')" style="background:linear-gradient(90deg,#3a0066,#a100ff 60%,#ff00c8)">
+<span style="font-size:34px">💜</span><span class="grow"><span class="small">Novo</span><h3 style="font-size:22px">Match Fitness</h3>
+<span class="small">Ache quem quer o mesmo corpo que você</span></span><span style="font-size:24px">›</span></button>`);
+/* ---------- STORIES ---------- */
+let storyImgData='';
+const seededStories=()=>PEOPLE.slice(0,5).map(p=>({id:p.id,nome:p.n,img:IMG[p.img],txt:['Treino de hoje pago! 💪','Foco, disciplina e evolução 🚀','Dia de perna 🍑🔥','5 km antes do trabalho 🏃','Refeição fit do dia 🥗'][PEOPLE.indexOf(p)%5]}));
+stories=function(){
+ const meus=S.stories.length?`<button class="story" onclick="abrirStories(0)"><span class="av"><img src="${S.stories[S.stories.length-1].img||IMG.selfie}"></span>Seu Story</button>`
+ :`<button class="story" onclick="novoStory()"><span class="av"><span>+</span></span>Seu Story</button>`;
+ $('stories').innerHTML=meus+seededStories().map((s,i)=>`<button class="story" onclick="abrirStories(${i+ (S.stories.length?1:0)})"><span class="av"><img src="${s.img}"></span>${s.nome}</button>`).join('')};
+function novoStory(){storyImgData='';$('storyPrev').style.display='none';$('storyTxt').value='';$('storyModal2').classList.add('on')}
+function storyFoto(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const w=Math.min(720,im.width);c.width=w;c.height=im.height*w/im.width;c.getContext('2d').drawImage(im,0,0,c.width,c.height);storyImgData=c.toDataURL('image/jpeg',.72);const p=$('storyPrev');p.src=storyImgData;p.style.display='block'};im.src=r.result};r.readAsDataURL(f)}
+function publicarStory(){const t=$('storyTxt').value.trim();if(!t&&!storyImgData)return toast('Escreva algo ou escolha uma foto 📸');
+ S.stories.push({txt:t,img:storyImgData,quando:Date.now()});if(S.stories.length>10)S.stories.shift();save();
+ $('storyModal2').classList.remove('on');stories();toast('📸 Story publicado! Fica no ar por 24h');abrirStories(0)}
+let svIdx=0,svTimer=null;
+function allStories(){const mine=S.stories.length?[{nome:'Você',img:S.stories[S.stories.length-1].img,txt:S.stories[S.stories.length-1].txt,eu:true}]:[];return mine.concat(seededStories())}
+function abrirStories(i){svIdx=i;mostrarStory()}
+function mostrarStory(){const list=allStories(),s=list[svIdx];if(!s)return fecharStory();
+ const v=$('storyViewer');v.classList.add('on');
+ v.innerHTML=`<div style="display:flex;gap:5px;padding:14px 14px 8px">${list.map((_,j)=>`<div class="sbar"><i id="sbar${j}" style="width:${j<svIdx?100:0}%"></i></div>`).join('')}</div>
+ <div class="row" style="padding:4px 16px"><b>${s.nome}</b><span class="small mut">agora</span><span class="grow"></span>
+ <button style="font-size:26px" onclick="fecharStory()">✕</button></div>
+ <div class="media" onclick="proxStory()">${s.img?`<img src="${s.img}">`:`<div class="txt" style="background:linear-gradient(160deg,#6d00e8,#ff00c8);width:100%;height:100%;display:grid;place-items:center">${esc(s.txt)}</div>`}
+ ${s.img&&s.txt?`<div style="position:absolute;bottom:26px;left:16px;right:16px;text-align:center;font-size:24px;font-weight:900;font-style:italic;text-shadow:0 2px 14px #000">${esc(s.txt)}</div>`:''}</div>
+ ${s.eu?'':`<div class="row" style="padding:12px 14px 26px"><input id="storyReply" placeholder="Responder a ${s.nome}..." style="border-radius:999px">
+ <button style="font-size:28px" onclick="curtirStory('${s.id}')">❤️</button>
+ <button class="play" onclick="responderStory('${s.id}')">➤</button></div>`}`;
+ clearInterval(svTimer);let p=0;svTimer=setInterval(()=>{p+=2;const b=$('sbar'+svIdx);if(b)b.style.width=p+'%';if(p>=100)proxStory()},100)}
+function proxStory(){svIdx++;if(svIdx>=allStories().length)fecharStory();else mostrarStory()}
+function fecharStory(){clearInterval(svTimer);$('storyViewer').classList.remove('on')}
+function curtirStory(id){toast('❤️ Você curtiu o story de '+person(id).n)}
+function responderStory(id){const t=$('storyReply').value.trim();if(!t)return;fecharStory();abrirChat(id);$('chatIn').value='📸 '+t;enviarMsg()}
+/* ---------- MATCH FITNESS ---------- */
+let matchModo='todos';
+function meuObjetivo(){return (S.profile&&S.profile.objetivo)||'emagrecer'}
+function matchFiltro(btn,modo){document.querySelectorAll('#matchChips .chip').forEach(c=>c.classList.remove('on'));btn.classList.add('on');matchModo=modo;renderMatch()}
+function matchQueue(){return PEOPLE.filter(p=>!S.matchSeen[p.id]).filter(p=>{
+ if(matchModo==='objetivo')return p.obj===meuObjetivo();
+ if(matchModo==='corpo')return /definid|slim|glúteo|hipertrofia/i.test(p.corpo);
+ if(matchModo==='perto')return p.dist<=20;return true})}
+function renderMatch(){const q=matchQueue(),box=$('matchBox');
+ if(!q.length){box.innerHTML=`<div class="card" style="text-align:center;padding:34px 18px"><div style="font-size:52px">💜</div>
+ <h3>Você viu todo mundo por aqui!</h3><p class="mut">Volte amanhã para novos perfis — ou recomece.</p>
+ <button class="btn small" onclick="S.matchSeen={};save();renderMatch()">🔁 Ver de novo</button></div>`}
+ else{const p=q[0];box.innerHTML=`<div class="matchcard"><img src="${IMG[p.img]}"><div class="info">
+ <h1 style="margin:0">${p.n}, ${p.idade} <span style="color:#c400ff">✔</span></h1>
+ <p style="margin:4px 0">📍 ${p.cidade} • a ${p.dist} km • ${p.nivel}</p>
+ <p style="margin:6px 0"><b>🎯 Objetivo:</b> ${{emagrecer:'Emagrecer',musculo:'Ganhar músculo',condicionamento:'Condicionamento',saude:'Saúde'}[p.obj]}<br>
+ <b>🍑 Corpo dos sonhos:</b> ${p.corpo}</p><p class="mut" style="margin:6px 0">${p.bio}</p>
+ <div>${p.interesses.map(i=>`<span class="tag">${i}</span>`).join('')}</div></div></div>
+ <div class="matchbtns"><button onclick="matchAcao('${p.id}',false)" title="Passar">✕</button>
+ <button class="love" onclick="matchAcao('${p.id}',true)" title="Quero treinar junto">💜</button>
+ <button onclick="matchAcao('${p.id}',true,true)" title="Super match">⭐</button></div>
+ <p class="small mut" style="text-align:center">${q.length} perfis esperando você</p>`}
+ renderMatchList()}
+function renderMatchList(){const el=$('matchList');if(!el)return;
+ el.innerHTML=S.matches.length?S.matches.map(id=>{const p=person(id);return `<div class="row" style="padding:8px 0">
+ <img src="${IMG[p.img]}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon)">
+ <div class="grow"><b>${p.n}</b><br><span class="small mut">${p.cidade} • ${p.corpo}</span></div>
+ <button class="btn small" onclick="abrirChat('${id}')">💬 Conversar</button></div>`}).join('')
+ :'<p class="mut" style="margin:0">Nenhum match ainda. Toque no 💜 em quem combina com você!</p>'}
+function matchAcao(id,gostou,superM){S.matchSeen[id]=gostou?'like':'pass';const p=person(id);
+ if(gostou&&(p.match||superM)&&!S.matches.includes(id)){S.matches.push(id);
+  if(!S.chats[id])S.chats[id]={unread:1,msgs:[{de:'eles',t:superM?'⭐ Super match! Adorei seu perfil, Fran!':'💜 Deu match! Bora treinar juntos?'}]};
+  save();$('matchModalTxt').textContent=`Você e ${p.n} querem evoluir juntos. ${p.bio}`;
+  $('matchChatBtn').onclick=()=>{$('matchModal').classList.remove('on');abrirChat(id)};
+  $('matchModal').classList.add('on');atualizarBadge()}
+ else if(gostou)toast('💜 Você curtiu '+p.n+'. Se ela/ele curtir de volta, dá match!');
+ save();renderMatch()}
+/* ---------- MENSAGENS ---------- */
+let chatAtual=null;
+function atualizarBadge(){const n=Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0);const b=$('chatBadge');if(b){b.textContent=n;b.style.display=n?'grid':'none'}}
+function renderInbox(){const q=($('chatSearch')?$('chatSearch').value:'').toLowerCase();
+ const ids=Object.keys(S.chats).filter(id=>person(id)&&person(id).n.toLowerCase().includes(q));
+ $('inbox').innerHTML=ids.length?ids.map(id=>{const p=person(id),c=S.chats[id],last=c.msgs[c.msgs.length-1];
+ return `<button class="thread" onclick="abrirChat('${id}')"><img src="${IMG[p.img]}">
+ <span class="grow"><b>${p.n}</b> ${S.matches.includes(id)?'<span class="tag" style="margin:0">💜 match</span>':''}<br>
+ <span class="small mut">${last?(last.de==='eu'?'Você: ':'')+esc(last.t.slice(0,42)):''}</span></span>
+ ${c.unread?`<i style="background:#ff004c;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800">${c.unread}</i>`:''}</button>`}).join('')
+ :'<p class="mut">Nenhuma conversa. Dê match no 💜 Match Fitness para começar!</p>';
+ atualizarBadge()}
+function abrirChat(id){chatAtual=id;if(!S.chats[id])S.chats[id]={unread:0,msgs:[]};
+ S.chats[id].unread=0;save();const p=person(id);
+ $('chatAv').src=IMG[p.img];$('chatName').textContent=p.n;renderChat();go('chat');atualizarBadge()}
+function renderChat(){const c=S.chats[chatAtual];if(!c)return;
+ $('chatMsgs').innerHTML=c.msgs.map(m=>`<div class="bubble ${m.de}">${esc(m.t)}</div>`).join('')||'<p class="mut" style="text-align:center">Diga oi! 👋</p>';
+ window.scrollTo(0,document.body.scrollHeight)}
+const RESPOSTAS=['Boa, Fran! 💪 Bora manter o foco!','Adorei! Você treinou hoje?','Isso aí! Um dia de cada vez 🚀','Quer treinar junto amanhã?','Você tá evoluindo demais! 🔥','Me conta sua meta dessa semana?'];
+function enviarMsg(){const inp=$('chatIn'),t=inp.value.trim();if(!t||!chatAtual)return;
+ S.chats[chatAtual].msgs.push({de:'eu',t});inp.value='';save();renderChat();
+ const id=chatAtual;setTimeout(()=>{if(!S.chats[id])return;
+  S.chats[id].msgs.push({de:'eles',t:RESPOSTAS[Math.floor(Math.random()*RESPOSTAS.length)]});
+  if(chatAtual===id&&$('s-chat').classList.contains('on'))renderChat();else{S.chats[id].unread++;toast('💬 '+person(id).n+' respondeu você!')}
+  save();atualizarBadge()},1600)}
+/* go() hook */
+const _go=go;go=function(s){_go(s);if(s==='match')renderMatch();if(s==='mensagens')renderInbox();if(s==='feed')stories()};
+stories();atualizarBadge();
+
 </script></body></html>
