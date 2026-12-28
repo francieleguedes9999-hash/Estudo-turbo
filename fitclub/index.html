@@ -772,4 +772,270 @@ function enviarMsg(){const inp=$('chatIn'),t=inp.value.trim();if(!t||!chatAtual)
 const _go=go;go=function(s){_go(s);if(s==='match')renderMatch();if(s==='mensagens')renderInbox();if(s==='feed')stories()};
 stories();atualizarBadge();
 
+
+/* FitClub v4 — receitas com imagens, seguir, notificações, pesquisar,
+   bloquear/desbloquear, spam, excluir, editar, curtir, responder */
+S.blocked=S.blocked||{};S.reports=S.reports||[];S.hiddenPosts=S.hiddenPosts||{};
+S.editedPosts=S.editedPosts||{};S.deletedPosts=S.deletedPosts||{};
+S.commentLikes=S.commentLikes||{};S.recipeLikes=S.recipeLikes||{};S.recipeSaved=S.recipeSaved||{};
+S.notifs=S.notifs||[
+ {id:'n1',icon:'❤️',txt:'<b>AnaFit</b> curtiu sua publicação',t:'há 12 min',lida:false,go:'feed'},
+ {id:'n2',icon:'👥',txt:'<b>LucasTrainer</b> começou a seguir você',t:'há 1 h',lida:false,go:'buscar'},
+ {id:'n3',icon:'💬',txt:'<b>JuuFit</b> comentou: “Boraaa! 🌸”',t:'há 2 h',lida:false,go:'feed'},
+ {id:'n4',icon:'🏆',txt:'Novo <b>Desafio da Semana</b> disponível!',t:'ontem',lida:true,go:'ranking'}];
+save();
+const AUTHOR_ID={'AnaFit':'anafit','LucasTrainer':'lucas','LucasTrainer ✔':'lucas','JuuFit':'juufit','RafaRun':'rafa','FitGirl_Oficial':'fitgirl','VidaFitSempre':'vida','VidaFitSempre ✔':'vida','BiaStrong':'bia','DiegoShape':'diego'};
+const authorId=p=>p.autorId||AUTHOR_ID[p.u]||null;
+const isMine=p=>!authorId(p)||p.u===S.nome+'Guedes';
+function notify(icon,txt,goTo){S.notifs.unshift({id:'n'+Date.now(),icon,txt,t:'agora',lida:false,go:goTo||'feed'});save();badgeNotif()}
+function badgeNotif(){const n=S.notifs.filter(x=>!x.lida).length;document.querySelectorAll('.notifBadge').forEach(b=>{b.textContent=n;b.style.display=n?'grid':'none'})}
+
+/* ---------- estilos ---------- */
+const st2=document.createElement('style');st2.textContent=`
+.recgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reccard{border-radius:22px;overflow:hidden;background:var(--card);border:1.5px solid var(--line);text-align:left;padding:0;color:inherit}
+.reccard .ph{position:relative}.reccard img{width:100%;height:118px;object-fit:cover;display:block}
+.reccard .kcal{position:absolute;top:8px;left:8px;background:rgba(5,0,16,.82);border:1px solid #a100ff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.reccard .bd{padding:11px 12px 13px}.reccard h4{margin:0 0 4px;font-size:15.5px;line-height:1.25}
+.person{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid #2a1550}
+.person img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2.5px solid var(--neon)}
+.followbtn{border-radius:999px;padding:9px 16px;font-weight:800;background:linear-gradient(90deg,#6d00e8,#c400ff);color:#fff;border:0;white-space:nowrap}
+.followbtn.on{background:#22104a;border:1.5px solid var(--line);color:#cdb8ff}
+.menubtn{background:none;border:0;color:#cdb8ff;font-size:20px;padding:4px 8px}
+.notif{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px 6px;border-bottom:1px solid #2a1550;background:none;border-left:0;border-right:0;border-top:0;color:inherit}
+.notif .ic2{width:46px;height:46px;border-radius:50%;background:rgba(161,0,255,.22);display:grid;place-items:center;font-size:21px;flex:none}
+.notif.unread{background:rgba(161,0,255,.10);border-radius:16px}
+.cmt{padding:7px 16px 2px;margin:0;font-size:14px}.cmt .acts2 button{background:none;border:0;color:#b79ae0;font-size:12.5px;font-weight:700;padding:3px 7px 3px 0}
+.cmt .reply{margin-left:22px;border-left:2px solid #3a1470;padding-left:10px}
+.sheet .opt{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:15px 6px;background:none;border:0;border-bottom:1px solid #2a1550;color:inherit;font-size:16px;font-weight:600}
+.sheet .opt.danger{color:#ff5c7a}`;document.head.appendChild(st2);
+
+/* ---------- seções novas ---------- */
+$('app').insertAdjacentHTML('beforeend',`
+<section id="s-buscar"><h1>🔎 Pesquisar</h1>
+<div class="searchrow"><input id="buscaIn" placeholder="Pessoas, publicações, receitas..." oninput="renderBusca()"></div>
+<div class="chips" id="buscaChips">
+<button class="chip on" onclick="buscaFiltro(this,'tudo')">✨ Tudo</button>
+<button class="chip" onclick="buscaFiltro(this,'pessoas')">👥 Pessoas</button>
+<button class="chip" onclick="buscaFiltro(this,'posts')">📸 Publicações</button>
+<button class="chip" onclick="buscaFiltro(this,'receitas')">🥗 Receitas</button></div>
+<div id="buscaOut"></div></section>
+<section id="s-notificacoes"><div class="row between"><h1>🔔 Notificações</h1>
+<button class="btn small ghost" onclick="lerTodasNotif()">Marcar todas como lidas</button></div>
+<div id="notifOut"></div></section>
+<section id="s-receitas"><h1>🥗 Receitas Fit</h1>
+<p class="mut">Com foto, calorias e passo a passo. Toque para abrir.</p>
+<div class="searchrow"><input id="recSearch" placeholder="🔎 Buscar receita..." oninput="renderReceitas()"></div>
+<div class="chips" id="recChips">
+<button class="chip on" onclick="recFiltro(this,'todas')">✨ Todas</button>
+<button class="chip" onclick="recFiltro(this,'cafe')">☕ Café da manhã</button>
+<button class="chip" onclick="recFiltro(this,'almoco')">🍽️ Almoço/Jantar</button>
+<button class="chip" onclick="recFiltro(this,'lanche')">🍌 Lanches</button>
+<button class="chip" onclick="recFiltro(this,'doce')">🍫 Doces fit</button></div>
+<div class="recgrid" id="recGrid"></div></section>`);
+document.body.insertAdjacentHTML('beforeend',`
+<div class="modal" id="menuModal"><div class="sheet" id="menuSheet"></div></div>
+<div class="modal" id="recModal"><div class="sheet" id="recSheet" style="max-height:88vh;overflow:auto"></div></div>`);
+
+/* atalhos no topo + feed + nutrição + perfil */
+const topRow2=document.querySelector('.top .row');
+topRow2.insertAdjacentHTML('afterbegin',`<button class="iconbtn" onclick="go('buscar')" title="Pesquisar">🔎</button>`);
+document.querySelectorAll('.iconbtn').forEach(b=>{if(b.textContent.includes('🔔')){b.setAttribute('onclick',"go('notificacoes')");b.innerHTML='🔔<i class="notifBadge">3</i>'}});
+$('s-feed').insertAdjacentHTML('afterbegin',`<div class="searchrow">
+<button class="card" style="flex:1;text-align:left;margin:0" onclick="go('buscar')">🔎 <span class="mut">Pesquisar pessoas e receitas...</span></button>
+<button class="iconbtn" onclick="go('notificacoes')">🔔<i class="notifBadge">3</i></button></div>`);
+$('s-nutricao').insertAdjacentHTML('beforeend',`<button class="card plan" onclick="go('receitas')" style="background:linear-gradient(90deg,#3a0066,#a100ff 60%,#ff00c8)">
+<span style="font-size:34px">🥗</span><span class="grow"><span class="small">Novo</span><h3 style="font-size:22px">Receitas Fit com foto</h3>
+<span class="small">Calorias, ingredientes e passo a passo</span></span><span style="font-size:24px">›</span></button>`);
+$('s-perfil').insertAdjacentHTML('beforeend',`<h2>⚙️ Conta e privacidade</h2><div class="card" id="privBox"></div>`);
+
+/* ---------- RECEITAS ---------- */
+const RECIPES=[
+{id:'r1',n:'Frango grelhado com salada',cat:'almoco',kcal:380,tempo:'25 min',prot:42,img:'food',f:'none',ing:['150 g de peito de frango','Alface, tomate e cenoura','1 colher de azeite','Limão, alho e ervas'],passos:['Tempere o frango com limão, alho e sal.','Grelhe 6 min de cada lado.','Monte a salada e regue com azeite.']},
+{id:'r2',n:'Omelete de claras com espinafre',cat:'cafe',kcal:210,tempo:'10 min',prot:24,img:'food',f:'hue-rotate(40deg) saturate(1.3)',ing:['3 claras + 1 ovo','1 xícara de espinafre','30 g de queijo minas'],passos:['Bata os ovos com sal.','Refogue o espinafre 1 min.','Despeje os ovos, tampe e cozinhe 3 min.']},
+{id:'r3',n:'Tapioca de frango desfiado',cat:'cafe',kcal:320,tempo:'15 min',prot:28,img:'food',f:'hue-rotate(-30deg) brightness(1.1)',ing:['3 colheres de goma de tapioca','80 g de frango desfiado','Tomate e cheiro-verde'],passos:['Espalhe a goma na frigideira quente.','Recheie com frango e tomate.','Dobre ao meio e sirva.']},
+{id:'r4',n:'Bowl de açaí com banana',cat:'lanche',kcal:290,tempo:'5 min',prot:6,img:'food',f:'hue-rotate(90deg) saturate(1.5)',ing:['200 g de açaí sem açúcar','1 banana','2 colheres de granola'],passos:['Bata o açaí com metade da banana.','Sirva com rodelas e granola por cima.']},
+{id:'r5',n:'Salmão com legumes no forno',cat:'almoco',kcal:450,tempo:'30 min',prot:38,img:'food',f:'hue-rotate(160deg) saturate(1.2)',ing:['150 g de salmão','Brócolis e abobrinha','Azeite e limão'],passos:['Tempere tudo e coloque na assadeira.','Forno a 200 °C por 18 min.']},
+{id:'r6',n:'Panqueca de banana e aveia',cat:'cafe',kcal:260,tempo:'12 min',prot:9,img:'food',f:'sepia(.5) brightness(1.08)',ing:['1 banana madura','2 ovos','4 colheres de aveia'],passos:['Amasse a banana e misture tudo.','Frite colheradas 2 min de cada lado.']},
+{id:'r7',n:'Wrap de atum fit',cat:'lanche',kcal:340,tempo:'8 min',prot:30,img:'food',f:'hue-rotate(200deg)',ing:['1 tortilha integral','1 lata de atum light','Alface, tomate e iogurte natural'],passos:['Misture atum com iogurte.','Recheie, enrole e grelhe 1 min.']},
+{id:'r8',n:'Brigadeiro fit de cacau',cat:'doce',kcal:120,tempo:'10 min',prot:4,img:'food',f:'brightness(.75) saturate(1.4)',ing:['2 colheres de cacau 70%','4 colheres de leite em pó','Adoçante a gosto'],passos:['Misture com água morna até dar ponto.','Enrole e passe no cacau.']},
+{id:'r9',n:'Escondidinho de batata-doce',cat:'almoco',kcal:410,tempo:'35 min',prot:32,img:'food',f:'hue-rotate(-60deg) saturate(1.3)',ing:['200 g de batata-doce','120 g de carne moída magra','30 g de muçarela light'],passos:['Cozinhe e amasse a batata.','Monte camadas com a carne.','Gratine 10 min.']},
+{id:'r10',n:'Smoothie verde detox',cat:'lanche',kcal:150,tempo:'5 min',prot:3,img:'food',f:'hue-rotate(60deg) brightness(1.15)',ing:['1 maçã','Couve e gengibre','200 ml de água de coco'],passos:['Bata tudo por 1 min e sirva gelado.']}];
+let recCat='todas';
+function recFiltro(btn,c){document.querySelectorAll('#recChips .chip').forEach(x=>x.classList.remove('on'));btn.classList.add('on');recCat=c;renderReceitas()}
+function renderReceitas(){const q=($('recSearch')?$('recSearch').value:'').toLowerCase();
+ const list=RECIPES.filter(r=>(recCat==='todas'||r.cat===recCat)&&r.n.toLowerCase().includes(q));
+ $('recGrid').innerHTML=list.length?list.map(r=>`<button class="reccard" onclick="abrirReceita('${r.id}')">
+ <span class="ph" style="display:block"><img src="${IMG[r.img]}" style="filter:${r.f}" alt="${r.n}"><span class="kcal">🔥 ${r.kcal} kcal</span></span>
+ <span class="bd" style="display:block"><h4>${r.n}</h4><span class="small mut">⏱️ ${r.tempo} • 💪 ${r.prot} g proteína</span><br>
+ <span class="small">${S.recipeLikes[r.id]?'❤️':'🤍'} ${S.recipeSaved[r.id]?'🔖 salvo':''}</span></span></button>`).join('')
+ :'<p class="mut">Nenhuma receita encontrada 🥗</p>'}
+function abrirReceita(id){const r=RECIPES.find(x=>x.id===id);if(!r)return;
+ $('recSheet').innerHTML=`<img src="${IMG[r.img]}" style="width:100%;height:220px;object-fit:cover;border-radius:20px;filter:${r.f}">
+ <h2 style="margin:14px 0 4px">${r.n}</h2><p class="mut" style="margin:0">🔥 ${r.kcal} kcal • ⏱️ ${r.tempo} • 💪 ${r.prot} g de proteína</p>
+ <div class="row" style="margin:14px 0">
+ <button class="btn small" onclick="curtirReceita('${r.id}')">${S.recipeLikes[r.id]?'❤️ Curtido':'🤍 Curtir'}</button>
+ <button class="btn small ghost" onclick="salvarReceita('${r.id}')">${S.recipeSaved[r.id]?'🔖 Salvo':'🏷️ Salvar'}</button>
+ <button class="btn small ghost" onclick="compartilhar('${r.id}')">↗️ Compartilhar</button></div>
+ <h3>🧾 Ingredientes</h3><ul>${r.ing.map(i=>`<li>${i}</li>`).join('')}</ul>
+ <h3>👩‍🍳 Modo de preparo</h3><ol>${r.passos.map(p=>`<li style="margin-bottom:8px">${p}</li>`).join('')}</ol>
+ <button class="btn" onclick="comerReceita('${r.id}')">🍽️ Comi isso — somar ${r.kcal} kcal no meu dia</button>
+ <button class="btn ghost" style="margin-top:10px" onclick="$('recModal').classList.remove('on')">Fechar</button>`;
+ $('recModal').classList.add('on')}
+function curtirReceita(id){S.recipeLikes[id]=!S.recipeLikes[id];save();renderReceitas();abrirReceita(id)}
+function salvarReceita(id){S.recipeSaved[id]=!S.recipeSaved[id];save();renderReceitas();abrirReceita(id);toast(S.recipeSaved[id]?'🔖 Receita salva!':'Removida dos salvos')}
+function comerReceita(id){const r=RECIPES.find(x=>x.id===id);S.meals.push({n:'🥗 '+r.n,k:r.kcal,p:r.prot,c:0,g:0});S.kcal+=r.kcal;save();render();$('recModal').classList.remove('on');go('nutricao');toast('🍽️ +'+r.kcal+' kcal somadas no seu dia!')}
+
+/* ---------- SEGUIR / BLOQUEAR ---------- */
+function toggleFollow(id){const p=person(id);S.following[id]=!S.following[id];save();
+ toast(S.following[id]?'👥 Você começou a seguir '+p.n:'Você deixou de seguir '+p.n);
+ if(S.following[id])setTimeout(()=>notify('👥','<b>'+p.n+'</b> viu que você seguiu e mandou um oi! 💪','mensagens'),4000);
+ renderBusca();posts();renderPriv();atualizarSeguindo()}
+function atualizarSeguindo(){const n=682+Object.values(S.following).filter(Boolean).length;
+ document.querySelectorAll('#s-perfil .grid3 div:nth-child(3) b').forEach(e=>e.textContent=n)}
+function toggleBlock(id){const p=person(id);
+ if(S.blocked[id]){delete S.blocked[id];toast('🔓 '+p.n+' desbloqueado(a)')}
+ else{S.blocked[id]=true;S.following[id]=false;toast('🚫 '+p.n+' bloqueado(a). Você não verá mais essa pessoa.')}
+ save();posts();renderBusca();renderPriv();if(typeof renderInbox==='function')renderInbox();if(typeof renderMatch==='function')renderMatch()}
+function denunciarSpam(alvo,tipo){S.reports.push({alvo,tipo,quando:Date.now()});save();
+ toast('🚩 Denúncia de spam enviada. Obrigado por cuidar do FitClub!');fecharMenu()}
+function renderPriv(){const box=$('privBox');if(!box)return;
+ const bloq=Object.keys(S.blocked).filter(id=>S.blocked[id]);
+ box.innerHTML=`<p style="margin-top:0">👥 Seguindo: <b>${Object.values(S.following).filter(Boolean).length}</b> pessoas do FitClub</p>
+ <p>🚩 Denúncias de spam enviadas: <b>${S.reports.length}</b></p>
+ <h3>🚫 Pessoas bloqueadas</h3>${bloq.length?bloq.map(id=>{const p=person(id);return p?`<div class="person"><img src="${IMG[p.img]}"><span class="grow"><b>${p.n}</b><br><span class="small mut">${p.cidade}</span></span>
+ <button class="followbtn on" onclick="toggleBlock('${id}')">Desbloquear</button></div>`:''}).join(''):'<p class="mut small">Ninguém bloqueado.</p>'}`}
+
+/* ---------- MENU genérico ---------- */
+function abrirMenu(html){$('menuSheet').innerHTML=html+`<button class="opt" onclick="fecharMenu()">✖️ Cancelar</button>`;$('menuModal').classList.add('on')}
+function fecharMenu(){$('menuModal').classList.remove('on')}
+
+/* ---------- POSTS: editar/excluir/seguir/bloquear/spam/curtir/responder ---------- */
+function normComments(id){return (S.comments[id]||[]).map((c,i)=>typeof c==='string'?{id:id+'c'+i,txt:c,autor:S.nome,replies:[]}:c)}
+function saveComments(id,list){S.comments[id]=list;save()}
+posts=function(){
+ const all=[...S.posts,...FEED].filter(p=>!S.deletedPosts[p.id]&&!S.hiddenPosts[p.id]&&!(authorId(p)&&S.blocked[authorId(p)]));
+ $('posts').innerHTML=all.length?all.map(p=>{const aid=authorId(p),mine=isMine(p),cmts=normComments(p.id);
+ return `<article class="card post"><div class="ph row"><img class="avatar" src="${aid?IMG[person(aid).img]:IMG.selfie}">
+ <div class="grow"><b>${p.u}</b><br><span class="mut small">${p.t}${S.editedPosts[p.id]?' • editado':''}</span></div>
+ ${aid&&!mine?`<button class="followbtn ${S.following[aid]?'on':''}" onclick="toggleFollow('${aid}')">${S.following[aid]?'Seguindo':'Seguir'}</button>`:''}
+ <button class="menubtn" onclick="menuPost('${p.id}')">•••</button></div>
+ <img src="${p.img}"><div class="acts">
+ <button class="${S.liked[p.id]?'liked':''}" onclick="like('${p.id}')">${S.liked[p.id]?'❤️':'🤍'}</button>
+ <button onclick="comentar('${p.id}')">💬</button><button onclick="compartilhar('${p.id}')">↗️</button>
+ <span class="grow"></span><button onclick="salvarPost('${p.id}')">${S.saved[p.id]?'🔖':'🏷️'}</button></div>
+ <p style="padding:2px 16px 8px;margin:0"><b>${fmt(p.likes+(S.liked[p.id]?1:0))} curtidas</b> • ${p.com+cmts.length} comentários<br>${S.editedPosts[p.id]||p.txt}</p>
+ ${cmts.map(c=>`<div class="cmt"><p style="margin:0">💬 <b>${c.autor}</b> ${c.txt}${c.editado?' <span class="mut small">(editado)</span>':''}</p>
+  <span class="acts2"><button onclick="curtirComentario('${p.id}','${c.id}')">${S.commentLikes[c.id]?'❤️':'🤍'} Curtir</button>
+  <button onclick="responderComentario('${p.id}','${c.id}')">↩️ Responder</button>
+  ${c.autor===S.nome?`<button onclick="editarComentario('${p.id}','${c.id}')">✏️ Editar</button>
+  <button onclick="excluirComentario('${p.id}','${c.id}')">🗑️ Excluir</button>`
+  :`<button onclick="denunciarSpam('${c.id}','comentario')">🚩 Spam</button>`}</span>
+  ${(c.replies||[]).map(r=>`<p class="reply" style="margin:4px 0">↩️ <b>${r.autor}</b> ${r.txt}</p>`).join('')}</div>`).join('')}
+ <div style="height:8px"></div></article>`}).join('')
+ :'<p class="mut">Nada por aqui. Siga pessoas em 🔎 Pesquisar!</p>'};
+function findPost(id){return [...S.posts,...FEED].find(p=>p.id===id)}
+function menuPost(id){const p=findPost(id),aid=authorId(p),mine=isMine(p);
+ abrirMenu(mine?`<button class="opt" onclick="editarPost('${id}')">✏️ Editar publicação</button>
+ <button class="opt danger" onclick="excluirPost('${id}')">🗑️ Excluir publicação</button>`
+ :`<button class="opt" onclick="toggleFollow('${aid}');fecharMenu()">${S.following[aid]?'👥 Deixar de seguir':'👥 Seguir'} ${p.u}</button>
+ <button class="opt" onclick="ocultarPost('${id}')">🙈 Ocultar esta publicação</button>
+ <button class="opt" onclick="denunciarSpam('${id}','post')">🚩 Denunciar como spam</button>
+ <button class="opt danger" onclick="toggleBlock('${aid}');fecharMenu()">🚫 Bloquear ${p.u}</button>`)}
+function editarPost(id){fecharMenu();const p=findPost(id);
+ const atual=(S.editedPosts[id]||p.txt).replace(/<[^>]+>/g,'');
+ const novo=prompt('✏️ Editar publicação',atual);if(!novo||!novo.trim())return;
+ S.editedPosts[id]=novo.trim().replace(/</g,'&lt;');
+ const meu=S.posts.find(x=>x.id===id);if(meu)meu.txt=S.editedPosts[id];
+ save();posts();toast('✏️ Publicação editada!')}
+function excluirPost(id){fecharMenu();if(!confirm('Excluir esta publicação?'))return;
+ S.deletedPosts[id]=true;S.posts=S.posts.filter(x=>x.id!==id);save();posts();toast('🗑️ Publicação excluída')}
+function ocultarPost(id){fecharMenu();S.hiddenPosts[id]=true;save();posts();toast('🙈 Publicação ocultada')}
+comentar=function(id){const c=prompt('Escreva um comentário 💬');if(!c||!c.trim())return;
+ const list=normComments(id);list.push({id:'c'+Date.now(),txt:c.trim().replace(/</g,'&lt;'),autor:S.nome,replies:[]});
+ saveComments(id,list);posts();toast('💬 Comentário publicado!');
+ const p=findPost(id);if(p&&!isMine(p))setTimeout(()=>notify('💬','<b>'+p.u+'</b> respondeu seu comentário','feed'),3500)};
+function curtirComentario(pid,cid){S.commentLikes[cid]=!S.commentLikes[cid];save();posts()}
+function responderComentario(pid,cid){const c=prompt('↩️ Sua resposta');if(!c||!c.trim())return;
+ const list=normComments(pid),alvo=list.find(x=>x.id===cid);if(!alvo)return;
+ alvo.replies=alvo.replies||[];alvo.replies.push({autor:S.nome,txt:c.trim().replace(/</g,'&lt;')});
+ saveComments(pid,list);posts();toast('↩️ Resposta publicada!')}
+function editarComentario(pid,cid){const list=normComments(pid),alvo=list.find(x=>x.id===cid);if(!alvo)return;
+ const novo=prompt('✏️ Editar comentário',alvo.txt.replace(/<[^>]+>/g,''));if(!novo||!novo.trim())return;
+ alvo.txt=novo.trim().replace(/</g,'&lt;');alvo.editado=true;saveComments(pid,list);posts();toast('✏️ Comentário editado!')}
+function excluirComentario(pid,cid){if(!confirm('Excluir este comentário?'))return;
+ saveComments(pid,normComments(pid).filter(x=>x.id!==cid));posts();toast('🗑️ Comentário excluído')}
+
+/* ---------- NOTIFICAÇÕES ---------- */
+function renderNotifs(){$('notifOut').innerHTML=S.notifs.length?S.notifs.map(n=>`
+ <button class="notif ${n.lida?'':'unread'}" onclick="abrirNotif('${n.id}')">
+ <span class="ic2">${n.icon}</span><span class="grow">${n.txt}<br><span class="small mut">${n.t}</span></span>
+ ${n.lida?'':'<span style="width:11px;height:11px;border-radius:50%;background:#ff00c8"></span>'}</button>`).join('')
+ :'<p class="mut">Nenhuma notificação 🔔</p>';badgeNotif()}
+function abrirNotif(id){const n=S.notifs.find(x=>x.id===id);if(n){n.lida=true;save()}badgeNotif();go(n&&n.go?n.go:'feed')}
+function lerTodasNotif(){S.notifs.forEach(n=>n.lida=true);save();renderNotifs();toast('🔔 Tudo lido!')}
+
+/* ---------- PESQUISAR ---------- */
+let buscaCat='tudo';
+function buscaFiltro(btn,c){document.querySelectorAll('#buscaChips .chip').forEach(x=>x.classList.remove('on'));btn.classList.add('on');buscaCat=c;renderBusca()}
+function personRow(p){return `<div class="person"><img src="${IMG[p.img]}">
+ <span class="grow"><b>${p.n}</b> <span class="small mut">${p.idade} • ${p.cidade}</span><br>
+ <span class="small mut">${p.bio}</span><br><span class="small">${p.interesses.map(i=>'#'+i.replace(/ /g,'')).join(' ')}</span></span>
+ <span style="display:grid;gap:6px"><button class="followbtn ${S.following[p.id]?'on':''}" onclick="toggleFollow('${p.id}')">${S.following[p.id]?'Seguindo':'Seguir'}</button>
+ <button class="followbtn on" onclick="menuPessoa('${p.id}')">•••</button></span></div>`}
+function menuPessoa(id){const p=person(id);abrirMenu(`
+ <button class="opt" onclick="fecharMenu();abrirChat('${id}')">💬 Mandar mensagem</button>
+ <button class="opt" onclick="toggleFollow('${id}');fecharMenu()">${S.following[id]?'👥 Deixar de seguir':'👥 Seguir'} ${p.n}</button>
+ <button class="opt" onclick="denunciarSpam('${id}','perfil')">🚩 Denunciar como spam</button>
+ <button class="opt danger" onclick="toggleBlock('${id}');fecharMenu()">${S.blocked[id]?'🔓 Desbloquear':'🚫 Bloquear'} ${p.n}</button>`)}
+function renderBusca(){const q=($('buscaIn')?$('buscaIn').value:'').toLowerCase().trim();
+ const pessoas=PEOPLE.filter(p=>!S.blocked[p.id]&&(!q||(p.n+' '+p.cidade+' '+p.bio+' '+p.interesses.join(' ')).toLowerCase().includes(q)));
+ const postsBusca=[...S.posts,...FEED].filter(p=>!S.deletedPosts[p.id]&&!(authorId(p)&&S.blocked[authorId(p)])&&(!q||(p.u+' '+p.txt).toLowerCase().replace(/<[^>]+>/g,'').includes(q)));
+ const recs=RECIPES.filter(r=>!q||r.n.toLowerCase().includes(q));
+ let html='';
+ if(buscaCat==='tudo'||buscaCat==='pessoas')html+=`<h2>👥 Pessoas</h2>`+(pessoas.length?pessoas.map(personRow).join(''):'<p class="mut">Ninguém encontrado.</p>');
+ if(buscaCat==='tudo'||buscaCat==='receitas')html+=`<h2>🥗 Receitas</h2><div class="recgrid">`+recs.slice(0,4).map(r=>`<button class="reccard" onclick="abrirReceita('${r.id}')"><span class="ph" style="display:block"><img src="${IMG[r.img]}" style="filter:${r.f}"><span class="kcal">🔥 ${r.kcal} kcal</span></span><span class="bd" style="display:block"><h4>${r.n}</h4></span></button>`).join('')+'</div>';
+ if(buscaCat==='tudo'||buscaCat==='posts')html+=`<h2>📸 Publicações</h2>`+(postsBusca.length?postsBusca.map(p=>`<button class="thread" onclick="go('feed')"><img src="${p.img}"><span class="grow"><b>${p.u}</b><br><span class="small mut">${(S.editedPosts[p.id]||p.txt).replace(/<[^>]+>/g,'').slice(0,70)}</span></span></button>`).join(''):'<p class="mut">Nenhuma publicação.</p>');
+ $('buscaOut').innerHTML=html}
+
+/* ---------- MENSAGENS: curtir/responder/editar/excluir/spam ---------- */
+renderChat=function(){const c=S.chats[chatAtual];if(!c)return;
+ $('chatMsgs').innerHTML=c.msgs.map((m,i)=>`<div class="bubble ${m.de}" style="cursor:pointer" onclick="menuMsg(${i})" title="Toque para opções">
+ ${m.replyTo?`<div class="small" style="opacity:.75;border-left:3px solid #ff00c8;padding-left:8px;margin-bottom:5px">↩️ ${m.replyTo}</div>`:''}
+ ${esc(m.t)}${m.editado?' <span class="small" style="opacity:.7">(editado)</span>':''}${m.liked?' <span>❤️</span>':''}</div>`).join('')
+ ||'<p class="mut" style="text-align:center">Diga oi! 👋</p>';
+ window.scrollTo(0,document.body.scrollHeight)};
+function menuMsg(i){const m=S.chats[chatAtual].msgs[i];if(!m)return;
+ abrirMenu(`<button class="opt" onclick="curtirMsg(${i})">${m.liked?'💔 Descurtir':'❤️ Curtir'} mensagem</button>
+ <button class="opt" onclick="responderMsg(${i})">↩️ Responder</button>
+ ${m.de==='eu'?`<button class="opt" onclick="editarMsg(${i})">✏️ Editar mensagem</button>
+ <button class="opt danger" onclick="excluirMsg(${i})">🗑️ Excluir mensagem</button>`
+ :`<button class="opt" onclick="denunciarSpam('${chatAtual}','mensagem')">🚩 Denunciar como spam</button>
+ <button class="opt danger" onclick="toggleBlock('${chatAtual}');fecharMenu();go('mensagens')">🚫 Bloquear ${person(chatAtual).n}</button>`}`)}
+function curtirMsg(i){const m=S.chats[chatAtual].msgs[i];m.liked=!m.liked;save();fecharMenu();renderChat()}
+function responderMsg(i){const m=S.chats[chatAtual].msgs[i];fecharMenu();
+ $('chatIn').value='';$('chatIn').placeholder='↩️ Respondendo: '+m.t.slice(0,34)+'…';$('chatIn').focus();
+ window._replyTo=m.t.slice(0,60)}
+function editarMsg(i){fecharMenu();const m=S.chats[chatAtual].msgs[i];
+ const novo=prompt('✏️ Editar mensagem',m.t);if(!novo||!novo.trim())return;
+ m.t=novo.trim();m.editado=true;save();renderChat();toast('✏️ Mensagem editada!')}
+function excluirMsg(i){fecharMenu();if(!confirm('Excluir esta mensagem?'))return;
+ S.chats[chatAtual].msgs.splice(i,1);save();renderChat();toast('🗑️ Mensagem excluída')}
+const _enviarMsg=enviarMsg;
+enviarMsg=function(){const inp=$('chatIn'),t=inp.value.trim();if(!t||!chatAtual)return;
+ if(S.blocked[chatAtual])return toast('🚫 Você bloqueou esta pessoa. Desbloqueie no Perfil.');
+ const replyTo=window._replyTo;window._replyTo=null;inp.placeholder='Mensagem...';
+ _enviarMsg();const msgs=S.chats[chatAtual].msgs;
+ if(replyTo&&msgs.length)msgs[msgs.length-1].replyTo=replyTo;
+ save();renderChat()};
+const _renderInbox=renderInbox;
+renderInbox=function(){_renderInbox();
+ Object.keys(S.chats).forEach(id=>{if(S.blocked[id]){const el=[...document.querySelectorAll('#inbox .thread')].find(b=>b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+id+"'"));if(el)el.remove()}})};
+
+/* ---------- navegação ---------- */
+const _go2=go;go=function(s){_go2(s);
+ if(s==='buscar')renderBusca();if(s==='notificacoes')renderNotifs();
+ if(s==='receitas')renderReceitas();if(s==='perfil'){renderPriv();atualizarSeguindo()}};
+renderReceitas();renderBusca();renderNotifs();renderPriv();atualizarSeguindo();badgeNotif();posts();
+
 </script></body></html>
