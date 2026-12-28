@@ -3314,4 +3314,266 @@ try{
 window.__fitclubV9={renderAlongamento,VIDEOS};
 })();
 
+
+/* FitClub v10 — conta real no Supabase próprio (fzpkotelkniuhxhstknd).
+   Sem chave de API da Franciele: usa só a chave pública (publishable) do
+   projeto, que é feita para ir no app; quem protege os dados é o RLS.
+   Match livre: motivação, treino junto ou namoro — a pessoa escolhe. */
+(function(){
+'use strict';
+const SB_URL='https://fzpkotelkniuhxhstknd.supabase.co';
+const SB_KEY='sb_publishable_RKeP6inKFRcOmdlJc7OVAg_OzHGdYoa';
+let session=null; try{session=JSON.parse(localStorage.getItem('fitclub_sb')||'null')}catch(e){}
+const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s||''));
+function setSession(s){session=s; if(s)localStorage.setItem('fitclub_sb',JSON.stringify(s)); else localStorage.removeItem('fitclub_sb'); atualizarStatusConta();}
+async function sb(path,opts){
+ opts=opts||{}; const h={'apikey':SB_KEY,'Content-Type':'application/json'};
+ if(session&&session.access_token)h['Authorization']='Bearer '+session.access_token;
+ if(opts.prefer)h['Prefer']=opts.prefer;
+ const r=await fetch(SB_URL+path,{method:opts.method||'GET',headers:h,body:opts.body?JSON.stringify(opts.body):undefined});
+ const txt=await r.text(); let data=null; try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+ if(!r.ok)throw new Error((data&&(data.msg||data.message||data.error_description||data.hint))||('Erro '+r.status));
+ return data;
+}
+async function refreshSession(){
+ if(!session||!session.refresh_token)return false;
+ if(session.expires_at&&session.expires_at*1000>Date.now()+60000)return true;
+ try{const d=await sb('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}});
+  setSession(d); return true;}catch(e){setSession(null); return false;}
+}
+function meuPerfilPublico(){
+ const p=(window.S&&S.profile)||{};
+ return {nome:(S.nome||p.nome||'Pessoa FitClub'),objetivo:S.objetivo||p.objetivo||'saude',
+  nivel:p.nivel||'iniciante',idade:+p.idade||null,cidade:S.cidade||'',bio:S.bio||'',
+  interesses:S.interesses||[],corpo:S.corpoSonhos||'',matchIntent:S.matchIntent||'livre',
+  lang:S.lang||'pt',app:'fitclub'};
+}
+let syncTimer=null;
+function agendarSync(){ if(!session)return; clearTimeout(syncTimer); syncTimer=setTimeout(sincronizarEstado,1500); }
+async function sincronizarEstado(){
+ if(!session||!(await refreshSession()))return;
+ try{
+  const copia=JSON.parse(JSON.stringify(S));
+  // não sobe mídia pesada em base64 no estado (fica no aparelho)
+  const limpa=v=>{if(typeof v==='string'&&v.startsWith('data:')&&v.length>60000)return ''; if(Array.isArray(v))return v.map(limpa); if(v&&typeof v==='object'){Object.keys(v).forEach(k=>v[k]=limpa(v[k]));} return v;};
+  limpa(copia);
+  await sb('/rest/v1/user_state?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',
+   body:{user_id:session.user.id,data:copia,updated_at:new Date().toISOString()}});
+  await sb('/rest/v1/profiles?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',
+   body:{user_id:session.user.id,data:meuPerfilPublico(),updated_at:new Date().toISOString()}});
+ }catch(e){console.warn('FitClub sync',e.message)}
+}
+async function carregarDoServidor(){
+ if(!session||!(await refreshSession()))return;
+ try{
+  const st=await sb('/rest/v1/user_state?select=data&user_id=eq.'+session.user.id);
+  if(st&&st[0]&&st[0].data&&st[0].data.profile){
+    const local=S; Object.assign(S,st[0].data);
+    // mantém o que é só deste aparelho se o servidor não tiver
+    if(!S.posts)S.posts=local.posts||[];
+  }
+  await carregarSocialReal();
+  save(); if(typeof render==='function')render();
+  if(typeof posts==='function')posts(); if(typeof stories==='function')stories();
+ }catch(e){console.warn('FitClub load',e.message)}
+}
+async function carregarSocialReal(){
+ if(!session)return;
+ const [perfis,postsR,storiesR,msgs,matchesR]=await Promise.all([
+  sb('/rest/v1/profiles?select=user_id,data&limit=200').catch(()=>[]),
+  sb('/rest/v1/community_posts?select=id,user_id,data,created_at&order=created_at.desc&limit=100').catch(()=>[]),
+  sb('/rest/v1/community_stories?select=id,user_id,data,created_at&order=created_at.desc&limit=100').catch(()=>[]),
+  sb('/rest/v1/community_messages?select=id,user_id,data,created_at&order=created_at.asc&limit=500').catch(()=>[]),
+  sb('/rest/v1/community_matches?select=user_id,data&limit=500').catch(()=>[])
+ ]);
+ // pessoas reais entram no Match/pesquisa/mensagens
+ if(window.PEOPLE&&Array.isArray(perfis)){
+  perfis.filter(p=>p.user_id!==session.user.id).forEach(p=>{
+   if(PEOPLE.some(x=>x.id===p.user_id))return;
+   const d=p.data||{};
+   PEOPLE.push({id:p.user_id,n:d.nome||'Pessoa FitClub',idade:d.idade||'',cidade:d.cidade||'',
+    obj:d.objetivo||'saude',corpo:d.corpo||'Evoluir no meu ritmo',nivel:d.nivel||'',
+    img:'feed1',bio:d.bio||'',interesses:d.interesses||[],match:true,real:true,intent:d.matchIntent||'livre'});
+  });
+ }
+ if(Array.isArray(postsR)){
+  const ids=new Set((S.posts||[]).map(p=>p.id));
+  postsR.forEach(r=>{const id='sb'+r.id; if(ids.has(id))return; const d=r.data||{};
+   S.posts.push({id,u:d.u||'Pessoa FitClub',t:'FitClub',txt:d.txt||'',img:d.img||'',likes:d.likes||0,com:0,author_id:r.user_id,real:true,_sb:true});});
+ }
+ if(Array.isArray(storiesR)&&typeof seededStories==='function'){
+  window.__fitStoriesReais=storiesR.filter(r=>r.user_id!==session.user.id)
+   .map(r=>({nome:(r.data&&r.data.nome)||'FitClub',img:(r.data&&r.data.img)||IMG.selfie,txt:(r.data&&r.data.txt)||'',real:true}));
+ }
+ if(Array.isArray(msgs)){
+  S.chats=S.chats||{};
+  msgs.forEach(r=>{const d=r.data||{}; const outro=r.user_id===session.user.id?d.to_user_id:r.user_id;
+   if(!isUuid(outro))return; if(!S.chats[outro])S.chats[outro]={unread:0,msgs:[]};
+   const mid='sb'+r.id; if(S.chats[outro].msgs.some(m=>m._id===mid))return;
+   S.chats[outro].msgs.push({de:r.user_id===session.user.id?'eu':'eles',t:d.t||'',_id:mid});});
+ }
+ if(Array.isArray(matchesR)){
+  const likesMe=new Set(matchesR.filter(r=>r.user_id!==session.user.id&&r.data&&r.data.target_user_id===session.user.id&&r.data.action==='like').map(r=>r.user_id));
+  matchesR.filter(r=>r.user_id===session.user.id&&r.data&&r.data.action==='like'&&likesMe.has(r.data.target_user_id))
+   .forEach(r=>{const id=r.data.target_user_id; S.matches=S.matches||[]; if(!S.matches.includes(id))S.matches.push(id);
+    S.chats=S.chats||{}; if(!S.chats[id])S.chats[id]={unread:0,msgs:[]};});
+ }
+}
+/* ---------- tela de conta real na abertura ---------- */
+function atualizarStatusConta(){
+ const el=document.getElementById('contaStatus'); if(!el)return;
+ el.textContent=session&&session.user?('✅ Conta conectada: '+session.user.email):'Conta real do FitClub (e-mail e senha). Fica logada até você sair.';
+ const b=document.getElementById('btnEntrarConta'); if(b)b.style.display=session?'none':'block';
+ const c=document.getElementById('btnCriarConta'); if(c)c.style.display=session?'none':'block';
+}
+function montarConta(){
+ const splashIn=document.querySelector('#splash .in'); if(!splashIn||document.getElementById('contaReal'))return;
+ const box=document.createElement('div'); box.id='contaReal';
+ box.style.cssText='margin-top:14px;background:rgba(10,3,24,.82);border:1.5px solid var(--line);border-radius:20px;padding:16px';
+ box.innerHTML=`<b>💜 Sua conta FitClub</b>
+ <p class="small mut" id="contaStatus" style="margin:6px 0 10px"></p>
+ <input id="contaEmail" type="email" inputmode="email" autocomplete="email" placeholder="Seu e-mail" style="margin-bottom:10px">
+ <input id="contaSenha" type="password" autocomplete="current-password" placeholder="Sua senha (mín. 6)" style="margin-bottom:12px">
+ <button class="btn" id="btnEntrarConta" onclick="fitclubEntrarConta()">Entrar na minha conta</button>
+ <button class="btn ghost" id="btnCriarConta" style="margin-top:10px" onclick="fitclubCriarConta()">Criar conta nova</button>
+ <button class="small" style="margin-top:10px;color:#e04dff" onclick="fitclubEsqueciSenha()">Esqueci minha senha</button>`;
+ splashIn.appendChild(box); atualizarStatusConta();
+ const social=document.querySelector('#splash .social');
+ if(social)social.style.display='none'; // Google/Facebook ainda não ligados: sem botão morto
+}
+function dadosConta(){
+ const email=(document.getElementById('contaEmail')||{}).value||'';
+ const senha=(document.getElementById('contaSenha')||{}).value||'';
+ if(!email.includes('@')){toast('Coloque seu e-mail 💌');return null;}
+ if(senha.length<6){toast('Senha com pelo menos 6 caracteres 🔑');return null;}
+ return {email:email.trim(),password:senha};
+}
+async function depoisDoLogin(msg){
+ localStorage.removeItem('fitclub_saiu'); atualizarStatusConta();
+ await sincronizarEstado(); await carregarDoServidor();
+ toast(msg);
+ if(S.profile&&typeof entrarApp==='function')entrarApp();
+ else if(typeof entrar==='function')entrar();
+}
+window.fitclubCriarConta=async function(){
+ const d=dadosConta(); if(!d)return; toast('Criando sua conta… 💜');
+ try{const r=await sb('/auth/v1/signup',{method:'POST',body:d});
+  if(r&&r.access_token){setSession(r); await depoisDoLogin('🎉 Conta criada! Bem-vinda ao FitClub!');}
+  else toast('Conta criada! Agora toque em Entrar 💜');
+ }catch(e){toast('Não deu: '+e.message);}
+};
+window.fitclubEntrarConta=async function(){
+ const d=dadosConta(); if(!d)return; toast('Entrando… 💜');
+ try{const r=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:d});
+  setSession(r); await depoisDoLogin('💜 Você entrou! Conta conectada.');
+ }catch(e){toast('E-mail ou senha não conferem. Confira e tente de novo.');}
+};
+window.fitclubEsqueciSenha=async function(){
+ const email=((document.getElementById('contaEmail')||{}).value||'').trim();
+ if(!email.includes('@'))return toast('Coloque seu e-mail primeiro 💌');
+ try{await sb('/auth/v1/recover',{method:'POST',body:{email,redirect_to:location.origin+location.pathname}});
+  toast('Enviamos um link para seu e-mail 📩');}catch(e){toast('Não deu: '+e.message);}
+};
+/* ---------- Match livre ---------- */
+function montarMatchLivre(){
+ const sec=document.getElementById('s-match'); if(!sec||document.getElementById('matchLivreBox'))return;
+ const box=document.createElement('div'); box.id='matchLivreBox'; box.className='card';
+ box.innerHTML=`<h3>💜 Match livre</h3>
+ <p class="mut small">Encontre perfis que combinem com seu objetivo ou estejam na mesma linha: motivação, treino junto ou namoro — você escolhe. Só maiores de 18 anos.</p>
+ <div class="chips" style="padding-bottom:0">
+ ${[['livre','✨ Livre'],['motivacao','🔥 Motivação'],['treino','🏋️ Treino junto'],['namoro','💘 Namoro']].map(([v,t])=>
+  `<button class="chip ${(S.matchIntent||'livre')===v?'on':''}" onclick="fitclubMatchIntent('${v}')">${t}</button>`).join('')}
+ </div>`;
+ sec.insertBefore(box,sec.children[1]||null);
+}
+window.fitclubMatchIntent=function(v){S.matchIntent=v; save(); const b=document.getElementById('matchLivreBox'); if(b)b.remove(); montarMatchLivre(); agendarSync();};
+/* ---------- ligações com o app existente ---------- */
+const _save=window.save;
+if(typeof _save==='function'){window.save=function(){_save(); agendarSync();};}
+const _sair=window.sair;
+window.sair=function(){
+ const antiga=session; setSession(null);
+ if(antiga&&antiga.access_token){session=antiga; sb('/auth/v1/logout',{method:'POST'}).catch(()=>{}); session=null;}
+ if(_sair)_sair(); atualizarStatusConta();
+};
+// publicar post/story também sobe para o servidor
+let postsConhecidos=new Set(((window.S&&S.posts)||[]).map(p=>p.id));
+let storiesConhecidos=((window.S&&S.stories)||[]).length;
+setInterval(async()=>{
+ if(!session)return;
+ try{
+  for(const p of (S.posts||[])){
+   if(postsConhecidos.has(p.id)||p._sb)continue; postsConhecidos.add(p.id);
+   await sb('/rest/v1/community_posts',{method:'POST',prefer:'return=minimal',
+    body:{user_id:session.user.id,data:{u:p.u,txt:String(p.txt||'').replace(/<[^>]+>/g,''),img:(p.img&&p.img.length<200000)?p.img:'',likes:p.likes||0}}});
+  }
+  const sts=S.stories||[];
+  if(sts.length>storiesConhecidos){
+   for(const st of sts.slice(storiesConhecidos)){
+    await sb('/rest/v1/community_stories',{method:'POST',prefer:'return=minimal',
+     body:{user_id:session.user.id,data:{nome:S.nome,txt:st.txt||'',img:(st.img&&st.img.length<200000)?st.img:''}}});
+   }
+  }
+  storiesConhecidos=sts.length;
+ }catch(e){console.warn('FitClub post sync',e.message)}
+},4000);
+// mensagem para pessoa real vai para o servidor, sem resposta simulada
+const _enviarMsg=window.enviarMsg;
+window.enviarMsg=function(){
+ if(session&&isUuid(window.chatAtual)){
+  const inp=document.getElementById('chatIn'),t=inp.value.trim(); if(!t)return;
+  S.chats[chatAtual].msgs.push({de:'eu',t}); inp.value=''; save();
+  if(typeof renderChat==='function')renderChat();
+  sb('/rest/v1/community_messages',{method:'POST',prefer:'return=minimal',
+   body:{user_id:session.user.id,data:{to_user_id:chatAtual,t}}})
+   .then(()=>sb('/rest/v1/community_notifications',{method:'POST',prefer:'return=minimal',
+    body:{user_id:session.user.id,data:{to_user_id:chatAtual,tipo:'mensagem',txt:S.nome+' mandou uma mensagem 💬'}}}).catch(()=>{}))
+   .catch(e=>toast('Mensagem guardada no aparelho; servidor: '+e.message));
+  return;
+ }
+ if(_enviarMsg)_enviarMsg();
+};
+// match com pessoa real: registra e só comemora se for mútuo
+const _matchAcao=window.matchAcao;
+window.matchAcao=async function(id,gostou,superM){
+ if(session&&isUuid(id)){
+  S.matchSeen=S.matchSeen||{}; S.matchSeen[id]=gostou?'like':'pass'; save();
+  try{
+   await sb('/rest/v1/community_matches',{method:'POST',prefer:'return=minimal',
+    body:{user_id:session.user.id,data:{target_user_id:id,action:gostou?'like':'pass',super:!!superM,intent:S.matchIntent||'livre'}}});
+   if(gostou){
+    const outro=await sb('/rest/v1/community_matches?select=user_id,data&user_id=eq.'+id);
+    const mutuo=(outro||[]).some(r=>r.data&&r.data.target_user_id===session.user.id&&r.data.action==='like');
+    if(mutuo){S.matches=S.matches||[]; if(!S.matches.includes(id))S.matches.push(id);
+     S.chats=S.chats||{}; if(!S.chats[id])S.chats[id]={unread:1,msgs:[]}; save();
+     const p=typeof person==='function'?person(id):null;
+     const mt=document.getElementById('matchModalTxt'); if(mt&&p)mt.textContent='Você e '+p.n+' combinaram! 💜';
+     const mm=document.getElementById('matchModal'); if(mm)mm.classList.add('on');
+    }else toast('💜 Interesse enviado! Se a pessoa também curtir, dá Match Fitness.');
+   }
+  }catch(e){toast('Guardado no aparelho; servidor: '+e.message);}
+  if(typeof renderMatch==='function')renderMatch();
+  return;
+ }
+ if(_matchAcao)_matchAcao(id,gostou,superM);
+};
+// denúncia também vai para a fila de moderação do servidor
+const _denunciar=window.denunciarSpam;
+window.denunciarSpam=function(alvo,tipo){
+ if(_denunciar)_denunciar(alvo,tipo);
+ if(session)sb('/rest/v1/community_reports',{method:'POST',prefer:'return=minimal',
+  body:{user_id:session.user.id,data:{alvo:String(alvo),tipo:String(tipo),status:'pendente'}}}).catch(()=>{});
+};
+// excluir conta de verdade no servidor
+window.fitclubExcluirContaServidor=async function(){
+ if(!session)return false;
+ try{await sb('/rest/v1/rpc/delete_my_fitclub_account',{method:'POST',body:{}}); setSession(null); return true;}
+ catch(e){toast('Não deu para excluir no servidor: '+e.message); return false;}
+};
+document.addEventListener('DOMContentLoaded',()=>{montarConta(); montarMatchLivre();});
+montarConta(); montarMatchLivre();
+if(session){refreshSession().then(ok=>{if(ok)carregarDoServidor(); atualizarStatusConta();});}
+window.__fitclubV10={sb,carregarDoServidor,sincronizarEstado,get session(){return session}};
+})();
+
 </script></body></html>
