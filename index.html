@@ -1705,7 +1705,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
     </div></div>
-    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">🌍 Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
+    <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▾</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
         <span class="pill on" id="appLang-pt" onclick="setIdiomaApp('pt')">🇧🇷 Português</span>
         <span class="pill" id="appLang-en" onclick="setIdiomaApp('en')">🇺🇸 English</span>
@@ -2055,7 +2055,7 @@ var I18N = {
   revisao_titulo:'Revisão inteligente', revisao_sub:'Repetição espaçada — 1, 7 e 21 dias',
   erros_titulo:'Caderno de erros', erros_sub:'Anote e revise o que você errou', ph_ematerial:'Matéria ex: Direito Constitucional',
   ph_etexto:'O que você errou e por quê?', erros_add_btn:'➕ Adicionar erro',
-  trad_titulo:'Tradutor', app_idioma_h:'🌍 Idioma do aplicativo', app_idioma_sub:'Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.',
+  trad_titulo:'Tradutor', app_idioma_h:'Idioma do aplicativo', app_idioma_sub:'Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.',
   trad_texto_h:'✍️ Tradutor de texto', trad_de:'De', trad_inverter:'⇄ Inverter idiomas', trad_para:'Para', ph_tradin:'Digite o texto para traduzir...',
   trad_btn:'🌐 Traduzir', trad_resultado:'Tradução', trad_placeholder:'A tradução aparece aqui.',
   trad_nota:'Precisa de internet no aparelho.',
@@ -2115,7 +2115,7 @@ var I18N = {
   revisao_titulo:'Smart review', revisao_sub:'Spaced repetition — 1, 7 and 21 days',
   erros_titulo:'Mistake notebook', erros_sub:'Write down and review your mistakes', ph_ematerial:'Subject e.g. Constitutional Law',
   ph_etexto:'What did you get wrong and why?', erros_add_btn:'➕ Add mistake',
-  trad_titulo:'Translator', app_idioma_h:'🌍 App language', app_idioma_sub:'Change the whole interface language — great for people who speak another language.',
+  trad_titulo:'Translator', app_idioma_h:'App language', app_idioma_sub:'Change the whole interface language — great for people who speak another language.',
   trad_texto_h:'✍️ Text translator', trad_de:'From', trad_inverter:'⇄ Swap languages', trad_para:'To', ph_tradin:'Type the text to translate...',
   trad_btn:'🌐 Translate', trad_resultado:'Translation', trad_placeholder:'The translation appears here.',
   trad_nota:'Needs internet on the device.',
@@ -2175,7 +2175,7 @@ var I18N = {
   revisao_titulo:'Repaso inteligente', revisao_sub:'Repetición espaciada — 1, 7 y 21 días',
   erros_titulo:'Cuaderno de errores', erros_sub:'Anota y repasa lo que te equivocaste', ph_ematerial:'Materia ej: Derecho Constitucional',
   ph_etexto:'¿Qué te equivocaste y por qué?', erros_add_btn:'➕ Agregar error',
-  trad_titulo:'Traductor', app_idioma_h:'🌍 Idioma de la app', app_idioma_sub:'Cambia el idioma de toda la interfaz — ideal para quien habla otro idioma.',
+  trad_titulo:'Traductor', app_idioma_h:'Idioma de la app', app_idioma_sub:'Cambia el idioma de toda la interfaz — ideal para quien habla otro idioma.',
   trad_texto_h:'✍️ Traductor de texto', trad_de:'De', trad_inverter:'⇄ Invertir idiomas', trad_para:'A', ph_tradin:'Escribe el texto a traducir...',
   trad_btn:'🌐 Traducir', trad_resultado:'Traducción', trad_placeholder:'La traducción aparece aquí.',
   trad_nota:'Necesita internet en el dispositivo.',
@@ -7497,7 +7497,7 @@ async function qbBuscar(){
   candidatas=candidatas.slice().sort(function(){return Math.random()-0.5;});
   /* Folga para descartar enunciado truncado sem encurtar a rodada. */
   if(isFinite(qtd)) candidatas=candidatas.slice(0,Math.min(candidatas.length,qtd*3+10));
-  if(st) st.textContent='Buscando '+candidatas.length.toLocaleString('pt-BR')+' questão(ões) que batem com os filtros...';
+  if(st) st.textContent='Buscando '+(isFinite(qtd)?qtd.toLocaleString('pt-BR')+' ':'')+'questão(ões) que batem com os filtros...';
   var onlineIds=candidatas.filter(function(m){return m.origem==='online'&&m.id!=null;}).map(function(m){return m.id;});
   var onlinePorId={};
   if(onlineIds.length){
@@ -8391,7 +8391,7 @@ function renderResumos(){
     var pn=nomePasta('resumos', r.pastaId);
     return '<div class="card"><div class="list-item" style="margin-top:0"><b>'+escapeHtml(r.titulo)+'</b>'+
       '<div class="muted" style="margin:6px 0">'+r.data+(r.origem==='upload'?' · 📁 arquivo enviado':'')+(pn?' · 📁 '+escapeHtml(pn):'')+'</div>'+
-      '<div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(r.texto)+'</div>'+
+      '<div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(String(r.texto||'').replace(/\\\*/g,'').replace(/\*\*([^*]+)\*\*/g,'$1'))+'</div>'+
       '<button type="button" style="width:100%;margin-top:12px;background:var(--teal);color:#fff;border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer" onclick="criarMapaMentalResumo('+r.id+')">🧠 '+(r.mapaMental?'Atualizar mapa mental':'Transformar resumo em mapa mental')+'</button>'+
       (r.mapaMental?renderMapaMentalHTML(r.mapaMental):'')+
       '<div class="actionrow"><span class="mini" onclick="editarResumo('+r.id+')">'+T('acao_editar')+'</span>'+
@@ -14363,7 +14363,7 @@ function l3FilaRevisao(){
   try{ (typeof revisoesPendentes==='function'?revisoesPendentes():[]).forEach(function(r){
     if(vistos[r.id]) return; vistos[r.id]=1;
     var tipo=/^marcacao-pdf/.test(r.id)?'pdf':(/^erro-questao/.test(r.id)?'erro':'crono');
-    itens.push({tipo:tipo,icone:tipo==='pdf'?'📌':(tipo==='erro'?'🚨':'📚'),titulo:r.materia,sub:r.topico+(r.atrasada?' · atrasada':''),id:r.id,atrasada:!!r.atrasada});
+    itens.push({tipo:tipo,icone:tipo==='pdf'?'📌':(tipo==='erro'?'🚨':'📚'),titulo:String(r.materia||'').replace(/^📌\s*/,'').replace(/^🚨\s*/,''),sub:r.topico+(r.atrasada?' · atrasada':''),id:r.id,atrasada:!!r.atrasada});
   }); }catch(e){}
   var flashDue=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); });
   if(flashDue.length) itens.push({tipo:'flash',icone:'🧠',titulo:'Flashcards para revisar hoje',sub:flashDue.length+' card(s) vencendo hoje',qtd:flashDue.length});
