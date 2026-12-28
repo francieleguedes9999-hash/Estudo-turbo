@@ -81,6 +81,9 @@ section{display:none;animation:fade .25s}section.on{display:block}
 .cover{width:100%;height:170px;object-fit:cover;border-radius:22px}
 .glasses{display:flex;gap:8px;flex-wrap:wrap}.glass{font-size:30px;opacity:.25;filter:grayscale(1)}.glass.full{opacity:1;filter:none}
 .timer{font-size:52px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(161,0,255,.8)}
+.langbar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}.langbtn{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:rgba(15,5,35,.85);font-weight:900;color:var(--mut)}.langbtn.on{background:linear-gradient(90deg,#6d00e8,#c400ff);color:#fff}
+.qopt{display:block;width:100%;text-align:left;padding:16px;margin:10px 0;border-radius:18px;background:var(--card);border:1.5px solid var(--line);font-weight:800;font-size:17px}.qopt.on{border-color:#e000ff;background:linear-gradient(90deg,#3a1470,#6d00e8)}
+.foodrow{display:flex;align-items:center;gap:10px;width:100%;padding:12px 4px;border-bottom:1px solid #2a1550;text-align:left}
 </style></head><body>
 
 <div id="splash"><div class="bg"></div><div class="shade"></div><div class="in">
@@ -351,4 +354,239 @@ function tools(){const t=[['🏋️','Treinos','treinos'],['🍎','Nutrição','
 ['⏰','Jejum Intermitente','nutricao'],['🏃','Atividades (GPS)','treinos'],['▶️','Vídeos','feed'],['❤️','Saúde','progresso']];
 $('tools').innerHTML=t.map(x=>`<button class="card tool" onclick="go('${x[2]}')"><span class="ic">${x[0]}</span><span class="small">${x[1]}</span></button>`).join('')}
 render();
+</script><script src="alimentos.js"></script>
+<script>
+/* FitClub v2 — onboarding, trilíngue, nutrição 1209, correções */
+const I18N={
+en:{'A Rede Social Fitness':'The Fitness Social Network','Conecte-se com pessoas fitness':'Connect with fitness people','Treinos para todos os níveis':'Workouts for every level','Nutrição e calorias':'Nutrition and calories','Desafios e ranking':'Challenges and ranking','Saúde, metas e evolução':'Health, goals and progress','Entrar / Criar Conta':'Sign in / Create account','Conecte-se. Evolua. Conquiste.':'Connect. Evolve. Conquer.','Foco hoje, resultados sempre!':'Focus today, results always!','Seu objetivo':'Your goal','Emagrecer':'Lose weight','Seu Plano de Treino':'Your Workout Plan','Ver mais ›':'See more ›','Treino Superior':'Upper Body Workout','30 min • Iniciante':'30 min • Beginner','▶ Iniciar Treino':'▶ Start Workout','Seus Módulos':'Your Modules','Treinos':'Workouts','Calorias':'Calories','Nutrição':'Nutrition','Progresso':'Progress','Início':'Home','Feed':'Feed','Ranking':'Ranking','Perfil':'Profile','Planos de Treino':'Workout Plans','Todos':'All','Em Casa':'At Home','Academia':'Gym','Seu Progresso 📊':'Your Progress 📊','Geral':'General','Passos':'Steps','Peso Atual':'Current Weight','Suas Conquistas':'Your Achievements','Ferramentas Fitness':'Fitness Tools','Comunidade FitClub':'FitClub Community','Sair':'Sign out','Nova publicação 📸':'New post 📸','Publicar':'Publish','Cancelar':'Cancel','passos':'steps','atividade':'activity','Meta:':'Goal:'},
+es:{'A Rede Social Fitness':'La Red Social Fitness','Conecte-se com pessoas fitness':'Conéctate con personas fitness','Treinos para todos os níveis':'Entrenamientos para todos los niveles','Nutrição e calorias':'Nutrición y calorías','Desafios e ranking':'Desafíos y ranking','Saúde, metas e evolução':'Salud, metas y evolución','Entrar / Criar Conta':'Entrar / Crear cuenta','Conecte-se. Evolua. Conquiste.':'Conéctate. Evoluciona. Conquista.','Foco hoje, resultados sempre!':'¡Enfoque hoy, resultados siempre!','Seu objetivo':'Tu objetivo','Emagrecer':'Bajar de peso','Seu Plano de Treino':'Tu Plan de Entrenamiento','Ver mais ›':'Ver más ›','Treino Superior':'Entrenamiento Superior','30 min • Iniciante':'30 min • Principiante','▶ Iniciar Treino':'▶ Iniciar entrenamiento','Seus Módulos':'Tus Módulos','Treinos':'Entrenamientos','Calorias':'Calorías','Nutrição':'Nutrición','Progresso':'Progreso','Início':'Inicio','Feed':'Feed','Ranking':'Ranking','Perfil':'Perfil','Planos de Treino':'Planes de Entrenamiento','Todos':'Todos','Em Casa':'En Casa','Academia':'Gimnasio','Seu Progresso 📊':'Tu Progreso 📊','Geral':'General','Passos':'Pasos','Peso Atual':'Peso Actual','Suas Conquistas':'Tus Logros','Ferramentas Fitness':'Herramientas Fitness','Comunidade FitClub':'Comunidad FitClub','Sair':'Salir','Nova publicação 📸':'Nueva publicación 📸','Publicar':'Publicar','Cancelar':'Cancelar','passos':'pasos','atividade':'actividad','Meta:':'Meta:'}};
+const T=(pt,en,es)=>S.lang==='en'?en:S.lang==='es'?es:pt;
+S.lang=S.lang||'pt';S.meta=S.meta||600;S.aguaMeta=S.aguaMeta||8;S.saved=S.saved||{};S.comments=S.comments||{};
+const hoje=new Date().toISOString().slice(0,10);
+if(S.dia!==hoje){S.dia=hoje;if(S.profile){S.kcal=0;S.steps=0;S.agua=0;S.meals=[]}save()}
+function aplicarIdioma(){
+ document.documentElement.lang=S.lang==='pt'?'pt-BR':S.lang;
+ const map=I18N[S.lang]||{};const rev={};
+ Object.values(I18N).forEach(m=>Object.entries(m).forEach(([pt,tr])=>rev[tr]=pt));
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(n=>{
+  const raw=n.textContent,trim=raw.trim();if(!trim||/\d/.test(trim))return;
+  if(n.parentElement&&n.parentElement.closest('#quizSheet,#foodResults,#meals,#posts,#planos,#treinoBox,#rankList'))return;
+  const pt=rev[trim]||trim;
+  const alvo=S.lang==='pt'?pt:(map[pt]||pt);
+  if(alvo!==trim)n.textContent=raw.replace(trim,alvo);
+ });
+ document.querySelectorAll('.langbtn').forEach(b=>b.classList.toggle('on',b.dataset.lang===S.lang));
+}
+function setLang(l){S.lang=l;save();aplicarIdioma();render();toast(l==='pt'?'🇧🇷 Português':l==='en'?'🇺🇸 English':'🇪🇸 Español')}
+/* splash: idiomas + e-mail funciona */
+(function(){
+ const bar=document.createElement('div');bar.className='langbar';
+ bar.innerHTML=['pt','en','es'].map(l=>`<button class="langbtn" data-lang="${l}" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join('');
+ document.querySelector('#splash .in').prepend(bar);
+ const mail=document.querySelector('.social button[title="E-mail"]'); if(mail)mail.onclick=()=>entrar();
+ const nome=$('nome'); if(S.nome&&S.profile)nome.value=S.nome;
+})();
+/* ---------- Perguntas melhores (onboarding) ---------- */
+let qStep=0,qData={};
+const PERGUNTAS=[
+ {k:'nome',t:()=>T('Como você se chama?','What is your name?','¿Cómo te llamas?'),type:'text',ph:'Franciele'},
+ {k:'objetivo',t:()=>T('Qual é seu objetivo principal?','What is your main goal?','¿Cuál es tu objetivo principal?'),opts:[['emagrecer','🔥 Emagrecer','🔥 Lose weight','🔥 Bajar de peso'],['musculo','💪 Ganhar músculo','💪 Build muscle','💪 Ganar músculo'],['condicionamento','🏃 Condicionamento','🏃 Fitness','🏃 Condición física'],['saude','❤️ Saúde e bem-estar','❤️ Health','❤️ Salud']]},
+ {k:'sexo',t:()=>T('Sexo biológico (para calcular calorias)','Biological sex (for calorie math)','Sexo biológico (para calorías)'),opts:[['f','Feminino','Female','Femenino'],['m','Masculino','Male','Masculino']]},
+ {k:'idade',t:()=>T('Sua idade','Your age','Tu edad'),type:'number',ph:'30'},
+ {k:'altura',t:()=>T('Sua altura (cm)','Your height (cm)','Tu altura (cm)'),type:'number',ph:'165'},
+ {k:'peso',t:()=>T('Seu peso atual (kg)','Current weight (kg)','Peso actual (kg)'),type:'number',ph:'71,5'},
+ {k:'metaPeso',t:()=>T('Peso que quer alcançar (kg)','Goal weight (kg)','Peso meta (kg)'),type:'number',ph:'65'},
+ {k:'atividade',t:()=>T('Como é seu dia a dia?','How active is your day?','¿Cómo es tu día a día?'),opts:[['1.2','🪑 Sentada a maior parte','🪑 Mostly seated','🪑 Sentada casi todo el día'],['1.375','🚶 Leve, caminho um pouco','🚶 Light activity','🚶 Actividad ligera'],['1.55','🏃 Moderado, me movimento','🏃 Moderate','🏃 Moderado'],['1.725','🔥 Muito ativo','🔥 Very active','🔥 Muy activo']]},
+ {k:'nivel',t:()=>T('Seu nível de treino','Your training level','Tu nivel de entrenamiento'),opts:[['iniciante','🌱 Iniciante','🌱 Beginner','🌱 Principiante'],['intermediario','💪 Intermediário','💪 Intermediate','💪 Intermedio'],['avancado','🏆 Avançado','🏆 Advanced','🏆 Avanzado']]},
+ {k:'dias',t:()=>T('Quantos dias por semana quer treinar?','How many days a week?','¿Cuántos días por semana?'),opts:[['3','3 dias','3 days','3 días'],['4','4 dias','4 days','4 días'],['5','5 dias','5 days','5 días'],['6','6 dias','6 days','6 días']]},
+ {k:'local',t:()=>T('Onde você treina?','Where do you train?','¿Dónde entrenas?'),opts:[['casa','🏠 Em casa','🏠 At home','🏠 En casa'],['academia','🏋️ Academia','🏋️ Gym','🏋️ Gimnasio'],['ambos','🔀 Os dois','🔀 Both','🔀 Ambos']]},
+ {k:'equip',t:()=>T('O que você tem para treinar?','What equipment do you have?','¿Qué equipo tienes?'),opts:[['nenhum','🤸 Só o corpo','🤸 Bodyweight only','🤸 Solo el cuerpo'],['halteres','🏋️ Halteres/elásticos','🏋️ Dumbbells/bands','🏋️ Mancuernas/bandas'],['completo','🏟️ Academia completa','🏟️ Full gym','🏟️ Gimnasio completo']]},
+ {k:'restricao',t:()=>T('Alguma limitação ou dor?','Any limitation or pain?','¿Alguna limitación o dolor?'),opts:[['nenhuma','✅ Nenhuma','✅ None','✅ Ninguna'],['joelho','🦵 Joelho','🦵 Knee','🦵 Rodilla'],['costas','🧍 Costas/lombar','🧍 Back','🧍 Espalda'],['ombro','💪 Ombro','💪 Shoulder','💪 Hombro']]},
+ {k:'refeicoes',t:()=>T('Quantas refeições por dia?','Meals per day?','¿Comidas por día?'),opts:[['3','3 refeições','3 meals','3 comidas'],['4','4 refeições','4 meals','4 comidas'],['5','5+ refeições','5+ meals','5+ comidas']]}
+];
+function abrirPerguntas(){qStep=0;qData={...(S.profile||{})};
+ let m=$('quizModal');if(!m){m=document.createElement('div');m.id='quizModal';m.className='modal';m.innerHTML='<div class="sheet" id="quizSheet"></div>';document.body.appendChild(m)}
+ m.classList.add('on');desenharPergunta()}
+function desenharPergunta(){
+ const q=PERGUNTAS[qStep],pct=Math.round(qStep/PERGUNTAS.length*100);
+ let corpo='';
+ if(q.opts)corpo=q.opts.map(o=>`<button class="qopt ${qData[q.k]==o[0]?'on':''}" onclick="responder('${q.k}','${o[0]}')">${S.lang==='en'?o[2]:S.lang==='es'?o[3]:o[1]}</button>`).join('');
+ else corpo=`<input id="qInput" type="${q.type}" inputmode="${q.type==='number'?'decimal':'text'}" placeholder="${q.ph}" value="${qData[q.k]||''}" style="font-size:20px;text-align:center">
+ <button class="btn" style="margin-top:14px" onclick="responderInput('${q.k}')">${T('Continuar ›','Continue ›','Continuar ›')}</button>`;
+ $('quizSheet').innerHTML=`<div class="logo" style="font-size:26px;text-align:center">🏋️ Fit<b>Club</b></div>
+ <div class="bar" style="margin:16px 0"><i style="width:${pct}%"></i></div>
+ <p class="mut small" style="text-align:center">${qStep+1} / ${PERGUNTAS.length}</p>
+ <h2 style="text-align:center">${q.t()}</h2>${corpo}
+ ${qStep>0?`<button class="btn ghost" style="margin-top:12px" onclick="qStep--;desenharPergunta()">${T('‹ Voltar','‹ Back','‹ Volver')}</button>`:''}`;
+ const inp=$('qInput');if(inp){inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')responderInput(q.k)}}}
+function responder(k,v){qData[k]=v;proxima()}
+function responderInput(k){const v=$('qInput').value.trim();if(!v)return toast(T('Preencha para continuar 💪','Fill in to continue 💪','Completa para continuar 💪'));qData[k]=v;proxima()}
+function proxima(){qStep++;if(qStep<PERGUNTAS.length)desenharPergunta();else finalizarPerguntas()}
+function finalizarPerguntas(){
+ const peso=parseFloat(String(qData.peso).replace(',','.'))||70,alt=+qData.altura||165,idade=+qData.idade||30;
+ let bmr=10*peso+6.25*alt-5*idade+(qData.sexo==='m'?5:-161);
+ let tdee=bmr*(+qData.atividade||1.375);
+ let meta=Math.round(tdee+(qData.objetivo==='emagrecer'?-450:qData.objetivo==='musculo'?300:0));
+ meta=Math.max(1200,meta);
+ const primeiraVez=!S.profile;S.profile=qData;S.nome=(qData.nome||'Franciele').split(' ')[0];S.meta=meta;
+ S.aguaMeta=Math.max(6,Math.round(peso*35/250));S.passosMeta=qData.objetivo==='emagrecer'?10000:8000;
+ if(primeiraVez){S.kcal=0;S.steps=0;S.agua=0;S.meals=[];S.treinos=0;S.pesos=[peso]}else if(S.pesos[S.pesos.length-1]!==peso)S.pesos.push(peso);
+ S.objetivo=qData.objetivo;save();$('quizModal').classList.remove('on');
+ entrarApp();toast(`🎯 ${T('Sua meta','Your goal','Tu meta')}: ${meta} kcal/${T('dia','day','día')} • ${S.aguaMeta} ${T('copos de água','glasses of water','vasos de agua')}`)}
+function entrarApp(){$('splash').style.display='none';$('app').style.display='block';$('nav').style.display='block';render();aplicarIdioma()}
+function entrar(){const n=$('nome').value.trim();if(n)S.nome=n.split(' ')[0];
+ if(!S.profile){qData.nome=n||S.nome;abrirPerguntas();return}
+ save();entrarApp();toast('💪 '+T('Bem-vinda ao FitClub, ','Welcome to FitClub, ','Bienvenida a FitClub, ')+S.nome+'!')}
+/* ---------- Nutrição: 1.209 alimentos + manual ---------- */
+let alimentoSel=null;
+(function(){
+ const cards=document.querySelectorAll('#s-nutricao .card');
+ const alvo=[...cards].find(c=>c.textContent.includes('Registrar refeição'));
+ if(!alvo)return;
+ alvo.innerHTML=`<h3>🍽️ ${T('Registrar refeição','Log a meal','Registrar comida')}</h3>
+ <input id="foodSearch" placeholder="${T('Buscar alimento ou marca…','Search food or brand…','Buscar alimento o marca…')}" style="margin:10px 0" oninput="buscarComida(this.value)">
+ <div id="foodResults"></div>
+ <div id="foodSel" style="display:none;margin-top:10px"><b id="foodSelNome"></b><p class="mut small" id="foodSelInfo"></p>
+ <div class="row"><input id="foodGramas" type="number" inputmode="numeric" value="100" oninput="previewComida()">
+ <span class="mut">g/ml</span><b id="foodKcalPreview" style="white-space:nowrap"></b></div>
+ <button class="btn" style="margin-top:10px" onclick="adicionarComida()">${T('Adicionar','Add','Agregar')}</button></div>
+ <hr style="border-color:#2a1550;margin:16px 0">
+ <p class="mut small">${T('Não encontrou? Coloque você mesma:','Not found? Add it yourself:','¿No lo encuentras? Agrégalo tú:')}</p>
+ <input id="mealName" placeholder="${T('Alimento','Food','Alimento')}" style="margin:8px 0">
+ <div class="row"><input id="mealKcal" type="number" inputmode="numeric" placeholder="kcal">
+ <button class="btn small" onclick="refeicao()">${T('Adicionar','Add','Agregar')}</button></div>
+ <div id="meals" style="margin-top:12px"></div>
+ <p class="mut small" id="foodAviso"></p>`;
+})();
+function buscarComida(q){
+ const box=$('foodResults');if(!q.trim()){box.innerHTML='';return}
+ const res=(window.buscarAlimentoFitClub?buscarAlimentoFitClub(q):[]).slice(0,30);
+ box.innerHTML=res.map(a=>`<button class="foodrow" onclick="selecionarComida('${a.id}')">
+  <span class="grow" style="text-align:left"><b>${a.nome[S.lang]||a.nome.pt}</b>${a.marca?` <span class="mut small">• ${a.marca}</span>`:''}<br>
+  <span class="mut small">${a.kcal100} kcal/100g • P ${a.proteina100}g • C ${a.carbo100}g • G ${a.gordura100}g</span></span><span>›</span></button>`).join('')
+  ||`<p class="mut small">${T('Nada encontrado. Use o manual abaixo 👇','Nothing found. Use manual below 👇','Nada encontrado. Usa el manual 👇')}</p>`;
+}
+function selecionarComida(id){alimentoSel=FITCLUB_ALIMENTOS.alimentos.find(a=>a.id===id);if(!alimentoSel)return;
+ $('foodSel').style.display='block';$('foodSelNome').textContent=alimentoSel.nome[S.lang]||alimentoSel.nome.pt;
+ $('foodGramas').value=alimentoSel.porcaoG||100;previewComida()}
+function previewComida(){if(!alimentoSel)return;const g=+$('foodGramas').value||0,c=calcularAlimentoFitClub(alimentoSel,g);
+ $('foodSelInfo').textContent=`${alimentoSel.kcal100} kcal/100g`;
+ $('foodKcalPreview').textContent=`= ${c.kcal} kcal`}
+function adicionarComida(){if(!alimentoSel)return;const g=+$('foodGramas').value||0;if(g<=0)return toast('Quantidade?');
+ const c=calcularAlimentoFitClub(alimentoSel,g);
+ S.meals.unshift({n:(alimentoSel.nome[S.lang]||alimentoSel.nome.pt)+` (${g}g)`,k:c.kcal,p:c.proteina,c:c.carbo,g:c.gordura});
+ S.kcal+=c.kcal;save();render();toast(`🍽️ +${c.kcal} kcal`)}
+function apagarMeal(i){S.kcal=Math.max(0,S.kcal-S.meals[i].k);S.meals.splice(i,1);save();render()}
+/* render corrigido: meta pessoal, macros, acima/abaixo */
+const _renderBase=render;
+render=function(){
+ document.querySelectorAll('.uname').forEach(e=>e.textContent=S.nome);
+ const meta=S.meta||600,p=Math.min(100,S.kcal/meta*100);
+ $('kcalNum').textContent=S.kcal;$('kcalNut').textContent=S.kcal;$('stepsNum').textContent=fmt(S.steps);
+ const metaEl=document.querySelector('.ring .c .mut');if(metaEl)metaEl.innerHTML=`kcal<br>${T('Meta','Goal','Meta')}: ${meta} kcal`;
+ $('ringKcal').style.strokeDashoffset=402-402*p/100;$('kcalBar').style.width=p+'%';
+ const dif=S.kcal-meta;
+ $('kcalFalta').innerHTML=dif>0?`⚠️ ${T('Você ultrapassou a meta em','You went over by','Superaste la meta por')} <b>${dif} kcal</b>`
+  :dif===0?`🎉 ${T('Você bateu a meta!','You hit your goal!','¡Alcanzaste tu meta!')}`
+  :`${T('Faltam','Remaining','Faltan')} <b>${-dif} kcal</b> ${T('para a meta','to your goal','para la meta')} 💪`;
+ const nutTit=document.querySelector('#s-nutricao .card .row b');if(nutTit)nutTit.innerHTML=`<span id="kcalNut">${S.kcal}</span> / ${meta} kcal`;
+ $('glasses').innerHTML=Array.from({length:S.aguaMeta||8},(_,i)=>`<span class="glass ${i<S.agua?'full':''}">💧</span>`).join('');
+ const mp=S.meals.reduce((a,m)=>({p:a.p+(m.p||0),c:a.c+(m.c||0),g:a.g+(m.g||0)}),{p:0,c:0,g:0});
+ $('meals').innerHTML=(S.meals.length?`<p class="small"><b>${T('Hoje','Today','Hoy')}: ${S.kcal} kcal</b> • P ${mp.p.toFixed(0)}g • C ${mp.c.toFixed(0)}g • G ${mp.g.toFixed(0)}g</p>`:'')
+  +S.meals.map((m,i)=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid #2a1550"><span>🍽️ ${m.n}</span><span><b>${m.k} kcal</b> <button onclick="apagarMeal(${i})" aria-label="x">🗑️</button></span></div>`).join('')
+  ||`<p class="mut small">${T('Nenhuma refeição registrada ainda hoje.','No meals logged today.','Sin comidas registradas hoy.')}</p>`;
+ const av=$('foodAviso');if(av&&window.FITCLUB_TEXTOS_NUTRICAO)av.textContent=FITCLUB_TEXTOS_NUTRICAO[S.lang].aviso;
+ const peso=S.pesos[S.pesos.length-1],ini=S.pesos[0];
+ $('pesoNum').textContent=peso.toFixed(1).replace('.',',')+' kg';$('peso2').textContent=$('pesoNum').textContent;
+ $('pesoDelta').textContent=(peso<ini?'↓ ':'↑ ')+(peso-ini).toFixed(1).replace('.',',')+' kg';
+ chart();posts();planos('todos');ranking();desafios();comunidades();tools();stories();
+ $('desafioBtn').textContent=S.desafio?'✔ '+T('Você está participando!','You are in!','¡Estás participando!'):T('Participar ›','Join ›','Participar ›');
+ aplicarIdioma();
+};
+function beber(){if(S.agua>=(S.aguaMeta||8))return toast('💧 '+T('Meta de água batida!','Water goal reached!','¡Meta de agua alcanzada!'));
+ S.agua++;save();render();toast('💧 +250 ml! '+((S.aguaMeta||8)-S.agua)+' '+T('copos faltando','glasses to go','vasos faltan'))}
+/* feed corrigido: avatar, comentários, compartilhar, salvar, foto */
+posts=function(){
+ const all=[...S.posts,...FEED];
+ $('posts').innerHTML=all.map(p=>`<article class="card post"><div class="ph row"><img class="avatar" src="${IMG.selfie}">
+ <div class="grow"><b>${p.u}</b><br><span class="mut small">${p.t}</span></div></div>
+ <img src="${p.img}"><div class="acts">
+ <button class="${S.liked[p.id]?'liked':''}" onclick="like('${p.id}')">${S.liked[p.id]?'❤️':'🤍'}</button>
+ <button onclick="comentar('${p.id}')">💬</button><button onclick="compartilhar('${p.id}')">↗️</button>
+ <span class="grow"></span><button onclick="salvarPost('${p.id}')">${S.saved[p.id]?'🔖':'🏷️'}</button></div>
+ <p style="padding:2px 16px 8px;margin:0"><b>${fmt(p.likes+(S.liked[p.id]?1:0))} ${T('curtidas','likes','me gusta')}</b> • ${p.com+((S.comments[p.id]||[]).length)} ${T('comentários','comments','comentarios')}<br>${p.txt}</p>
+ ${(S.comments[p.id]||[]).map(c=>`<p class="small" style="padding:0 16px 6px;margin:0">💬 <b>${S.nome}</b> ${c}</p>`).join('')}
+ <div style="height:8px"></div></article>`).join('')};
+function comentar(id){const c=prompt(T('Escreva um comentário 💬','Write a comment 💬','Escribe un comentario 💬'));if(!c)return;
+ (S.comments[id]=S.comments[id]||[]).push(c.replace(/</g,'&lt;'));save();posts();toast('💬 '+T('Comentário publicado!','Comment posted!','¡Comentario publicado!'))}
+function compartilhar(id){const txt='FitClub 💪 '+location.href;
+ if(navigator.share)navigator.share({title:'FitClub',text:txt}).catch(()=>{});
+ else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('🔗 Link copiado!'))}
+function salvarPost(id){S.saved[id]=!S.saved[id];save();posts();toast(S.saved[id]?'🔖 '+T('Salvo!','Saved!','¡Guardado!'):T('Removido dos salvos','Removed','Eliminado'))}
+stories=function(){const p=[['Seu Story','+'],['AnaFit','A'],['LucasTrainer','L'],['JuuFit','J'],['RafaRun','R'],['FitGirl','F']];
+ $('stories').innerHTML=p.map(x=>`<button class="story" onclick="verStory('${x[0]}')"><span class="av"><span>${x[1]}</span></span>${x[0]}</button>`).join('')};
+function verStory(n){if(n==='Seu Story'){novoPost();return}
+ let m=$('storyModal');if(!m){m=document.createElement('div');m.id='storyModal';m.className='modal';document.body.appendChild(m)}
+ m.innerHTML=`<div class="sheet" style="text-align:center"><img src="${IMG.woman}" style="width:100%;height:55vh;object-fit:cover;border-radius:20px">
+ <h2>${n}</h2><button class="btn" onclick="$('storyModal').classList.remove('on')">${T('Fechar','Close','Cerrar')}</button></div>`;
+ m.classList.add('on')}
+/* foto no post */
+(function(){const sheet=document.querySelector('#modal .sheet');if(!sheet)return;
+ const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id='postFoto';inp.style.margin='10px 0';
+ sheet.insertBefore(inp,sheet.querySelector('.btn'));
+ inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{window._postImg=r.result;toast('📸 Foto pronta!')};r.readAsDataURL(f)};
+ const old=publicarModal;publicarModal=function(){const t=$('modalTxt').value.trim()||'Treino de hoje concluído! 💪';
+  S.posts.unshift({id:'u'+Date.now(),u:S.nome+'Guedes',t:T('agora • Treino','now • Workout','ahora • Entrenamiento'),img:window._postImg||IMG.woman,txt:t.replace(/</g,'&lt;'),likes:0,com:0});
+  window._postImg=null;save();fecharModal();go('feed');posts();toast('📸 '+T('Publicado no feed!','Posted!','¡Publicado!'))};
+})();
+/* treinos distintos por plano + imagem corrigida */
+TREINOS.emagrecer={n:'🔥 Emagrecimento — Corpo Todo',kcal:320,ex:[['Agachamento','3 x 15',IMG.squat],['Flexão de Braço','3 x 10',IMG.plank],['Avanço','3 x 12 cada perna',IMG.lunge],['Prancha','3 x 40s',IMG.feed1]]};
+TREINOS.condicionamento={n:'🏃 Condicionamento',kcal:280,ex:[['Corrida no lugar','4 x 1 min',IMG.run],['Agachamento','3 x 15',IMG.squat],['Panturrilha em Pé','4 x 20',IMG.calf],['Prancha','3 x 40s',IMG.plank]]};
+TREINOS.desafio30={n:'🏆 Desafio 30 Dias — Dia 1',kcal:300,ex:[['Agachamento','3 x 15',IMG.squat],['Flexão','3 x 10',IMG.plank],['Elevação de Quadril','3 x 15',IMG.bridge],['Avanço','3 x 12',IMG.lunge]]};
+TREINOS.superior.kcal=260;TREINOS.inferior.kcal=300;
+planos=function(f){$('planos').innerHTML=PLANOS.filter(p=>f==='todos'||p.cat===f).map(p=>
+ `<button class="card plan" onclick="abrirTreino('${p.id==='hipertrofia'?'superior':p.id}')"><img src="${p.img}">
+ <span class="grow"><h3>${p.n}</h3><span class="mut small">${p.d}</span></span><span style="font-size:24px">›</span></button>`).join('')};
+abrirTreino=function(id){treinoAtual=TREINOS[id]||TREINOS.superior;exDone=new Set();go('treinos');
+ $('treinoBox').innerHTML=`<div class="card" style="padding:0;overflow:hidden"><img src="${IMG.woman}" class="heroimg" style="border-radius:0">
+ <div style="padding:16px"><h2 style="margin:0;font-style:italic">${treinoAtual.n}</h2>
+ <p class="mut">⏱️ 30 min • ${S.profile?S.profile.nivel:'Iniciante'} • ~${treinoAtual.kcal} kcal${S.profile&&S.profile.restricao!=='nenhuma'?' • ⚠️ '+T('adaptado à sua limitação','adapted to your limitation','adaptado a tu limitación'):''}</p>
+ ${treinoAtual.ex.map((e,i)=>`<div class="ex" id="ex${i}" style="padding:10px 0;border-bottom:1px solid #2a1550"><img src="${e[2]}">
+ <div class="grow"><h3>${e[0]}</h3><span class="mut small">${e[1]} ${T('repetições','reps','repeticiones')}</span></div>
+ <button class="play" onclick="fazerEx(${i},this)">▶</button></div>`).join('')}
+ <button class="btn" style="margin-top:16px" onclick="concluirTreino()">✔ ${T('Concluir Treino','Finish Workout','Terminar entrenamiento')}</button>
+ </div></div>`;$('treinoBox').scrollIntoView({behavior:'smooth'})};
+concluirTreino=function(){if(exDone.size<treinoAtual.ex.length)return toast(T('Faça todos os exercícios primeiro 💪 Faltam ','Finish all exercises first 💪 ','Termina todos los ejercicios 💪 ')+(treinoAtual.ex.length-exDone.size));
+ S.treinos=(S.treinos||0)+1;S.steps+=2500;save();render();
+ toast(`🏆 ${T('Treino concluído!','Workout done!','¡Entrenamiento listo!')} ~${treinoAtual.kcal} kcal ${T('queimadas','burned','quemadas')} 🔥`);go('inicio')};
+/* ranking com pontos reais dela */
+ranking=function(){const pts=(S.treinos||0)*120+Math.round(S.steps/10)+S.kcal;
+ const r=[['🥇','LucasTrainer',9840],['🥈','AnaFit',9210],['🥉','JuuFit',8760],['4','RafaRun',8100],['★',S.nome+'Guedes ('+T('você','you','tú')+')',pts]];
+ $('rankList').innerHTML=r.map(x=>`<div class="rank"><span class="pos">${x[0]}</span><img class="avatar" src="${IMG.selfie}">
+ <span class="grow"><b>${x[1]}</b></span><b style="color:#e04dff">${fmt(x[2])} pts</b></div>`).join('')};
+/* chips progresso e notificações e perfil */
+document.querySelectorAll('#s-progresso .chip').forEach(c=>{c.onclick=()=>{
+ document.querySelectorAll('#s-progresso .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+ if(c.textContent.includes('Treino'))go('treinos');else if(c.textContent.includes('Caloria'))go('nutricao');
+ else if(c.textContent.includes('Passo'))toast(`👣 ${fmt(S.steps)} / ${fmt(S.passosMeta||8000)} ${T('passos hoje','steps today','pasos hoy')}`)}});
+(function(){const bell=document.querySelector('.iconbtn');if(bell)bell.onclick=()=>{
+ let m=$('notifModal');if(!m){m=document.createElement('div');m.id='notifModal';m.className='modal';document.body.appendChild(m)}
+ m.innerHTML=`<div class="sheet"><h2>🔔 ${T('Notificações','Notifications','Notificaciones')}</h2>
+ <p>💪 AnaFit ${T('curtiu sua publicação','liked your post','le gustó tu publicación')}</p>
+ <p>🏆 ${T('Desafio da Semana começou!','Weekly Challenge started!','¡Desafío de la Semana empezó!')}</p>
+ <p>💧 ${T('Hora de beber água','Time to drink water','Hora de beber agua')}</p>
+ <button class="btn" onclick="$('notifModal').classList.remove('on')">${T('Fechar','Close','Cerrar')}</button></div>`;
+ m.classList.add('on')};
+ const perfil=document.querySelector('#s-perfil .btn.ghost');
+ if(perfil){const b=document.createElement('button');b.className='btn';b.style.marginTop='20px';
+  b.textContent='🎯 '+T('Refazer perguntas / minha meta','Redo questions / my goal','Rehacer preguntas / mi meta');
+  b.onclick=abrirPerguntas;perfil.parentNode.insertBefore(b,perfil)}
+ const lang=document.createElement('div');lang.className='langbar';lang.style.justifyContent='center';
+ lang.innerHTML=['pt','en','es'].map(l=>`<button class="langbtn" data-lang="${l}" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join('');
+ if(perfil)perfil.parentNode.insertBefore(lang,perfil);
+})();
+aplicarIdioma();
+
 </script></body></html>
