@@ -9748,6 +9748,15 @@ function atualizarRotulosCorrecaoIA(){
     var b=document.getElementById(id);
     if(b) b.innerHTML=mapa[id]+' <span class="ia-badge">IA</span>';
   });
+  /* Mesma regra nos botões de criar cronograma (modo simples e IA). */
+  var mapaCrono={
+    btnModoSimples: comAnuncio?'📺 Assistir anúncio e começar agora':'🚀 Começar agora',
+    btnCronoIA: comAnuncio?'📺 Assistir anúncio e gerar cronograma completo':'✨ Gerar cronograma completo'
+  };
+  Object.keys(mapaCrono).forEach(function(id){
+    var b=document.getElementById(id);
+    if(b) b.textContent=mapaCrono[id];
+  });
   var rn=document.getElementById('rdNotaIA');
   if(rn) rn.textContent=comAnuncio?'A correção com IA é liberada assistindo a um anúncio. A correção sem IA continua livre.':'A correção com IA está liberada para você, sem anúncio. A correção sem IA continua livre.';
   var cn=document.getElementById('cxNotaIA');
