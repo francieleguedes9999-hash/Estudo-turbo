@@ -8230,7 +8230,7 @@ function excluirFlash(id){
 /* =================== RESUMOS =================== */
 var resumoMapaAtual=null;
 function mapaQuebrar(txt,max,maxLinhas){
-  var palavras=String(txt||'').replace(/\s+/g,' ').trim().split(' '), linhas=[], atual='';
+  var palavras=String(txt||'').replace(/\\\*/g,'').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*\n]{3,})\*/g,'$1').replace(/\s+/g,' ').trim().split(' '), linhas=[], atual='';
   palavras.forEach(function(p){
     if((atual+' '+p).trim().length>max && atual){ linhas.push(atual); atual=p; }
     else atual=(atual+' '+p).trim();
@@ -8391,7 +8391,7 @@ function renderResumos(){
     var pn=nomePasta('resumos', r.pastaId);
     return '<div class="card"><div class="list-item" style="margin-top:0"><b>'+escapeHtml(r.titulo)+'</b>'+
       '<div class="muted" style="margin:6px 0">'+r.data+(r.origem==='upload'?' · 📁 arquivo enviado':'')+(pn?' · 📁 '+escapeHtml(pn):'')+'</div>'+
-      '<div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(String(r.texto||'').replace(/\\\*/g,'').replace(/\*\*([^*]+)\*\*/g,'$1'))+'</div>'+
+      '<div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(String(r.texto||'').replace(/\\\*/g,'').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*\n]{3,})\*/g,'$1'))+'</div>'+
       '<button type="button" style="width:100%;margin-top:12px;background:var(--teal);color:#fff;border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer" onclick="criarMapaMentalResumo('+r.id+')">🧠 '+(r.mapaMental?'Atualizar mapa mental':'Transformar resumo em mapa mental')+'</button>'+
       (r.mapaMental?renderMapaMentalHTML(r.mapaMental):'')+
       '<div class="actionrow"><span class="mini" onclick="editarResumo('+r.id+')">'+T('acao_editar')+'</span>'+
