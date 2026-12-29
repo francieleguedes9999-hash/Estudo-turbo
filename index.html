@@ -669,6 +669,16 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
 .musica-apagar{flex:0 0 auto;width:46px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:17px;cursor:pointer}
 .musica-importar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:16px;border:2px dashed #B388FF;background:var(--surface2);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
 
+
+/* v216: cabecalho fixo de verdade (sticky falhava em alguns WebViews) */
+#shell{padding-top:calc(66px + env(safe-area-inset-top,0px))}
+.app-header{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:200}
+@media(min-width:700px){.app-header{max-width:860px}}
+@media(min-width:1100px){.app-header{max-width:980px}}
+.app-version{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink-dim);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+.topbar{position:static}
+.ec-item .ec-meta{font-size:11.5px;color:var(--ink-faint);margin-top:4px}
+.ec-item .ec-texto{font-size:13.5px;line-height:1.55;margin-top:8px;white-space:pre-wrap;overflow-wrap:break-word}
 </style>
 <script>
 /* Abertura leve (2026-12-26): os arquivos de dados (~7 MB) nao bloqueiam
@@ -748,7 +758,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="shell" style="display:none">
   <header class="app-header">
     <div class="appmark-sm" aria-hidden="true">⚡</div>
-    <div><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div>
+    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v216</span>
   </header>
 
   <div class="screen active" id="screen-home">
@@ -1572,7 +1582,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
   </div>
 
   <div class="screen" id="screen-seq">
-    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="seq_titulo">Sequência de estudos</h2><div class="sub" data-i18n="seq_sub">👏 quando estuda, ❌ quando não estuda</div></div></div>
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="seq_titulo">Sequência de estudos</h2><div class="sub" data-i18n="seq_sub">👏 quando estuda · 1 dia de descanso por semana não zera</div></div></div>
     <div class="card" style="text-align:center">
       <div style="font-size:56px;font-weight:900;font-family:'Sora',sans-serif;background:linear-gradient(90deg,var(--gold),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="seqNumero">0</div>
       <div class="muted" id="seqDiasLabel" data-i18n="seq_dias_seguidos">dias seguidos estudando</div>
@@ -1600,6 +1610,29 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
     <div class="card"><div id="seqCalendarioMes"></div></div>
     <div class="section-label"><h3 data-i18n="seq_trofeus">TROFÉUS SEMANAIS</h3></div>
     <div class="trophy-grid" id="seqTrofeus"></div>
+    <div style="height:10px"></div>
+  </div>
+
+
+  <div class="screen" id="screen-custom">
+    <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2>✏️ Estudo Customizado</h2><div class="sub">Aprendeu uma coisa nova? Adicione aqui do seu jeito</div></div></div>
+    <div class="card" style="border-color:var(--teal)">
+      <h4>➕ Adicionar o que estou aprendendo</h4>
+      <div class="muted" style="margin:6px 0 4px;line-height:1.5">Exemplo fechado: <b>Matéria:</b> Português · <b>Título:</b> Uso da crase · <b>Anotação:</b> “Vou à escola” leva crase porque é a + a. Colar texto também funciona.</div>
+      <div class="field-label">Matéria / assunto</div>
+      <input class="field" id="ecMateria" placeholder="Ex.: Português, Matemática, Informática">
+      <div class="field-label">Título do que aprendeu</div>
+      <input class="field" id="ecTitulo" placeholder="Ex.: Uso da crase">
+      <div class="field-label">Sua anotação (cole ou escreva)</div>
+      <textarea class="field" id="ecTexto" placeholder="Escreva com suas palavras o que você aprendeu..."></textarea>
+      <button class="btn" onclick="ecAdicionar()">➕ Adicionar ao meu estudo</button>
+    </div>
+    <div class="card">
+      <div class="field-label" style="margin-top:0">🔎 Buscar nos meus estudos</div>
+      <input class="field" id="ecBusca" placeholder="Digite matéria, título ou palavra da anotação" oninput="renderEstudoCustomizado()">
+      <div class="muted" id="ecContagem" style="margin-top:8px"></div>
+    </div>
+    <div id="listaEstudoCustomizado"></div>
     <div style="height:10px"></div>
   </div>
 
@@ -1704,7 +1737,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v215</div>
+      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v216</div>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▼</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
@@ -1974,6 +2007,7 @@ var DB = {
   casos:[],
   rankings:[],
   rankingMaterias:[],
+  estudosCustomizados:[],
   premium:{ativo:false, ate:null},
   lembrete:{ativo:false, hora:'20:00', ultimo:''},
   pomoCiclosData:{data:'', ciclos:0},
@@ -1991,7 +2025,7 @@ var PASTA_CONFIG={
   erros:{pastas:'pastasErros', itens:'erros', selectId:'ePastaSelect', barId:'pastasBarErros', render:function(){renderErros();}}
 };
 
-function garantirColecoes(){ if(!Array.isArray(DB.questoes)) DB.questoes=[]; if(!Array.isArray(DB.questoesHistoricoDiario)) DB.questoesHistoricoDiario=[]; if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; if(!DB.comentariosQuestoes||typeof DB.comentariosQuestoes!=='object'||Array.isArray(DB.comentariosQuestoes)) DB.comentariosQuestoes={}; }
+function garantirColecoes(){ if(!Array.isArray(DB.estudosCustomizados)) DB.estudosCustomizados=[]; if(!Array.isArray(DB.questoes)) DB.questoes=[]; if(!Array.isArray(DB.questoesHistoricoDiario)) DB.questoesHistoricoDiario=[]; if(!Array.isArray(DB.marcacoesPDF)) DB.marcacoesPDF=[]; if(!Array.isArray(DB.mapasMentais)) DB.mapasMentais=[]; if(!DB.comentariosQuestoes||typeof DB.comentariosQuestoes!=='object'||Array.isArray(DB.comentariosQuestoes)) DB.comentariosQuestoes={}; }
 function salvarUsuarioGuardado(){ try{ if(DB.user&&DB.user.email) localStorage.setItem('et_usuario',JSON.stringify({nome:DB.user.nome||'',email:DB.user.email,provider:DB.user.provider||'email',id:DB.user.id||''})); }catch(e){} }
 function salvar(){ garantirColecoes(); if(typeof qAtualizarHistoricoDiario==='function') qAtualizarHistoricoDiario(); salvarUsuarioGuardado(); try{ localStorage.setItem('estudoturbo_db', JSON.stringify(DB)); }catch(e){ console.error('Estudo Turbo: nao consegui salvar o banco local',e); } if(typeof Cloud!=='undefined' && Cloud && Cloud.agendarPush) Cloud.agendarPush(); }
 function carregar(){
@@ -2019,7 +2053,7 @@ var I18N = {
   hs_streak:'dias seguidos', hs_revisoes:'revisões hoje', hs_perc:'acerto', sec_ferramentas:'FERRAMENTAS',
   tool_gerar_l:'Gerar Cronograma', tool_gerar_s:'Escolha dias, estilo e matérias',
   tool_crono_l:'Meu Cronograma', tool_quest_l:'Questões', tool_flash_l:'Flashcards', tool_resumos_l:'Resumos',
-  tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudar', tool_musica_s:'Clássicas, concentração, ondas neurais e suas músicas — toca em qualquer ferramenta',
+  tool_revisao_l:'Revisão Inteligente', tool_erros_l:'Caderno de Erros', tool_seq_l:'Sequência', tool_pomo_l:'Pomodoro', tool_custom_l:'Estudo Customizado', tool_musica_l:'Música para Estudar', tool_musica_s:'Clássicas, concentração, ondas neurais e suas músicas — toca em qualquer ferramenta',
   tool_tradutor_l:'Tradutor', tool_videoaulas_l:'Videoaulas', tool_temas_l:'Temas do App', tool_pdf_l:'Leitor de PDF', tool_mapas_l:'Mapas Mentais', tool_vade_l:'Vade Mecum',
   nav_inicio:'Início', nav_crono:'Crono', nav_sequencia:'Sequência', nav_revisao:'Revisão', nav_perfil:'Perfil',
   gerar_titulo:'Gerar cronograma', gerar_sub:'O sistema organiza o edital e distribui os estudos automaticamente',
@@ -2079,7 +2113,7 @@ var I18N = {
   hs_streak:'day streak', hs_revisoes:'reviews today', hs_perc:'accuracy', sec_ferramentas:'TOOLS',
   tool_gerar_l:'Generate Schedule', tool_gerar_s:'Choose days, style and subjects',
   tool_crono_l:'My Schedule', tool_quest_l:'Questions', tool_flash_l:'Flashcards', tool_resumos_l:'Summaries',
-  tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro', tool_musica_l:'Study Music', tool_musica_s:'Classical, focus, brain waves and your own songs',
+  tool_revisao_l:'Smart Review', tool_erros_l:'Mistake Notebook', tool_seq_l:'Streak', tool_pomo_l:'Pomodoro', tool_custom_l:'Custom Study', tool_musica_l:'Study Music', tool_musica_s:'Classical, focus, brain waves and your own songs',
   tool_tradutor_l:'Translator', tool_videoaulas_l:'Video Lessons', tool_temas_l:'App Themes', tool_pdf_l:'PDF Reader', tool_mapas_l:'Mind Maps', tool_vade_l:'Vade Mecum',
   nav_inicio:'Home', nav_crono:'Schedule', nav_sequencia:'Streak', nav_revisao:'Review', nav_perfil:'Profile',
   gerar_titulo:'Generate schedule', gerar_sub:'The system organizes the syllabus and distributes study sessions automatically',
@@ -2139,7 +2173,7 @@ var I18N = {
   hs_streak:'días seguidos', hs_revisoes:'repasos hoy', hs_perc:'acierto', sec_ferramentas:'HERRAMIENTAS',
   tool_gerar_l:'Generar cronograma', tool_gerar_s:'Elige días, estilo y materias',
   tool_crono_l:'Mi Cronograma', tool_quest_l:'Preguntas', tool_flash_l:'Tarjetas', tool_resumos_l:'Resúmenes',
-  tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro', tool_musica_l:'Música para Estudiar', tool_musica_s:'Clásicas, concentración, ondas cerebrales y tus canciones',
+  tool_revisao_l:'Repaso Inteligente', tool_erros_l:'Cuaderno de Errores', tool_seq_l:'Racha', tool_pomo_l:'Pomodoro', tool_custom_l:'Estudio Personalizado', tool_musica_l:'Música para Estudiar', tool_musica_s:'Clásicas, concentración, ondas cerebrales y tus canciones',
   tool_tradutor_l:'Traductor', tool_videoaulas_l:'Videoclases', tool_temas_l:'Temas de la App', tool_pdf_l:'Lector de PDF', tool_mapas_l:'Mapas Mentales', tool_vade_l:'Vade Mecum',
   nav_inicio:'Inicio', nav_crono:'Cronograma', nav_sequencia:'Racha', nav_revisao:'Repaso', nav_perfil:'Perfil',
   gerar_titulo:'Generar cronograma', gerar_sub:'El sistema organiza el temario y distribuye el estudio automáticamente',
@@ -2606,6 +2640,7 @@ var TOOLS=[
   {id:'revisao', icon:'🔁', labelKey:'tool_revisao_l', color:'linear-gradient(135deg,#FF9257,#FFC53D)'},
   {id:'erros', icon:'🚨', labelKey:'tool_erros_l', color:'linear-gradient(135deg,#FF4D6D,#FF9257)'},
   {id:'seq', icon:'🔥', labelKey:'tool_seq_l', color:'linear-gradient(135deg,#FFC53D,#FF4D6D)'},
+  {id:'custom', icon:'✏️', labelKey:'tool_custom_l', color:'linear-gradient(135deg,#34D1BF,#FFC53D)'},
   {id:'pomo', icon:'⏱️', labelKey:'tool_pomo_l', color:'linear-gradient(135deg,#42D6FF,#7C5CFF)'},
   {id:'musica', icon:'🎵', labelKey:'tool_musica_l', color:'linear-gradient(135deg,#B388FF,#FF4D9E)', featured:true, subKey:'tool_musica_s'},
   {id:'videoaulas', icon:'▶️', labelKey:'tool_videoaulas_l', color:'linear-gradient(135deg,#FF4D4D,#FF9257)'},
@@ -2837,7 +2872,7 @@ function renderToolGrid(){
   var el=document.getElementById('toolGrid'); if(!el) return;
   var grupos=[
     {nome:'📅 Planejar meus estudos', ids:['gerar','crono','seq','pomo']},
-    {nome:'📚 Estudar o conteúdo', ids:['videoaulas','pdf','vademecum','resumos','mapas','flash']},
+    {nome:'📚 Estudar o conteúdo', ids:['videoaulas','pdf','vademecum','resumos','mapas','flash','custom']},
     {nome:'📊 Praticar e testar', ids:['quest','redacao','caso','ranking']},
     {nome:'🔁 Revisar e corrigir', ids:['revisao','erros']},
     {nome:'✨ Mais ferramentas', ids:['tradutor','temas']}
@@ -2880,6 +2915,7 @@ function navigate(id){
   if(id==='screen-erros') renderErros();
   if(id==='screen-revisao') renderRevisao();
   if(id==='screen-seq') renderSequencia();
+  if(id==='screen-custom') renderEstudoCustomizado();
   if(id==='screen-perfil') renderPerfil();
   if(id==='screen-home') renderHome();
   if(id==='screen-videoaulas') renderVideoaulas();
@@ -8743,18 +8779,46 @@ function concluirRevisao(id){
 }
 
 /* =================== SEQUÊNCIA / STREAK =================== */
+function registrarDiaEstudado(iso){
+  iso=iso||todayISO();
+  if(!Array.isArray(DB.diasEstudados)) DB.diasEstudados=[];
+  if(DB.diasEstudados.indexOf(iso)===-1) DB.diasEstudados.push(iso);
+}
 function studiedDatesSet(){
   var set={};
+  function add(v){
+    if(!v) return;
+    var t=String(v).slice(0,10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(t)) set[t]=true;
+    else { var m=String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m) set[m[3]+'-'+m[2]+'-'+m[1]]=true; }
+  }
   if(!Array.isArray(DB.diasEstudados)) DB.diasEstudados=[];
-  DB.diasEstudados.forEach(function(d){if(/^\d{4}-\d{2}-\d{2}$/.test(String(d)))set[d]=true;});
-  DB.cronogramas.forEach(function(c){ (c.dias||[]).forEach(function(d){ (d.tarefas||[]).forEach(function(t){ if(t.dataEstudo) set[t.dataEstudo]=true; }); }); });
+  DB.diasEstudados.forEach(add);
+  (DB.cronogramas||[]).forEach(function(c){ (c.dias||[]).forEach(function(d){ (d.tarefas||[]).forEach(function(t){ if(t.estudada||t.dataEstudo) add(t.dataEstudo||d.dataISO); }); }); });
+  (DB.questoesHistoricoDiario||[]).forEach(function(h){ if(h&&(h.total||h.acertos||h.erros)) add(h.data||h.dataISO||h.dia); });
+  (DB.questoes||[]).forEach(function(q){ add(q.data||q.dataISO); });
+  (DB.pomoHistorico||[]).forEach(function(h){ add(h&&h.data); });
+  if(DB.pomoCiclosData&&DB.pomoCiclosData.ciclos) add(DB.pomoCiclosData.data);
+  ['flashcards','resumos','erros','mapasMentais','redacoes','casos','estudosCustomizados','marcacoesPDF'].forEach(function(k){
+    (DB[k]||[]).forEach(function(it){ if(it) add(it.dataISO||it.criadoEm||it.data); });
+  });
   return set;
 }
+/* Sequencia com 1 dia de descanso por semana: faltar 1 dia nao zera.
+   O dia de descanso nao soma como dia estudado; dois dias seguidos sem
+   estudar encerram a sequencia atual (o recorde continua guardado). */
 function streakAtual(){
   var set=studiedDatesSet();
-  var streak=0; var cursor=new Date();
-  if(!set[todayISO()]) cursor.setDate(cursor.getDate()-1);
-  while(set[isoLocal(cursor)]){ streak++; cursor.setDate(cursor.getDate()-1); }
+  var streak=0, descansos=0, cursor=new Date();
+  if(!set[todayISO()]) cursor.setDate(cursor.getDate()-1); /* hoje ainda da tempo */
+  while(true){
+    if(set[isoLocal(cursor)]){ streak++; cursor.setDate(cursor.getDate()-1); continue; }
+    if(descansos<Math.max(1,Math.floor(streak/7))){
+      var anterior=new Date(cursor); anterior.setDate(anterior.getDate()-1);
+      if(set[isoLocal(anterior)]){ descansos++; cursor=anterior; continue; }
+    }
+    break;
+  }
   return streak;
 }
 
@@ -8861,6 +8925,67 @@ function renderSequencia(){
     var ok=w<=semanasCompletas;
     return '<div class="trophy" style="opacity:'+(ok?1:.45)+'"><div class="em">'+(ok?'🏆':'🔒')+'</div>'+
       '<b>Semana '+w+'</b><br><small>'+(ok?'Parabéns, concluída!':'Faltam '+((w*7)-streak)+' dias')+'</small></div>';
+  }).join('');
+}
+
+
+/* =================== ESTUDO CUSTOMIZADO =================== */
+function ecLista(){ if(!Array.isArray(DB.estudosCustomizados)) DB.estudosCustomizados=[]; return DB.estudosCustomizados; }
+function ecAdicionar(){
+  var materia=(document.getElementById('ecMateria').value||'').trim();
+  var titulo=(document.getElementById('ecTitulo').value||'').trim();
+  var texto=(document.getElementById('ecTexto').value||'').trim();
+  if(!titulo && !texto){ toast('Escreva o título ou a anotação do que aprendeu'); return; }
+  ecLista().unshift({id:Date.now(), materia:materia||'Meu estudo', titulo:titulo||'Anotação', texto:texto, dataISO:todayISO(), data:new Date().toLocaleDateString('pt-BR')});
+  registrarDiaEstudado();
+  document.getElementById('ecTitulo').value=''; document.getElementById('ecTexto').value='';
+  salvar(); renderEstudoCustomizado(); renderHome();
+  toast('✅ Adicionado ao seu Estudo Customizado');
+}
+function ecEditar(id){
+  var it=ecLista().find(function(x){return x.id===id;}); if(!it) return;
+  abrirFormulario('Editar estudo',[
+    {id:'materia',label:'Matéria / assunto',value:it.materia||''},
+    {id:'titulo',label:'Título',value:it.titulo||''},
+    {id:'texto',label:'Sua anotação',type:'textarea',value:it.texto||''}
+  ],function(v){
+    it.materia=(v.materia||'').trim()||'Meu estudo';
+    it.titulo=(v.titulo||'').trim()||'Anotação';
+    it.texto=(v.texto||'').trim();
+    salvar(); renderEstudoCustomizado(); toast('Estudo atualizado');
+  });
+}
+function ecExcluir(id){
+  var it=ecLista().find(function(x){return x.id===id;}); if(!it) return;
+  confirmarAcao('Excluir estudo','Excluir "'+it.titulo+'" do seu Estudo Customizado?',function(){
+    DB.estudosCustomizados=ecLista().filter(function(x){return x.id!==id;});
+    salvar(); renderEstudoCustomizado(); toast('Estudo excluído');
+  },true);
+}
+function ecVirarFlashcard(id){
+  var it=ecLista().find(function(x){return x.id===id;}); if(!it) return;
+  if(!Array.isArray(DB.flashcards)) DB.flashcards=[];
+  DB.flashcards.unshift({id:Date.now(), pergunta:it.titulo, resposta:it.texto||it.titulo, materia:it.materia, dataISO:todayISO(), data:new Date().toLocaleDateString('pt-BR')});
+  registrarDiaEstudado(); salvar(); toast('🧠 Flashcard criado a partir deste estudo');
+}
+function renderEstudoCustomizado(){
+  var el=document.getElementById('listaEstudoCustomizado'); if(!el) return;
+  var busca=((document.getElementById('ecBusca')||{}).value||'').trim().toLowerCase();
+  var todos=ecLista();
+  var itens=todos.filter(function(it){
+    if(!busca) return true;
+    return ((it.materia||'')+' '+(it.titulo||'')+' '+(it.texto||'')).toLowerCase().indexOf(busca)>-1;
+  });
+  var cont=document.getElementById('ecContagem');
+  if(cont) cont.textContent=todos.length?('Você tem '+todos.length+' estudo(s) seu(s)'+(busca?' · mostrando '+itens.length:'')+'.'):'Nenhum estudo seu ainda — adicione a primeira coisa nova que você aprendeu.';
+  if(!itens.length){ el.innerHTML='<div class="empty"><span class="ic">✏️</span>'+(todos.length?'Nada encontrado para essa busca.':'Seu Estudo Customizado está vazio.')+'</div>'; return; }
+  el.innerHTML=itens.map(function(it){
+    return '<div class="card ec-item"><b>'+escapeHtml(it.titulo||'Anotação')+'</b>'+
+      '<div class="ec-meta">📚 '+escapeHtml(it.materia||'Meu estudo')+' · '+(it.data||it.dataISO||'')+'</div>'+
+      (it.texto?'<div class="ec-texto">'+escapeHtml(it.texto)+'</div>':'')+
+      '<div class="actionrow"><span class="mini" onclick="ecEditar('+it.id+')">✏️ Editar</span>'+
+      '<span class="mini" onclick="ecVirarFlashcard('+it.id+')">🧠 Virar flashcard</span>'+
+      '<span class="mini" onclick="ecExcluir('+it.id+')">🗑️ Excluir</span></div></div>';
   }).join('');
 }
 
@@ -13292,10 +13417,11 @@ if ('serviceWorker' in navigator) {
     var _recarregou=false;
     var _tinhaControle=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if(!_tinhaControle) return; /* primeira instalacao: nao recarregar (tela preta) */
-      /* Sem recarregar: recarregar era a segunda tela preta na abertura.
-         A versao nova entra na proxima abertura, do cache. */
-      _recarregou=true;
+      if(!_tinhaControle) return; /* primeira instalacao: nao recarregar */
+      if(_recarregou) return; _recarregou=true;
+      /* v216: versao nova assume na hora (uma unica recarga), para o
+         aparelho nao ficar preso numa versao antiga do cache. */
+      window.location.reload();
     });
     navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(function(reg){
       if(reg) reg.update().catch(function(){});

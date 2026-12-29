@@ -1,4 +1,4 @@
-const CACHE = "estudo-turbo-v215";
+const CACHE = "estudo-turbo-v216";
 /* Abertura leve: instalar/atualizar nao baixa mais ~20 MB (dados +
    indice) de uma vez; o resto entra no cache conforme o uso. */
 const APP_SHELL = [
@@ -36,8 +36,18 @@ self.addEventListener("fetch", event => {
     );
     return;
   }
-  /* Cache primeiro, rede em segundo plano: abrir nao espera baixar
-     o index de 3 MB de novo (era a tela preta demorada). */
+  /* v216: pagina principal rede primeiro (com cache de reserva offline),
+     para a versao nova chegar no aparelho sem ficar presa no cache. */
+  if (req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); }
+        return res;
+      }).catch(() => caches.match("./index.html", {ignoreSearch:true}))
+    );
+    return;
+  }
+  /* Demais arquivos: cache primeiro, rede em segundo plano. */
   event.respondWith(
     caches.match(req, {ignoreSearch: req.mode === "navigate"}).then(cached => {
       const rede = fetch(req).then(res => {
