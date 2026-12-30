@@ -677,6 +677,13 @@ html.modo-claro .tool-card.musica-destaque{background:linear-gradient(120deg,#F1
 @media(min-width:1100px){.app-header{max-width:980px}}
 .app-version{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink-dim);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
 .topbar{position:static}
+/* v217: barra de baixo fixa de verdade — solida (sem transparencia/
+   blur, que fazia o conteudo passar por tras e parecer flutuando),
+   colada no rodape, sem margem/transform que desloque, e em camada
+   propria para nao tremer ao rolar no WebView do Android. */
+#shell .nav{position:fixed;bottom:0;left:0;right:0;margin:0;transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.35);z-index:300}
+html.modo-claro #shell .nav{background:#FFFFFF}
+.app-header{transform:translateX(-50%) translate3d(0,0,0);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
 .ec-item .ec-meta{font-size:11.5px;color:var(--ink-faint);margin-top:4px}
 .ec-item .ec-texto{font-size:13.5px;line-height:1.55;margin-top:8px;white-space:pre-wrap;overflow-wrap:break-word}
 </style>
@@ -758,7 +765,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="shell" style="display:none">
   <header class="app-header">
     <div class="appmark-sm" aria-hidden="true">⚡</div>
-    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v216</span>
+    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v217</span>
   </header>
 
   <div class="screen active" id="screen-home">
@@ -1737,7 +1744,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v216</div>
+      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v217</div>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▼</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
@@ -8875,10 +8882,18 @@ function renderCalendarioMes(set){
   el.innerHTML=html+'</div><div class="muted" style="margin-top:8px">🟩 estudou · 🟥 não estudou · hoje com borda dourada</div>';
 }
 function recordeSequencia(set){
-  var datas=Object.keys(set).sort(), melhor=0, atual=0, anterior=null;
+  /* Mesmo criterio da sequencia atual: 1 dia de descanso por semana nao
+     quebra a sequencia (o descanso nao soma como dia estudado). Sem isso
+     o recorde podia ficar menor que a sequencia atual. */
+  var datas=Object.keys(set).sort(), melhor=0, atual=0, descansos=0, anterior=null;
   datas.forEach(function(iso){
-    if(anterior){ var d=new Date(anterior+'T12:00:00'); d.setDate(d.getDate()+1); atual=(isoLocal(d)===iso)?atual+1:1; }
-    else atual=1;
+    if(!anterior){ atual=1; descansos=0; }
+    else{
+      var gap=Math.round((new Date(iso+'T12:00:00')-new Date(anterior+'T12:00:00'))/86400000);
+      if(gap===1){ atual++; }
+      else if(gap===2 && descansos<Math.max(1,Math.floor(atual/7))){ descansos++; atual++; }
+      else { atual=1; descansos=0; }
+    }
     if(atual>melhor) melhor=atual;
     anterior=iso;
   });
