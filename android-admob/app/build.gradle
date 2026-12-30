@@ -1,0 +1,55 @@
+plugins { id 'com.android.application' }
+
+// Assinatura de release: crie keystore.properties (NÃO commitar) com
+// storeFile/storePassword/keyAlias/keyPassword apontando para a chave de
+// UPLOAD já cadastrada na Play Console. Sem isso o AAB sai sem assinatura.
+def ksProps = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksProps.load(new FileInputStream(ksFile))
+
+android {
+    namespace 'com.franguedes25.estudoturboia'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'com.franguedes25.estudoturboia'
+        minSdk 24
+        targetSdk 36
+        // ATENÇÃO: versionCode precisa ser MAIOR que o da versão atual na Play.
+        // Conferir na Play Console e aumentar antes de enviar, se preciso.
+        versionCode 122
+        versionName '1.22'
+    }
+    signingConfigs {
+        if (ksFile.exists()) {
+            release {
+                storeFile file(ksProps['storeFile'])
+                storePassword ksProps['storePassword']
+                keyAlias ksProps['keyAlias']
+                keyPassword ksProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    packaging {
+        resources {
+            excludes += ['META-INF/kotlinx_coroutines_core.version',
+                         'META-INF/kotlinx_coroutines_android.version',
+                         'META-INF/*.version']
+            pickFirsts += ['META-INF/kotlinx_coroutines_core.version']
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'com.android.billingclient:billing:8.0.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
+}
