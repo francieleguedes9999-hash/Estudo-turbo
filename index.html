@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="shell" style="display:none">
   <header class="app-header">
     <div class="appmark-sm" aria-hidden="true">⚡</div>
-    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v224</span>
+    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v225</span>
   </header>
 
   <div class="screen active" id="screen-home">
@@ -1750,7 +1750,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v224</div>
+      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v225</div>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▼</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
@@ -10184,14 +10184,14 @@ function fraseMotivacionalDoDia(){
   var d=new Date(), frases=frasesAtuais();
   return frases[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%frases.length];
 }
-function figurinhaTema(tm){ return (tm&&tm.img)||'icon-192.png'; } /* figurinha do tema (imagem embutida) */
+function figurinhaDoTemaObjeto(tm){ return (tm&&tm.img)||'icon-192.png'; } /* figurinha do tema (imagem embutida); nome separado para nao apagar figurinhaTema(id) dos icones */
 function textoLembrete(){
   var s=streakAtual(), tm=temaAtual();
   var simbolo=(tm.simbolo||tm.emoji||tm.mascote||'📚');
   var mensagem=(tm.frase||fraseMotivacionalDoDia());
   return {titulo:simbolo+' Hora de estudar! 📚',
     corpo: mensagem+(s>0?' 🔥 Não perca sua sequência de '+s+' dia(s)!':' 💪 Um tópico já conta!'),
-    mensagem:mensagem, figurinha:figurinhaTema(tm), figurinhaLocal:(tm.img||figurinhaTema(tm))};
+    mensagem:mensagem, figurinha:figurinhaDoTemaObjeto(tm), figurinhaLocal:(tm.img||figurinhaDoTemaObjeto(tm))};
 }
 function mostrarFraseDestaque(){
   var t=textoLembrete(), tm=temaAtual();
