@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="shell" style="display:none">
   <header class="app-header">
     <div class="appmark-sm" aria-hidden="true">⚡</div>
-    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v221</span>
+    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v223</span>
   </header>
 
   <div class="screen active" id="screen-home">
@@ -1750,7 +1750,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v221</div>
+      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v223</div>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▼</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
@@ -2933,7 +2933,7 @@ function navigate(id){
   if(id==='screen-home') renderHome();
   if(id==='screen-videoaulas') renderVideoaulas();
   if(id==='screen-tradutor'){ renderTradPills(); renderTradHistorico(); if(typeof atualizarAnuncios==='function') atualizarAnuncios(); }
-  if(id==='screen-pomo'){ var pmEl=document.getElementById('pomoMateria'); if(pmEl && !pmEl.value){ var tHoje=null; (DB.cronogramas||[]).forEach(function(c){ (c.dias||[]).forEach(function(d){ if(d.dataISO===todayISO()) (d.tarefas||[]).forEach(function(t){ if(!t.estudada && !tHoje) tHoje=t; }); }); }); if(tHoje) pmEl.value=tHoje.materia+(tHoje.topico?' — '+tHoje.topico:''); } }
+  if(id==='screen-pomo'){ var pmEl=document.getElementById('pomoMateria'); if(pmEl){ var _auto=pmEl.dataset.autoValor||''; if(!pmEl.value||pmEl.value===_auto){ var _atP=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null; var _diaP=_atP?(_atP.dias||[]).find(function(d){return d.dataISO===todayISO();}):null; var tHoje=_diaP?(_diaP.tarefas||[]).find(function(t){return !t.estudada;}):null; pmEl.value=tHoje?(tHoje.materia+(tHoje.topico?' — '+tHoje.topico:'')):''; pmEl.dataset.autoValor=pmEl.value; } } }
   if(id==='screen-temas') renderTemas();
   if(id==='screen-pdf') renderMarcacoesPdf();
   if(id==='screen-vademecum') renderVadeMecum();
@@ -7082,8 +7082,9 @@ function qbEmbarcadasNormalizadas(){
   _qbEmbarcadasCache={extra:extra,outras:outras};
   return _qbEmbarcadasCache;
 }
+var qbMetaOcultas={texto:0,anuladas:0};
 function qbMesclarMeta(onlineRows){
-  var vistos={},meta=[],emb=qbEmbarcadasNormalizadas();
+  var vistos={},meta=[],emb=qbEmbarcadasNormalizadas(); qbMetaOcultas={texto:0,anuladas:0};
   var bancoPorHash={};
   (onlineRows||[]).forEach(function(q){
     var m=q&&q._pronto?{materia:q.materia,assunto:q.assunto,chaveHash:q._hash}:null;
@@ -7100,7 +7101,7 @@ function qbMesclarMeta(onlineRows){
     if(b&&b.assunto){ m.materia=b.materia||m.materia; m.assunto=b.assunto; }
   });
   function empurrar(m){
-    if(m.precisaTexto&&!m.temTexto) return;
+    if(m.precisaTexto&&!m.temTexto){ qbMetaOcultas.texto++; return; }
     var chave=m.chaveHash;
     if(chave&&vistos[chave]) return;
     if(chave) vistos[chave]=1;
@@ -7111,7 +7112,7 @@ function qbMesclarMeta(onlineRows){
      vencem a cópia do banco quando a mesma questão já foi inserida lá. */
   emb.extra.forEach(empurrar);
   (onlineRows||[]).forEach(function(q){
-    if(q.id!=null&&typeof QB_ANULADAS!=='undefined'&&QB_ANULADAS[q.id]) return;
+    if(q.id!=null&&typeof QB_ANULADAS!=='undefined'&&QB_ANULADAS[q.id]){ qbMetaOcultas.anuladas++; return; }
     empurrar(qbMetaNormalizar(q,'online'));
   });
   emb.outras.forEach(empurrar);
@@ -7265,7 +7266,8 @@ function qbAtualizarFiltros(){
     });
   }
   var rotuloOrigem={novas:'novas para você',feitas:'já feitas por você',erros:'do seu caderno de erros'}[origemC];
-  var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.'+(qbMetaOnlineTotal?' Banco completo: <b>'+qbMetaOnlineTotal.toLocaleString('pt-BR')+'</b> questões.':'');
+  var _gapBanco=qbMetaOnlineTotal?Math.max(0,qbMetaOnlineTotal-qbMeta.length):0;
+  var txtContagem='🔎 <b>'+totalOrigem.toLocaleString('pt-BR')+'</b> '+(totalOrigem===1?'questão bate':'questões batem')+' com esses filtros'+(rotuloOrigem?' ('+rotuloOrigem+')':'')+'.'+(qbMetaOnlineTotal?' Banco completo: <b>'+qbMetaOnlineTotal.toLocaleString('pt-BR')+'</b> questões, das quais <b>'+qbMeta.length.toLocaleString('pt-BR')+'</b> estão disponíveis para praticar'+(_gapBanco?' — as outras '+_gapBanco.toLocaleString('pt-BR')+' ficam guardadas fora da prática por dependerem de texto-base que ainda não veio junto'+(qbMetaOcultas.anuladas?' ou por estarem anuladas':''):'')+'.':'');
   if(el) el.innerHTML=txtContagem;
   if(typeof qbAtualizarBotoesPicker==='function') qbAtualizarBotoesPicker();
   if(qbRestaurarFiltros()) return qbAtualizarFiltros();
@@ -7493,7 +7495,7 @@ async function qbCarregarOpcoes(forcar){
     qbAtualizarFiltros();
     var st=document.getElementById('qbStatus');
     if(st) st.textContent=qbMetaOnlineOk
-      ? (qbMetaOnlineTotal.toLocaleString('pt-BR')+' questões no banco para treinar.')
+      ? (qbMeta.length.toLocaleString('pt-BR')+' questões disponíveis para treinar (banco completo: '+qbMetaOnlineTotal.toLocaleString('pt-BR')+').')
       : 'Não consegui carregar todas as questões agora. Confira a internet e toque em “Buscar questões reais” para tentar de novo.';
   })();
   return qbMetaCarregando;
@@ -8758,10 +8760,11 @@ function renderRevisao(){
   }
   var grupos={1:[],7:[],21:[]};
   pend.forEach(function(r){ grupos[r.tipo].push(r); });
-  var atrasadas=pend.filter(function(r){return r.atrasada;}).length;
+  var atrasadas=fila.filter(function(r){return r.atrasada;}).length;
   var flashDev=(DB.flashcards||[]).filter(function(f){ return typeof flashDevido==='function' && flashDevido(f); }).length;
   var titulos={1:'📌 REVISAR HOJE (1 DIA)', 7:'📌 REVISÃO DE 7 DIAS', 21:'📌 REVISÃO DE 21 DIAS'};
-  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+fila.length+' no total na fila única acima (cronograma/PDF/erros: '+pend.length+')'+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s)':'')+(flashDev?' · 🧠 '+flashDev+' flashcard(s) para revisar':'')+'</div>'+
+  var _outrosFila=Math.max(0,fila.length-pend.length-(flashDev?1:0));
+  var html='<div class="card"><h4>📋 Fila de revisão de hoje</h4><div class="muted">'+fila.length+' item(ns) no total na fila única acima = '+pend.length+' de cronograma/PDF/erros'+(flashDev?' + 1 grupo com '+flashDev+' flashcard(s)':'')+(_outrosFila?' + '+_outrosFila+' outro(s) (Vade Mecum/caderno de erros)':'')+(atrasadas?' · ⚠️ '+atrasadas+' atrasada(s) (de dias anteriores)':'')+'</div>'+
     (flashDev?'<button class="btn" onclick="navigate(\'screen-flash\');setTimeout(iniciarRevisaoFlash,80)">🧠 Revisar flashcards de hoje</button>':'')+'</div>';
   [1,7,21].forEach(function(tipo){
     if(!grupos[tipo].length) return;
@@ -9214,7 +9217,8 @@ var APP_CONFIG={
       '🎨 Temas exclusivos: K-pop Roxo, Dorama, Craque Camisa 10, Brasil, Kimetsu, times com boneco de camisa, Galáxia e muito mais',
       '💜 Apoie o desenvolvimento do Estudo Turbo'
     ],
-    playSku:'',             // ID do produto/assinatura no Google Play Console (Play Billing)
+    playSku:'premium_mensal',             // ID do produto/assinatura no Google Play Console (Play Billing)
+    planos:[{id:'mensal',preco:'R$ 6,99',periodo:'/mês',playSku:'premium_mensal'},{id:'anual',preco:'R$ 49,90',periodo:'/ano',playSku:'premium_anual'}],
     checkoutUrl:'',         // (opcional) link de pagamento externo, se distribuir fora da Play Store
     modoTeste:false         // true = mostra botão para ativar/desativar Premium localmente (só para testar)
   }
@@ -10022,9 +10026,10 @@ function renderPremium(){
     h='<div class="card" style="text-align:center"><div style="font-size:54px">👑</div><h3 style="margin-top:6px">Estudo Turbo Premium</h3>'+
       '<div class="rd-score" style="font-size:30px;font-weight:900;margin-top:8px;background:linear-gradient(90deg,var(--gold),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent">'+escapeHtml(cfg.preco)+'<span style="font-size:13px;-webkit-text-fill-color:var(--ink-faint)"> '+escapeHtml(cfg.periodo)+'</span></div>'+
       lista+
-      (cfg.checkoutUrl
-        ? '<button class="btn" onclick="assinarPremium()">👑 Quero ser Premium</button>'
-        : '<button class="btn" style="opacity:.85" onclick="toast(\'👑 Premium em breve! Estamos finalizando a assinatura na Play Store.\')">👑 Premium em breve</button>')+
+      (cfg.planos||[{id:'mensal',preco:cfg.preco,periodo:cfg.periodo,playSku:cfg.playSku}]).map(function(pl){
+        var prontoPlano=!!((pl.playSku && ((window.AndroidBridge&&window.AndroidBridge.buyPremium)||window.getDigitalGoodsService))||cfg.checkoutUrl);
+        return '<button class="btn" style="margin-top:8px'+(prontoPlano?'':';opacity:.85')+'" onclick="assinarPremium(\''+pl.id+'\')">👑 Premium '+(pl.id==='anual'?'anual':'mensal')+' — '+escapeHtml(pl.preco)+escapeHtml(pl.periodo)+(prontoPlano?'':' (em breve)')+'</button>';
+      }).join('')+
       '<button class="btn ghost" onclick="restaurarPremium()">🔄 Já assinei — atualizar</button></div>';
   }
   if(podeTestarAnuncios()){
@@ -10044,14 +10049,54 @@ function renderPremium(){
 function alternarPremiumTeste(){
   DB.premium={ativo:!isPremium(), ate:null}; salvar(); renderPremium(); renderTemas(); toast(isPremium()?'Premium ativado (teste)':'Premium desativado (teste)');
 }
+var _premiumCallbacks={}, _premiumSeq=0;
+window.__estudoTurboPremiumCallback=async function(id,ok,token){
+  var cb=_premiumCallbacks[id]; if(!cb) return; delete _premiumCallbacks[id];
+  if(!ok){ toast('Compra cancelada ou assinatura ainda indisponível'); return; }
+  try{
+    if(Cloud.enabled && Cloud.session && token){
+      var r=await Cloud.client.functions.invoke('verify-purchase',{body:{sku:APP_CONFIG.PREMIUM.playSku,purchaseToken:token}});
+      if(!r.error && r.data && r.data.premium_ate) DB.premium={ativo:true,ate:String(r.data.premium_ate).slice(0,10)};
+      else DB.premium={ativo:true,ate:null};
+    } else DB.premium={ativo:true,ate:null};
+  }catch(e){ DB.premium={ativo:true,ate:null}; }
+  salvar(); atualizarAnuncios(); renderPremium(); renderTemas(); toast('👑 Premium ativo!');
+};
+function chamarPremiumNativo(metodo){
+  var id='premium'+(++_premiumSeq);
+  _premiumCallbacks[id]=true;
+  try{ return !!window.AndroidBridge[metodo](APP_CONFIG.PREMIUM._skuAtual||APP_CONFIG.PREMIUM.playSku,id); }
+  catch(e){ delete _premiumCallbacks[id]; return false; }
+}
 async function restaurarPremium(){
+  if(window.AndroidBridge && window.AndroidBridge.restorePremium && chamarPremiumNativo('restorePremium')) return;
   try{ await Cloud.init(); }catch(e){}
   if(!Cloud.enabled||!Cloud.session){ toast('Entre com sua conta para atualizar o status'); return; }
   await Cloud.pullProfile(); renderPremium(); renderTemas();
   toast(isPremium()?'👑 Premium ativo!':'Nenhuma assinatura ativa encontrada');
 }
-async function assinarPremium(){
+async function assinarPremium(planoId){
   var cfg=APP_CONFIG.PREMIUM;
+  var plano=(cfg.planos||[]).find(function(x){return x.id===planoId;})||{playSku:cfg.playSku};
+  if(!(plano.playSku && ((window.AndroidBridge&&window.AndroidBridge.buyPremium)||window.getDigitalGoodsService)) && !cfg.checkoutUrl){ toast('👑 Premium em breve! Estamos finalizando a assinatura na Play Store.'); return; }
+  cfg._skuAtual=plano.playSku;
+  if(plano.playSku && window.AndroidBridge && window.AndroidBridge.buyPremium && chamarPremiumNativo('buyPremium')) return;
+  if(cfg.playSku && window.getDigitalGoodsService && window.PaymentRequest){
+    try{
+      var svc=await window.getDigitalGoodsService('https://play.google.com/billing');
+      var req=new PaymentRequest([{supportedMethods:'https://play.google.com/billing', data:{sku:plano.playSku}}]);
+      var resp=await req.show();
+      var token=resp.details && resp.details.purchaseToken;
+      if(Cloud.enabled && Cloud.session && token){
+        try{ await Cloud.client.functions.invoke('verify-purchase',{body:{sku:cfg.playSku, purchaseToken:token}}); }catch(e){}
+      }
+      DB.premium={ativo:true,ate:null}; salvar();
+      await resp.complete('success');
+      atualizarAnuncios(); renderPremium(); renderTemas();
+      toast('👑 Bem-vindo ao Premium!');
+    }catch(e){ console.error(e); toast('Compra cancelada ou indisponível'); }
+    return;
+  }
   if(cfg.checkoutUrl){ window.open(cfg.checkoutUrl,'_blank'); toast('Depois de pagar, volte e toque em "Já assinei"'); return; }
   toast('👑 Premium em breve! Estamos finalizando a assinatura na Play Store.');
 }
@@ -12668,11 +12713,20 @@ async function rkCarregarCompeticao(){
   if(lista)lista.innerHTML='<div class="muted">🏁 Carregando classificação...</div>';
   try{
     var nome=(document.getElementById('rkNomeCandidato').value||'').trim();
+    if((!nome||/^Estudante \d+$/i.test(nome))&&DB.user&&DB.user.nome) nome=String(DB.user.nome).trim();
     var r=await rankingApi({action:'ranking',nome_exibicao:nome||undefined});
     var me=r.meu_resumo||{};if(document.getElementById('rkNomeCandidato') && !document.getElementById('rkNomeCandidato').value)document.getElementById('rkNomeCandidato').value=me.nome_exibicao||'';
-    if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<div class="qg-statgrid"><div class="statbox"><b>'+(me.posicao?'#'+me.posicao:'—')+'</b><small>🏆 POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>⭐ PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>👥 PARTICIPANTES</small></div></div><div class="rk-atividades"><span>📝 '+Number(me.questoes||0)+' questões</span><span>🔁 '+Number(me.revisoes||0)+' revisões</span><span>🧠 '+Number(me.flashcards||0)+' flashcards</span><span>⏱️ '+Number(me.pomodoros||0)+' Pomodoros</span></div><div class="muted" style="margin-top:6px">Estes números são só das atividades registradas na competição; podem diferir do seu desempenho total no aparelho.</div>';
-    var rows=r.ranking||[];window._rkMeuResumo=me;window._rkRankingRows=rows;if(typeof rkRenderVagaStatus==='function')rkRenderVagaStatus();
-    if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=x.posicao||i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=me.posicao===pos && me.nome_exibicao===x.nome_exibicao;return '<div class="rk-rank-item'+(pos===1?' top1':'')+(mine?' mine':'')+'"><div style="display:flex;gap:10px;align-items:center"><span class="rk-rank-pos">'+medal+'</span><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+(mine?' <span style="color:var(--teal)">(você)</span>':'')+'</b><div class="muted">'+Number(x.questoes||0)+' questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><span class="rk-rank-pts">'+Number(x.pontos||0)+(Number(x.pontos||0)===1?' pt':' pts')+'</span></div></div>';}).join(''):'<div class="rk-vazio"><span class="ic">🏆</span>A competição ainda está começando.<br>Faça atividades de estudo para conquistar os primeiros pontos!</div>';
+    var rows=r.ranking||[];
+    var meuNome=(me.nome_exibicao&&!/^Estudante \d+$/i.test(me.nome_exibicao))?me.nome_exibicao:(nome||me.nome_exibicao||'');
+    var meuIdx=rows.findIndex(function(x){ return x.nome_exibicao===me.nome_exibicao||x.nome_exibicao===meuNome; });
+    var minhaPos=meuIdx>=0?meuIdx+1:(me.posicao||null);
+    if(meuIdx>=0&&meuNome) rows[meuIdx].nome_exibicao=meuNome;
+    me.posicao=minhaPos; me.nome_exibicao=meuNome||me.nome_exibicao;
+    var _localQ=(typeof qSomarPeriodo==='function')?qSomarPeriodo().total:null;
+    var _notaQ=(_localQ!=null&&Number(me.questoes||0)!==_localQ)?'<div class="muted" style="margin-top:8px">📝 No ranking contam <b>'+Number(me.questoes||0)+' questões pontuadas</b> na sua conta; no desempenho deste aparelho são <b>'+_localQ+'</b>. A diferença é de atividades pontuadas que não estão no histórico local deste aparelho.</div>':'';
+    if(resumo)resumo.innerHTML=rkNivelHTML(Number(me.pontos||0))+'<div class="qg-statgrid"><div class="statbox"><b>'+(minhaPos?'#'+minhaPos:'—')+'</b><small>🏆 POSIÇÃO</small></div><div class="statbox" style="background:var(--teal-dim)"><b style="color:var(--teal)">'+Number(me.pontos||0)+'</b><small>⭐ PONTOS</small></div><div class="statbox"><b>'+Number(r.total_participantes||0)+'</b><small>👥 PARTICIPANTES</small></div></div><div class="rk-atividades"><span>📝 '+Number(me.questoes||0)+' questões</span><span>🔁 '+Number(me.revisoes||0)+' revisões</span><span>🧠 '+Number(me.flashcards||0)+' flashcards</span><span>⏱️ '+Number(me.pomodoros||0)+' Pomodoros</span></div>'+_notaQ;
+    window._rkMeuResumo=me;window._rkRankingRows=rows;if(typeof rkRenderVagaStatus==='function')rkRenderVagaStatus();
+    if(lista)lista.innerHTML=rows.length?rows.map(function(x,i){var pos=i+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'#'+pos;var mine=i===meuIdx;return '<div class="rk-rank-item'+(pos===1?' top1':'')+(mine?' mine':'')+'"><div style="display:flex;gap:10px;align-items:center"><span class="rk-rank-pos">'+medal+'</span><div style="flex:1;min-width:0"><b>'+escapeHtml(x.nome_exibicao||'Estudante')+(mine?' <span style="color:var(--teal)">(você)</span>':'')+'</b><div class="muted">'+Number(x.questoes||0)+' questões · '+Number(x.revisoes||0)+' revisões · '+Number(x.pomodoros||0)+' Pomodoros</div></div><span class="rk-rank-pts">'+Number(x.pontos||0)+' pts</span></div></div>';}).join(''):'<div class="muted">Ainda ninguém pontuou. Estude e apareça aqui! 🏁</div>';
   }catch(e){if(lista)lista.innerHTML='<div class="muted">'+(e.message==='LOGIN_NECESSARIO'?(DB.user?'Sua conta está salva aqui, mas a entrada expirou neste aparelho. Em Perfil, toque em “Sair da conta” e entre de novo — seus dados continuam guardados.':'Entre na sua conta em Perfil para participar da competição.'):'Não consegui carregar o ranking agora. Tente novamente.')+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="rkCarregarCompeticao()">Tentar de novo</button>'+(e.message==='LOGIN_NECESSARIO'?'<button class="btn sm ghost" onclick="navigate(\'screen-perfil\')">Entrar em Perfil</button>':'')+'</div></div>';}
 }
 function rkNivel(pontos){
@@ -13387,7 +13441,7 @@ function rkInitVaga(){
   var c=document.getElementById('rkVagaCargo'),q=document.getElementById('rkVagaQtd'),ct=document.getElementById('rkVagaCorte');
   var uf=document.getElementById('rkVagaUF'),lc=document.getElementById('rkVagaLocal'),co=document.getElementById('rkVagaCota');
   if(uf&&uf.options.length<=1){RK_UFS.forEach(function(u){var o=document.createElement('option');o.value=u;o.textContent=u;uf.appendChild(o);});}
-  if(c&&vaga.cargo)c.value=vaga.cargo;
+  if(c&&vaga.cargo)c.value=vaga.cargo; else if(c&&!c.value){ var _at=(typeof getCronogramaAtivo==='function')?getCronogramaAtivo():null; if(_at&&_at.cargo)c.value=_at.cargo; }
   if(q&&vaga.vagas)q.value=vaga.vagas;
   if(ct&&vaga.corte!=null)ct.value=vaga.corte;
   if(uf&&vaga.uf)uf.value=vaga.uf;
@@ -14339,7 +14393,7 @@ function renderContinuarDeOndeParei(){
   if(revs.length){
     var atrasadas=revs.filter(function(r){return r.atrasada;}).length;
     itens.push({ico:'🔁',cls:'gold',titulo:revs.length+(revs.length===1?' revisão esperando':' revisões esperando'),
-      sub:(atrasadas?atrasadas+' vencida(s) • ':'')+'fila única de revisão',ir:'revisao'});
+      sub:(atrasadas?atrasadas+' atrasada(s) • ':'')+'fila única de revisão',ir:'revisao'});
   }
   _contPdf=ultimoPdfLido();
   if(_contPdf) itens.push({ico:'📕',cls:'',titulo:_contPdf.nome,
@@ -14972,6 +15026,7 @@ async function l3RenderBibliotecaPdf(){
     var itens=(await l3IdbAll('pdfs')).sort(function(a,b){ return String(b.quando)<String(a.quando)?-1:1; });
     window._l3PdfsBib=itens;
     var total=itens.reduce(function(s,x){return s+(x.tamanho||0);},0);
+    var _histPdf=(DB.pdfLeitura&&typeof DB.pdfLeitura==='object')?Object.keys(DB.pdfLeitura).filter(function(nome){ return !itens.some(function(x){return x.nome===nome;}); }).map(function(nome){ var r=DB.pdfLeitura[nome]||{}; return {nome:nome,pagina:Number(r.pagina)||1,total:Number(r.total)||0,quando:Number(r.atualizadoEm)||0}; }).sort(function(a,b){return b.quando-a.quando;}):[];
     el.innerHTML=(itens.length
       ? '<div class="muted">'+itens.length+' PDF(s) guardado(s) neste aparelho</div>'
         +itens.map(function(x,i){
@@ -14979,7 +15034,8 @@ async function l3RenderBibliotecaPdf(){
             +'<div class="actionrow"><span class="mini" style="background:var(--teal-dim);color:var(--teal)" onclick="l3PdfAbrirBib('+i+')">📖 Abrir</span>'
             +'<span class="mini danger" onclick="l3PdfExcluirBib('+i+')">Excluir da biblioteca</span></div></div>';
         }).join('')
-      : '<div class="muted">Nenhum PDF guardado ainda. Abra um PDF aqui em cima e ele fica guardado automaticamente neste aparelho (se couber).</div>')
+      : '<div class="muted">Nenhum arquivo de PDF guardado neste aparelho ainda. Abra um PDF aqui em cima e ele fica guardado automaticamente neste aparelho (se couber).</div>')
+      +(_histPdf.length?'<div class="field-label" style="margin-top:12px">🕘 No seu histórico (arquivo não guardado neste aparelho)</div>'+_histPdf.map(function(x){ return '<div class="list-item"><b>📕 '+escapeHtml(x.nome)+'</b><div class="muted" style="margin-top:3px">Você parou na página '+x.pagina+(x.total?' de '+x.total:'')+' — abra o mesmo PDF pelo botão Abrir PDF e o app volta direto para essa página. O histórico e as marcações ficam salvos; o arquivo em si fica só no aparelho onde foi guardado.</div></div>'; }).join(''):'')
       +'<button type="button" class="btn ghost" style="margin-top:10px" onclick="l3ExportarMarcacoes()">⬇️ Exportar minhas marcações (PDF + Vade Mecum)</button>'
       +'<div class="muted" style="margin-top:6px">A biblioteca fica só neste aparelho. Se o espaço encher, o app avisa e o PDF continua abrindo normalmente — só não fica guardado.</div>';
   }catch(e){
@@ -15222,7 +15278,7 @@ renderPremium=function(){
   _renderPremiumOriginal();
   var el=document.getElementById('premiumConteudo'); if(!el) return;
   var cfg=APP_CONFIG||{};
-  var pronto=!!(cfg.PREMIUM&&cfg.PREMIUM.checkoutUrl);
+  var pronto=!!(cfg.PREMIUM&&(((cfg.PREMIUM.playSku)&&((window.AndroidBridge&&window.AndroidBridge.buyPremium)||window.getDigitalGoodsService))||cfg.PREMIUM.checkoutUrl));
   el.innerHTML+='<div class="card"><div class="muted">ℹ️ '+(pronto
     ? 'Premium disponível neste aparelho.'
     : (typeof isPremium==='function'&&isPremium()
