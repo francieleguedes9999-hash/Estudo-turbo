@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="shell" style="display:none">
   <header class="app-header">
     <div class="appmark-sm" aria-hidden="true">⚡</div>
-    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v223</span>
+    <div style="flex:1;min-width:0"><div class="app-name">Estudo Turbo IA</div><div class="app-tag">Cronograma inteligente de estudos</div></div><span class="app-version" title="Versão do aplicativo">v224</span>
   </header>
 
   <div class="screen active" id="screen-home">
@@ -1007,9 +1007,9 @@ document.addEventListener('DOMContentLoaded',function(){
     <div class="topbar"><button class="iconbtn" title="Voltar" aria-label="Voltar para o início" onclick="goHome()">←</button><div><h2 data-i18n="quest_titulo">Questões</h2><div class="sub" data-i18n="quest_sub">Pesquise cargo, matéria e assunto no Banco de questões reais</div></div></div>
     <div class="card acesso-anuncio" id="questAcessoCard">
       <h4>📺 Acesso às questões</h4>
-      <div class="muted" style="margin-top:6px;line-height:1.55">Assista a um anúncio premiado para liberar as questões por <b>2 horas</b>. Se não houver anúncio disponível, libera mesmo assim. Premium entra direto, sem anúncio.</div>
-      <div class="acesso-status" id="questAcessoStatus">🔒 Questões bloqueadas</div>
-      <button type="button" class="btn" id="questAcessoBtn" style="margin-top:10px" onclick="liberarQuestoesComAnuncio()">📺 Assistir anúncio e liberar questões</button>
+      <div class="muted" style="margin-top:6px;line-height:1.55">No gratuito, assista a <b>1 anúncio por rodada</b> de questões reais ou geradas com IA, em qualquer quantidade. Assistiu, fica <b>desbloqueado e salvo</b>: mesmo saindo do app e voltando, não pede outro anúncio para aquela rodada. Se não houver anúncio disponível, libera mesmo assim. Premium entra direto, sem anúncio.</div>
+      <div class="acesso-status" id="questAcessoStatus">📺 1 anúncio por rodada no gratuito</div>
+      <button type="button" class="btn" id="questAcessoBtn" style="margin-top:10px;display:none" onclick="liberarQuestoesComAnuncio()">📺 Assistir anúncio e liberar questões</button>
     </div>
     <div id="questBannerSempre" style="margin:0 16px"></div>
     <div class="card q-acc" id="qAcc-foto">
@@ -1119,11 +1119,11 @@ document.addEventListener('DOMContentLoaded',function(){
         <select class="field" id="qbQtd" onchange="qbQtdMudou()"><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option><option value="100">100 questões</option><option value="200">200 questões</option><option value="500">500 questões</option><option value="1000">1000 questões</option><option value="custom">Outra quantidade…</option><option value="0">Todas que baterem no filtro</option></select>
         <input class="field" id="qbQtdCustom" type="number" min="1" inputmode="numeric" placeholder="Quantas questões? Ex: 75" style="display:none;margin-top:8px">
         <div class="muted" id="qbContagem" aria-live="polite" style="margin-top:10px">Carregando filtros e contagem…</div>
-        <button type="button" class="btn" style="margin-top:12px" onclick="qbBuscar()">🔎 Buscar questões reais</button>
+        <button type="button" class="btn" id="btnQuestoesReais" style="margin-top:12px" onclick="qbBuscar()">📺 Assistir anúncio e buscar questões reais</button>
         <div class="muted" id="qbStatus" aria-live="polite" style="margin-top:8px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3BaixarPacoteOffline()">📦 Baixar questões sem internet</button>
-          <button type="button" class="btn ghost" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📴 Treinar sem internet</button>
+          <button type="button" class="btn ghost" id="btnQuestoesOffline" style="flex:1;min-width:170px;margin-top:0" onclick="l3UsarPacoteOffline()">📺 Assistir anúncio e treinar sem internet</button>
         </div>
         <div class="muted" id="l3QbOfflineInfo" style="margin-top:8px"></div>
         <div id="qbAnuncio" style="margin-top:8px"></div>
@@ -1199,8 +1199,8 @@ document.addEventListener('DOMContentLoaded',function(){
           <span class="pill" id="qgLang-es" onclick="qgSetIdioma('es')">Español</span>
         </div>
         <div id="qgLoadingIA" class="muted" style="display:none;margin-top:12px">🤖 Gerando suas questões… pode levar alguns segundos.</div>
-        <button type="button" class="btn" style="margin-top:12px" onclick="qgGerar()">⚡ Gerar questões</button>
-        <button type="button" class="btn ghost" id="qgBtnPremiado" style="margin-top:8px;display:none" onclick="qgGerar20ComAnuncio()">📺 Assistir anúncio e gerar 20 questões</button>
+        <button type="button" class="btn" id="qgBtnGerar" style="margin-top:12px" onclick="qgGerar()">📺 Assistir anúncio e gerar questões</button>
+        
         </div>
         <button type="button" class="btn ghost q-acc-fechar" onclick="qFecharSecao('ia')">Fechar</button>
         </div>
@@ -1224,7 +1224,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <select class="field" id="pcProva" onchange="pcAtualizarInfo()"><option value="">Carregando provas…</option></select>
         <div class="muted" id="pcContagem" aria-live="polite" style="margin-top:6px"></div>
         <div class="muted" id="pcInfo" style="margin-top:8px"></div>
-        <button class="btn" style="margin-top:12px" onclick="pcIniciar()">⏱️ Começar prova completa</button>
+        <button class="btn" id="btnProvaCompleta" style="margin-top:12px" onclick="pcIniciar()">📺 Assistir anúncio e começar prova completa</button>
         <button class="btn ghost" style="margin-top:8px" onclick="pcCarregarOpcoes(true)">🔄 Atualizar lista de provas</button>
       </div>
       <div id="pcTelaProva" class="card" style="display:none"></div>
@@ -1750,7 +1750,7 @@ João, servidor público, foi demitido sem processo administrativo. Ele pode ser
       <button class="btn ghost" onclick="navigate('screen-temas')" data-i18n="perfil_temas">🎨 Temas do app</button>
       <button class="btn ghost" onclick="refazerPrimeiroUso()">👋 Refazer primeiro uso guiado</button>
       <button class="btn" id="btnInstalarApp" onclick="instalarApp()">📲 Instalar o app na tela inicial (sem a barra do navegador)</button>
-      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v223</div>
+      <div class="muted" style="margin-top:10px;text-align:center">Estudo Turbo IA · versão v224</div>
     </div></div>
     <div class="card q-acc lx-acc" data-lx-grupo="perfil"><button type="button" class="q-acc-head" aria-expanded="false" onclick="lxAlternar(this)"><span class="q-acc-ico">🌍</span><span class="q-acc-txt"><b data-i18n="app_idioma_h">Idioma do aplicativo</b><span data-i18n="app_idioma_sub">Mude o idioma de toda a interface — ótimo para quem fala outro idioma usar o app.</span></span><span class="q-acc-seta" aria-hidden="true">▼</span></button><div class="q-acc-body">
       <div class="pillrow" id="appLangRow">
@@ -2089,7 +2089,7 @@ var I18N = {
   tool_redacao_l:'Corretor de Redação', tool_caso_l:'Estudo de Caso', tool_ranking_l:'Meu Ranking', qg_cargo_label:'Cargo', qg_escol_label:'Nível do cargo', qg_escol_fund:'Fundamental', qg_escol_medio:'Médio', qg_escol_tec:'Técnico', qg_escol_sup:'Superior',
   qg_banca_label:'Banca', qg_tipoprova_label:'Tipo de prova', qg_concurso:'Concurso Público', qg_vestibular:'Vestibular', qg_outro:'Outro',
   qg_qual_label:'Qual?', qg_tipoq_label:'Tipo de questão', qg_tipoq_abcde:'Múltipla Escolha A-E', qg_tipoq_ce:'Certo e Errado',
-  qg_qtd_label:'Quantidade', qg_gerar_btn:'⚡ Gerar questões', qg_form_footer:'5, 10 ou 15 questões são livres. Para gerar 20, assista a um anúncio premiado — Premium gera 20 direto, sem anúncio. Mostra 1 por vez.',
+  qg_qtd_label:'Quantidade', qg_gerar_btn:'⚡ Gerar questões', qg_form_footer:'No gratuito, 1 anúncio por geração (5, 10, 15 ou 20). Assistiu, fica desbloqueado e salvo para aquela geração, mesmo saindo e voltando. Premium gera direto, sem anúncio. Mostra 1 por vez.',
   qg_pausar:'Pausar', qg_continuar:'Continuar', qg_voltar:'← Voltar', qg_confirmar:'Confirmar resposta', qg_proxima:'Próxima →', qg_verresultado:'Ver resultado',
   qg_resultado_h:'🏁 Resultado', qg_refazer:'🔁 Refazer', qg_novas:'🤖 Gerar novas', qg_salvo_desempenho:'✅ Este resultado já foi somado ao seu desempenho.',
   qg_acertou:'Você acertou!', qg_errou:'Você errou!', qg_correta:'Correta', qg_explicacao:'Explicação:', qg_escolha:'Escolha uma alternativa',
@@ -2149,7 +2149,7 @@ var I18N = {
   tool_redacao_l:'Essay Grader', tool_caso_l:'Case Study', tool_ranking_l:'My Ranking', qg_cargo_label:'Position', qg_escol_label:'Position level', qg_escol_fund:'Basic education', qg_escol_medio:'High school', qg_escol_tec:'Technical', qg_escol_sup:'College degree',
   qg_banca_label:'Exam board', qg_tipoprova_label:'Exam type', qg_concurso:'Civil Service Exam', qg_vestibular:'College Entrance', qg_outro:'Other',
   qg_qual_label:'Which one?', qg_tipoq_label:'Question type', qg_tipoq_abcde:'Multiple Choice A-E', qg_tipoq_ce:'True or False',
-  qg_qtd_label:'Quantity', qg_gerar_btn:'⚡ Generate questions', qg_form_footer:'5, 10 or 15 questions are free. To generate 20, watch a rewarded ad — Premium generates 20 directly, with no ad. Shows 1 at a time.',
+  qg_qtd_label:'Quantity', qg_gerar_btn:'⚡ Generate questions', qg_form_footer:'Free plan: 1 ad per generation (5, 10, 15 or 20). Once watched, that generation stays unlocked and saved, even if you leave and return. Premium generates directly, with no ad. Shows 1 at a time.',
   qg_pausar:'Pause', qg_continuar:'Resume', qg_voltar:'← Back', qg_confirmar:'Confirm answer', qg_proxima:'Next →', qg_verresultado:'See result',
   qg_resultado_h:'🏁 Result', qg_refazer:'🔁 Redo', qg_novas:'🤖 Generate new', qg_salvo_desempenho:'✅ This result was already added to your performance.',
   qg_acertou:'Correct!', qg_errou:'Wrong!', qg_correta:'Correct answer', qg_explicacao:'Explanation:', qg_escolha:'Choose an option',
@@ -2209,7 +2209,7 @@ var I18N = {
   tool_redacao_l:'Corrector de redacción', tool_caso_l:'Estudio de caso', tool_ranking_l:'Mi Ranking', qg_cargo_label:'Cargo', qg_escol_label:'Nivel del cargo', qg_escol_fund:'Básico', qg_escol_medio:'Medio', qg_escol_tec:'Técnico', qg_escol_sup:'Superior',
   qg_banca_label:'Entidad', qg_tipoprova_label:'Tipo de examen', qg_concurso:'Oposición', qg_vestibular:'Admisión Universitaria', qg_outro:'Otro',
   qg_qual_label:'¿Cuál?', qg_tipoq_label:'Tipo de pregunta', qg_tipoq_abcde:'Opción Múltiple A-E', qg_tipoq_ce:'Verdadero y Falso',
-  qg_qtd_label:'Cantidad', qg_gerar_btn:'⚡ Generar preguntas', qg_form_footer:'5, 10 o 15 preguntas son gratis. Para generar 20, mira un anuncio premiado — Premium genera 20 directo, sin anuncio. Muestra 1 por vez.',
+  qg_qtd_label:'Cantidad', qg_gerar_btn:'⚡ Generar preguntas', qg_form_footer:'Gratis: 1 anuncio por generación (5, 10, 15 o 20). Al verlo, esa generación queda desbloqueada y guardada, aunque salgas y vuelvas. Premium genera directo, sin anuncio. Muestra 1 por vez.',
   qg_pausar:'Pausar', qg_continuar:'Continuar', qg_voltar:'← Volver', qg_confirmar:'Confirmar respuesta', qg_proxima:'Siguiente →', qg_verresultado:'Ver resultado',
   qg_resultado_h:'🏁 Resultado', qg_refazer:'🔁 Rehacer', qg_novas:'🤖 Generar nuevas', qg_salvo_desempenho:'✅ Este resultado ya se sumó a tu rendimiento.',
   qg_acertou:'¡Acertaste!', qg_errou:'¡Fallaste!', qg_correta:'Correcta', qg_explicacao:'Explicación:', qg_escolha:'Elige una opción',
@@ -6173,13 +6173,13 @@ async function etIrReLogin(){
 async function qgGerar(){
   qgMoverRodada('ia');
   qAbrirSecao('ia');
-  if(!qgPremioLiberado && typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()) return;
   if(((document.getElementById('qgFiltro')||{}).value)==='erradas'){
     var erradas=qgBancoErradas();
     var qtdE=parseInt(document.getElementById('qgQtd').value,10)||10;
     if(!erradas.length){ toast('Nenhuma questão errada salva ainda — responda questões primeiro ❌'); return; }
-    qgBanco=erradas.slice(0,qtdE); qgRespostas={}; qgTempos={}; qgIdx=0; qgRodadaPremiada=false;
-    qgIniciarProva(); return;
+    if(!qgPremioLiberado && typeof garantirDesbloqueioAnuncio==='function' && !(await garantirDesbloqueioAnuncio('questoesReais','questoes-reais-erradas'))) return;
+    qgBanco=erradas.slice(0,qtdE); qgRespostas={}; qgTempos={}; qgIdx=0; qgRodadaPremiada=anunciosAtivos();
+    qgIniciarProva('questoes-reais'); return;
   }
   var mat=document.getElementById('qgMateria').value.trim()||'Geral';
   var ass=document.getElementById('qgAssunto').value.trim()||'Conhecimentos gerais';
@@ -6197,13 +6197,11 @@ async function qgGerar(){
   var qtd=Math.min(ANUNCIO_QTD_PREMIADA,parseInt(document.getElementById('qgQtd').value,10)||10);
   qgRodadaPremiada=false;
   if(typeof qgAtualizarPremioUI==='function') qgAtualizarPremioUI();
-  if(qtd>ANUNCIO_QTD_LIVRE && anunciosAtivos() && !qgPremioLiberado){
-    /* 20 no gratuito: assiste ao anúncio de qualquer forma
-       (mesmo com as outras travas suspensas), depois gera. */
-    await qgGerar20ComAnuncio();
-    return;
-  }
-  if(qtd>ANUNCIO_QTD_LIVRE && qgPremioLiberado) qgRodadaPremiada=true;
+  /* Gratuito: 1 anúncio por geração, em qualquer quantidade
+     (5, 10, 15 ou 20). O desbloqueio fica salvo até a rodada
+     terminar: sair do app e voltar não pede outro anúncio. */
+  if(!qgPremioLiberado && typeof garantirDesbloqueioAnuncio==='function' && !(await garantirDesbloqueioAnuncio('questoesIA','questoes-ia-'+qtd))) return;
+  qgRodadaPremiada=anunciosAtivos();
   var nivel=document.getElementById('qgNivel').value;
   var loading=document.getElementById('qgLoadingIA');
   document.getElementById('qgTelaResult').style.display='none';
@@ -7516,10 +7514,6 @@ function qbHistoricoSets(){
   return {feitas:feitas,erros:erros};
 }
 async function qbBuscar(){
-  if(typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()){
-    var stBloq=document.getElementById('qbStatus'); if(stBloq) stBloq.textContent='🔒 Assista a um anúncio para liberar as questões.';
-    return;
-  }
   await qbCarregarOpcoes();
   var f=qbFiltrosAtuais();
   var qtdRaw=(document.getElementById('qbQtd')||{}).value;
@@ -7589,6 +7583,13 @@ async function qbBuscar(){
   }
   escolhidas=escolhidas.filter(function(q){ return !qbPareceTruncado(q.pergunta); });
   if(isFinite(qtd)) escolhidas=escolhidas.slice(0,qtd);
+  /* 1 anúncio por rodada real, qualquer quantidade (5, 10, 100...).
+     Só pede depois que a rodada montou; o desbloqueio fica salvo
+     até o resultado, mesmo saindo do app e voltando. */
+  if(typeof garantirDesbloqueioAnuncio==='function' && !(await garantirDesbloqueioAnuncio('questoesReais','questoes-reais-rodada'))){
+    if(st) st.textContent='📺 Assista ao anúncio para começar esta rodada de questões reais.';
+    return;
+  }
   qgBanco=escolhidas.map(function(q,i){ return Object.assign({id:i},q); });
   qgRespostas={}; qgTempos={}; qgIdx=0; registrarRodadaRealAnuncio(); qgIniciarProva('questoes-reais');
 }
@@ -7834,7 +7835,6 @@ async function pcBuscarQuestoesDaProva(p){
   return completas;
 }
 async function pcIniciar(){
-  if(typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()) return;
   if(!pcProvas.length) await pcCarregarOpcoes();
   var p=pcSelecionada();
   if(!p||!p.questoes.length){toast('Escolha uma prova com questões 📝');return;}
@@ -7847,6 +7847,11 @@ async function pcIniciar(){
     /* Nunca começar prova pela metade sem avisar. */
     if(info) pcAtualizarInfo();
     toast('Não consegui carregar a prova inteira agora. Confira a internet e tente de novo 📝');
+    return;
+  }
+  if(typeof garantirDesbloqueioAnuncio==='function' && !(await garantirDesbloqueioAnuncio('questoesReais','prova-completa-rodada'))){
+    if(info) pcAtualizarInfo();
+    toast('📺 Assista ao anúncio para começar esta prova completa.');
     return;
   }
   pcAtual=Object.assign({},p,{questoes:completas});
@@ -7935,6 +7940,7 @@ function pcConfirmarEntrega(){
 function pcEntregar(tempoEsgotado){
   if(!pcAtual||pcResultado) return;
   clearInterval(pcTimerInt);
+  if(typeof concluirDesbloqueioAnuncio==='function') concluirDesbloqueioAnuncio('questoesReais');
   var qs=pcAtual.questoes,acertos=0,erros=0,brancos=0;
   qs.forEach(function(q,i){
     if(!pcRespostas[i]) brancos++;
@@ -7980,7 +7986,6 @@ function pcEntregar(tempoEsgotado){
   box.scrollIntoView({behavior:'smooth',block:'start'});
   if(errosNovos) registrarGeracaoAnuncio('cadernoErros',errosNovos);
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
-  if(typeof mostrarIntersticialAnuncio==='function') mostrarIntersticialAnuncio('depois-da-prova-completa',900);
   if(typeof IA!=='undefined'&&IA.logado()&&(erros+brancos)) pcComentarIA();
 }
 async function pcComentarIA(){
@@ -8116,6 +8121,7 @@ function qgVoltarQ(){ if(qgIdx<=0) return; qgIdx--; qgSeg=qgTempos[qgIdx]||0; cl
 function qgPularQ(){ qgTempos[qgIdx]=qgSeg; if(!qgRespostas[qgIdx]){ qgRegistrarDesempenho(qgIdx); qgSalvarErro(qgBanco[qgIdx],null); } qgIdx++; if(qgIdx<qgBanco.length && !(qgRespostas[qgIdx]&&qgRespostas[qgIdx].confirmada)) qgStartTimer(); qgRenderQuestao(); }
 function qgMostrarResultado(){
   clearInterval(qgTimerInt);
+  if(typeof concluirDesbloqueioAnuncio==='function') concluirDesbloqueioAnuncio(qgSecaoRodada==='ia'?'questoesIA':'questoesReais');
   qgTela='result';
   document.getElementById('qgTelaProva').style.display='none';
   document.getElementById('qgTelaResult').style.display='block';
@@ -8170,7 +8176,6 @@ function qgMostrarResultado(){
   salvar(); renderQuestoes(); renderHome();
   if(errosNovos) registrarGeracaoAnuncio('cadernoErros',errosNovos);
   if(errosNovos) toast(errosNovos+' erro(s) salvo(s) no caderno — revisão em 1, 7 e 21 dias 🔁');
-  if(!window._intersticialQuestaoMostrado){ window._intersticialQuestaoMostrado=true; if(typeof mostrarIntersticialAnuncio==='function') mostrarIntersticialAnuncio('depois-das-questoes',900); }
 }
 function qgVoltarInicio(){
   clearInterval(qgTimerInt); qgBanco=[]; qgTela='form';
@@ -9097,8 +9102,11 @@ function fecharAvisoPomodoro(){ var el=document.getElementById('pomoAlarmeAviso'
    Premium nunca vê. Com ponte nativa, mostra o intersticial de verdade;
    sem ponte (web/TWA puro), fica o espaço reservado discreto. */
 function mostrarIntersticialPomodoro(){ mostrarIntersticialAnuncio('pomodoro',2500); }
+var _ultimoIntersticialAnuncio=0;
 function mostrarIntersticialAnuncio(local,atrasoMs){
   if(typeof anunciosAtivos!=='function' || !anunciosAtivos()) return;
+  if(Date.now()-_ultimoIntersticialAnuncio<45000) return; /* nunca empilhar tela cheia */
+  _ultimoIntersticialAnuncio=Date.now();
   setTimeout(function(){
     if(!anunciosAtivos()) return;
     if(typeof chamarAnuncioNativo==='function'){
@@ -9203,7 +9211,7 @@ var APP_CONFIG={
   SUPABASE_ANON_KEY:'sb_publishable_VBaQWjz-A3C1K3DBYGSZbg_p8aU2UBm',     // chave "anon public" (Project Settings → API). NUNCA use a service_role aqui.
   VAPID_PUBLIC_KEY:'',      // chave pública VAPID (para notificações com o app fechado)
   ANUNCIOS:true,           // true = mostra espaços de anúncio para quem NÃO é Premium (Premium nunca vê)
-  TRAVAS_ANUNCIO:false,    // SUSPENSO: premiado que trava acesso só volta quando o AdMob estiver enchendo (app vinculado/publicado). Banner continua.
+  TRAVAS_ANUNCIO:true,     // ATIVO (decisão da dona em 01/01/2027): premiado por rodada/geração/correção/cronograma; desbloqueio salvo até usar/concluir. Sem anúncio disponível, libera mesmo assim. Premium nunca vê.
   PREMIUM_GRATIS_EMAILS:['francieleguedes9999@gmail.com','kaleoappintercambio26@gmail.com','estudoturboteste@gmail.com','joaovitorrochasandes@gmail.com'], // dona do app: Premium grátis, sem pagar
   ADMOB_APP_ID:'ca-app-pub-9961232618967599~1435211334',
   ADMOB_BANNER_ID:'ca-app-pub-9961232618967599/5212317588',
@@ -9668,6 +9676,7 @@ function atualizarAnuncios(){
   var qbAd=document.getElementById('qbAnuncio'); if(qbAd) qbAd.innerHTML=anuncioHTML('questoes-reais-sempre');
   if(typeof atualizarAcessosAnuncio==='function') atualizarAcessosAnuncio();
   if(typeof qgAtualizarPremioUI==='function') qgAtualizarPremioUI();
+  if(typeof atualizarRotulosCorrecaoIA==='function') atualizarRotulosCorrecaoIA();
   agendarAtivarBanners();
 }
 function mostrarAnuncioQuestao(origem){
@@ -9676,24 +9685,25 @@ function mostrarAnuncioQuestao(origem){
   el.innerHTML=anuncioHTML(origem||'questoes-ia');
 }
 /* ===== Anúncios: momentos definidos pela dona do app =====
-   - Banner nas questões toda hora e banner fixo embaixo.
-   - Banner na Sequência, no tradutor/Idiomas e no cronograma.
-   - Premiado libera: acesso às questões por 2 horas, correção de
-     redação/estudo de caso com IA, ranking por hoje e fazer cronograma.
-   - Questões com IA: 20 só com anúncio premiado (ou Premium).
-   - Intersticial depois de terminar questões/prova e depois de fazer
-     o cronograma; também Pomodoro e a cada 20 mapas mentais.
-   - Flashcards, resumos e caderno de erros: anúncio discreto a cada
-     20 itens criados/registrados. Correção por foto: a cada 2.
-     Premium nunca vê anúncio.
+   - Banner fixo embaixo (um só, nunca duplicado).
+   - Premiado no gratuito, 1 por ação: gerar cronograma; cada rodada
+     de questões reais (qualquer quantidade, prova completa e offline
+     incluídos); cada geração de questões com IA (5/10/15/20);
+     correção de redação/estudo de caso com IA; ranking por hoje.
+   - Assistiu, o desbloqueio fica SALVO (aparelho + conta) até aquela
+     rodada/ação terminar: sair do app e voltar não pede outro anúncio.
+     Terminou, a próxima rodada/ação pede de novo.
+   - Sem anúncio disponível, libera mesmo assim (nunca trava o estudo).
+   - Tela cheia a cada 20 em flashcards/mapas/resumos/caderno e no
+     Pomodoro. Premium nunca vê anúncio nem texto de assistir anúncio.
    - Nada de anúncio na saída da conta. */
-var ANUNCIO_QTD_LIVRE=15, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=20;
+var ANUNCIO_QTD_LIVRE=0, ANUNCIO_QTD_PREMIADA=20, ANUNCIO_A_CADA_GERACOES=20;
 var qgPremioLiberado=false, qgRodadaPremiada=false;
 var anuncioGeracaoMostrado={flashcards:false,resumos:false,cadernoErros:false,questoesReais:false,correcaoFoto:false};
 var ANUNCIO_REAIS_A_CADA_RODADAS=5, ANUNCIO_FOTO_A_CADA_CORRECOES=2;
 function anunciosAtivos(){ return !!(APP_CONFIG.ANUNCIOS && !isPremium()); }
-/* Travas premiadas suspensas até o AdMob encher: ninguém fica
-   bloqueado esperando anúncio que não vem. */
+/* Travas premiadas ativas por decisão da dona (app já público).
+   Sem anúncio para mostrar, o acesso libera mesmo assim. */
 function travasAnuncioAtivas(){ return !!(APP_CONFIG.TRAVAS_ANUNCIO && anunciosAtivos()); }
 function anuncioContadores(){
   if(!DB.anunciosGeracoes || typeof DB.anunciosGeracoes!=='object' || Array.isArray(DB.anunciosGeracoes)) DB.anunciosGeracoes={flashcards:0,resumos:0,cadernoErros:0,questoesReais:0,correcaoFoto:0};
@@ -9725,10 +9735,12 @@ function registrarGeracaoAnuncio(tipo,quantidade){
   var _cada=(tipo==='questoesReais')?ANUNCIO_REAIS_A_CADA_RODADAS:(tipo==='correcaoFoto')?ANUNCIO_FOTO_A_CADA_CORRECOES:ANUNCIO_A_CADA_GERACOES;
   if(anunciosAtivos() && Math.floor(depois/_cada)>Math.floor(antes/_cada)){
     DB.anunciosPendentes[tipo]=true; anuncioGeracaoMostrado[tipo]=false;
+    if((tipo==='flashcards'||tipo==='resumos'||tipo==='cadernoErros') && typeof mostrarIntersticialAnuncio==='function')
+      mostrarIntersticialAnuncio(tipo+'-20',900);
   }
   atualizarAnunciosGeracao();
 }
-/* Questões reais: 1 anúncio discreto a cada 5 RODADAS geradas (não por questão). Premium nunca vê. */
+/* Questões reais: contador de rodadas (o premiado é 1 por rodada, antes de começar). Premium nunca vê. */
 function registrarRodadaRealAnuncio(){ registrarGeracaoAnuncio('questoesReais',1); salvar(); }
 /* Correção por foto/print: 1 anúncio discreto a cada 2 correções concluídas, sem bloquear a correção. Premium nunca vê. */
 function registrarCorrecaoFotoAnuncio(){ registrarGeracaoAnuncio('correcaoFoto',1); salvar(); }
@@ -9747,7 +9759,7 @@ function registrarCronogramaAnuncio(){
     var lib=liberacoesAnuncio();
     if(Number(lib.cronogramaCreditos)>0) lib.cronogramaCreditos=Number(lib.cronogramaCreditos)-1;
     DB.anuncioCronogramaPendente=true; _anuncioCronoMostrado=false;
-    if(typeof mostrarIntersticialAnuncio==='function') mostrarIntersticialAnuncio('depois-do-cronograma',900);
+    if(typeof salvarLiberacoesAnuncio==='function') salvarLiberacoesAnuncio();
   }
   salvar();
 }
@@ -9800,50 +9812,117 @@ function mostrarAnuncioPremiadoReserva(local){
     ov.querySelector('#anuncioPremiadoCancelar').onclick=function(){ fechar(false); };
   });
 }
-/* Gerador IA igual ao de antes: a pessoa preenche/escolhe tudo e a
-   quantidade é 5, 10, 15 ou 20. No gratuito, 20 só depois de assistir
-   ao anúncio — de qualquer forma, mesmo com as outras travas
-   suspensas. Premium nunca vê botão nem texto de assistir anúncio /
-   desbloquear 20: escolhe 20 e gera direto. */
+/* Gerador IA: quantidade 5, 10, 15 ou 20. No gratuito, 1 anúncio
+   por geração em qualquer quantidade; assistiu, fica desbloqueado e
+   salvo para aquela geração/rodada, mesmo saindo e voltando.
+   Premium nunca vê botão nem texto de assistir anúncio. */
 function qgAtualizarPremioUI(){
   var premium=(typeof isPremium==='function' && isPremium());
-  var btn=document.getElementById('qgBtnPremiado');
-  if(btn) btn.style.display=premium?'none':'';
+  var desbloqueado=!premium && typeof desbloqueioAnuncioAtivo==='function' && desbloqueioAnuncioAtivo('questoesIA');
+  var btn=document.getElementById('qgBtnGerar');
+  if(btn) btn.textContent=premium?'⚡ Gerar questões':(desbloqueado?'✅ Desbloqueado e salvo — gerar questões':'📺 Assistir anúncio e gerar questões');
   var intro=document.getElementById('qgIntroIA');
   if(intro) intro.textContent=premium
     ? 'A IA cria questões novas no estilo da banca que você escolher. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade (5, 10, 15 ou 20).'
-    : 'A IA cria questões novas no estilo da banca que você escolher. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade. 5, 10 ou 15 são livres; para gerar 20, assista a um anúncio premiado.';
+    : (desbloqueado
+      ? '✅ Você já assistiu ao anúncio: esta geração está desbloqueada e salva, mesmo saindo do app e voltando. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade (5, 10, 15 ou 20).'
+      : 'A IA cria questões novas no estilo da banca que você escolher. Preencha e escolha tudo: matéria, assunto, banca, cargo, tipo, nível e quantidade. No gratuito é 1 anúncio por geração (5, 10, 15 ou 20); assistiu, fica desbloqueado e salvo para aquela geração.');
 }
 async function qgGerar20ComAnuncio(){
   var sel=document.getElementById('qgQtd'); if(sel) sel.value='20';
   qgAtualizarPremioUI();
-  if(!anunciosAtivos()){
-    /* Premium (ou anúncios desligados): 20 direto, sem anúncio. */
-    qgPremioLiberado=true;
-    try{ await qgGerar(); }finally{ qgPremioLiberado=false; qgAtualizarPremioUI(); }
-    return;
-  }
-  var ok=await mostrarAnuncioPremiado('questoes-ia-20');
-  if(ok && _premiadoIndisponivel){
-    /* Sem anúncio real para mostrar agora (web ou sem preenchimento):
-       a contagem de reserva garante que as 20 não saem sem assistir. */
-    ok=await mostrarAnuncioPremiadoReserva('questoes-ia-20');
-  }
-  if(!ok){ toast('Sem problema — 5, 10 ou 15 questões são livres ⚡'); return; }
-  qgPremioLiberado=true;
-  if(travasAnuncioAtivas()){ liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar(); atualizarAcessosAnuncio(); }
-  try{ await qgGerar(); }finally{ qgPremioLiberado=false; qgAtualizarPremioUI(); }
+  await qgGerar(); /* o anúncio (ou o desbloqueio salvo) é tratado dentro */
 }
-/* ===== Premiado que libera acesso =====
-   Questões: 2 horas. Ranking: até o fim do dia. Cronograma: 1 crédito
-   por criação. Redação/estudo de caso com IA: 1 anúncio por correção.
-   Premium e anúncios desligados entram direto. */
+/* ===== Premiado que libera acesso, com desbloqueio SALVO =====
+   Questões reais/IA: 1 anúncio por rodada/geração, salvo até o
+   resultado. Correção IA: 1 por correção, salvo até corrigir.
+   Cronograma: 1 crédito salvo por criação. Ranking: até o fim do dia.
+   Sair do app e voltar NÃO apaga o desbloqueio: ele fica em chave
+   própria do aparelho e no estado da conta, e a sincronização
+   mescla pelo maior valor (nunca volta atrás). Premium entra direto. */
+var CAMPOS_LIBERACAO_ANUNCIO=['rankingAte','cronogramaCreditos','questoesReaisAtivoDesde','questoesIAAtivoDesde','correcaoAtivoDesde'];
+var _liberacoesRestauradas=false;
+function donoLiberacoesAnuncio(){
+  try{
+    if(typeof Cloud!=='undefined' && Cloud.session && Cloud.session.user) return String(Cloud.session.user.id||Cloud.session.user.email||'').toLowerCase();
+    if(DB.user) return String(DB.user.id||DB.user.email||'').toLowerCase();
+  }catch(e){}
+  return '';
+}
+function mesclarLiberacoesAnuncio(dest,src){
+  if(!dest||typeof dest!=='object') dest={};
+  if(src&&typeof src==='object') CAMPOS_LIBERACAO_ANUNCIO.forEach(function(k){
+    dest[k]=Math.max(Number(dest[k])||0,Number(src[k])||0);
+  });
+  CAMPOS_LIBERACAO_ANUNCIO.forEach(function(k){ if(!(Number(dest[k])>0)) dest[k]=0; });
+  return dest;
+}
 function liberacoesAnuncio(){
   if(!DB.anunciosLiberacoes || typeof DB.anunciosLiberacoes!=='object' || Array.isArray(DB.anunciosLiberacoes))
-    DB.anunciosLiberacoes={questoesAte:0,rankingAte:0,cronogramaCreditos:0};
+    DB.anunciosLiberacoes={};
+  mesclarLiberacoesAnuncio(DB.anunciosLiberacoes,null);
+  if(!_liberacoesRestauradas){
+    /* Restaura o desbloqueio salvo no aparelho (saiu do app antes de
+       sincronizar): só da mesma conta, mesclando pelo maior valor. */
+    try{
+      var bruto=localStorage.getItem('et_anuncios_liberacoes');
+      if(bruto){
+        var salvo=JSON.parse(bruto), dono=donoLiberacoesAnuncio();
+        if(salvo && salvo.lib && (!salvo.dono || !dono || salvo.dono===dono)){
+          mesclarLiberacoesAnuncio(DB.anunciosLiberacoes,salvo.lib);
+          if(dono) _liberacoesRestauradas=true;
+        }else if(dono) _liberacoesRestauradas=true;
+      }else if(donoLiberacoesAnuncio()) _liberacoesRestauradas=true;
+    }catch(e){ _liberacoesRestauradas=true; }
+  }
   return DB.anunciosLiberacoes;
 }
-function questoesLiberadas(){ return !travasAnuncioAtivas() || Number(liberacoesAnuncio().questoesAte)>Date.now(); }
+function salvarLiberacoesAnuncio(){
+  var lib=liberacoesAnuncio();
+  /* Chave própria e imediata: mesmo clicando para sair do app logo
+     depois de assistir, ao voltar continua desbloqueado. */
+  try{ localStorage.setItem('et_anuncios_liberacoes',JSON.stringify({dono:donoLiberacoesAnuncio(),lib:lib,quando:Date.now()})); }catch(e){}
+  salvar(); /* estado da conta (sincroniza quando der) */
+  if(typeof atualizarAcessosAnuncio==='function') atualizarAcessosAnuncio();
+  if(typeof qgAtualizarPremioUI==='function') qgAtualizarPremioUI();
+  if(typeof atualizarRotulosCorrecaoIA==='function') atualizarRotulosCorrecaoIA();
+}
+try{
+  window.addEventListener('pagehide',function(){ try{ var lib=liberacoesAnuncio(); localStorage.setItem('et_anuncios_liberacoes',JSON.stringify({dono:donoLiberacoesAnuncio(),lib:lib,quando:Date.now()})); }catch(e){} });
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'){ try{ var lib=liberacoesAnuncio(); localStorage.setItem('et_anuncios_liberacoes',JSON.stringify({dono:donoLiberacoesAnuncio(),lib:lib,quando:Date.now()})); }catch(e){} } });
+}catch(e){}
+function campoDesbloqueioAnuncio(tipo){
+  return {questoesReais:'questoesReaisAtivoDesde',questoesIA:'questoesIAAtivoDesde',correcao:'correcaoAtivoDesde'}[tipo]||null;
+}
+function desbloqueioAnuncioAtivo(tipo){
+  var campo=campoDesbloqueioAnuncio(tipo);
+  return !!(campo && Number(liberacoesAnuncio()[campo])>0);
+}
+function concluirDesbloqueioAnuncio(tipo){
+  var campo=campoDesbloqueioAnuncio(tipo); if(!campo) return;
+  var lib=liberacoesAnuncio();
+  if(Number(lib[campo])>0){ lib[campo]=0; salvarLiberacoesAnuncio(); }
+}
+var _garantindoDesbloqueio={};
+async function garantirDesbloqueioAnuncio(tipo,local){
+  if(!travasAnuncioAtivas()) return true; /* Premium entra direto */
+  if(desbloqueioAnuncioAtivo(tipo)) return true; /* já assistiu: salvo */
+  if(_garantindoDesbloqueio[tipo]) return _garantindoDesbloqueio[tipo];
+  _garantindoDesbloqueio[tipo]=(async function(){
+    var ok=false;
+    try{ ok=await mostrarAnuncioPremiado(local||('liberar-'+tipo)); }
+    catch(e){ ok=true; _premiadoIndisponivel=true; }
+    if(ok){
+      liberacoesAnuncio()[campoDesbloqueioAnuncio(tipo)]=Date.now();
+      salvarLiberacoesAnuncio();
+      toast(_premiadoIndisponivel?'Anúncio indisponível agora — desbloqueado e salvo':'✅ Desbloqueado e salvo — pode sair e voltar');
+    }else toast('Anúncio não concluído — continua bloqueado');
+    return !!ok;
+  })();
+  try{ return await _garantindoDesbloqueio[tipo]; }
+  finally{ delete _garantindoDesbloqueio[tipo]; }
+}
+function questoesLiberadas(){ return !travasAnuncioAtivas() || desbloqueioAnuncioAtivo('questoesReais') || desbloqueioAnuncioAtivo('questoesIA'); }
 function rankingLiberado(){ return !travasAnuncioAtivas() || Number(liberacoesAnuncio().rankingAte)>Date.now(); }
 function fmtHoraAnuncio(ts){ var d=new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function atualizarAcessosAnuncio(){
@@ -9852,9 +9931,10 @@ function atualizarAcessosAnuncio(){
     if(!travasAnuncioAtivas()){ qCard.style.display='none'; }
     else{
       qCard.style.display='block';
-      var qOk=questoesLiberadas();
-      if(qStatus) qStatus.textContent=qOk?('✅ Questões liberadas até '+fmtHoraAnuncio(Number(liberacoesAnuncio().questoesAte))):'🔒 Questões bloqueadas';
-      if(qBtn){ qBtn.disabled=false; qBtn.textContent=qOk?'📺 Assistir anúncio e renovar por 2 horas':'📺 Assistir anúncio e liberar questões'; }
+      if(qBtn) qBtn.style.display='none';
+      if(qStatus) qStatus.textContent=questoesLiberadas()
+        ? '✅ Desbloqueado e salvo para esta rodada — pode sair do app e voltar'
+        : '📺 1 anúncio por rodada no gratuito (qualquer quantidade)';
     }
   }
   var rCard=document.getElementById('rkAcessoCard'), rStatus=document.getElementById('rkAcessoStatus'), rBtn=document.getElementById('rkAcessoBtn');
@@ -9863,7 +9943,7 @@ function atualizarAcessosAnuncio(){
     if(!travasAnuncioAtivas()){ rCard.style.display='none'; }
     else{
       rCard.style.display='block';
-      if(rStatus) rStatus.textContent=rOk?'✅ Ranking liberado por hoje':'🔒 Ranking bloqueado';
+      if(rStatus) rStatus.textContent=rOk?'✅ Ranking desbloqueado e salvo por hoje':'🔒 Ranking bloqueado';
       if(rBtn){ rBtn.disabled=false; rBtn.textContent=rOk?'📺 Assistir anúncio e renovar por hoje':'📺 Assistir anúncio e ver ranking'; }
     }
   }
@@ -9875,31 +9955,13 @@ function atualizarAcessosAnuncio(){
     if(typeof rkAba==='function') rkAba(tabRank&&tabRank.classList.contains('on')?'ranking':'posicao');
   }
 }
-var _liberandoQuestoes=false;
 async function liberarQuestoesComAnuncio(){
-  if(!travasAnuncioAtivas()){ atualizarAcessosAnuncio(); return true; }
-  if(_liberandoQuestoes) return false;
-  _liberandoQuestoes=true;
-  var btn=document.getElementById('questAcessoBtn'); if(btn){ btn.disabled=true; btn.textContent='⏳ Abrindo anúncio… se não abrir, libera sozinho'; }
-  var ok=false;
-  try{ ok=await mostrarAnuncioPremiado('liberar-questoes'); }
-  catch(e){ ok=true; _premiadoIndisponivel=true; }
-  _liberandoQuestoes=false;
-  if(ok){
-    liberacoesAnuncio().questoesAte=Date.now()+2*60*60*1000; salvar();
-    toast(_premiadoIndisponivel?'Anúncio indisponível agora — questões liberadas por 2 horas':'✅ Questões liberadas por 2 horas');
-  }else toast('Anúncio não concluído — questões continuam bloqueadas');
-  atualizarAcessosAnuncio();
-  return !!ok;
+  /* Compatibilidade: libera a próxima rodada real e salva. */
+  return garantirDesbloqueioAnuncio('questoesReais','liberar-questoes');
 }
 function garantirAcessoQuestoes(){
-  if(questoesLiberadas()) return true;
-  /* Tocar numa questão já começa a liberação (e libera mesmo sem
-     anúncio), em vez de só avisar e deixar a pessoa travada. */
-  var card=document.getElementById('questAcessoCard');
-  if(card) setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'start'}); },30);
-  liberarQuestoesComAnuncio();
-  return false;
+  /* Compatibilidade: o gate de verdade é por rodada, nos inícios. */
+  return true;
 }
 async function liberarRankingComAnuncio(){
   if(!travasAnuncioAtivas()){ atualizarAcessosAnuncio(); if(typeof renderRanking==='function') renderRanking(); return true; }
@@ -9907,8 +9969,8 @@ async function liberarRankingComAnuncio(){
   var ok=await mostrarAnuncioPremiado('liberar-ranking');
   if(ok){
     var fim=new Date(); fim.setHours(23,59,59,999);
-    liberacoesAnuncio().rankingAte=fim.getTime(); salvar();
-    toast(_premiadoIndisponivel?'Anúncio indisponível agora — ranking liberado por hoje':'✅ Ranking liberado por hoje');
+    liberacoesAnuncio().rankingAte=fim.getTime(); salvarLiberacoesAnuncio();
+    toast(_premiadoIndisponivel?'Anúncio indisponível agora — ranking desbloqueado e salvo por hoje':'✅ Ranking desbloqueado e salvo por hoje');
     atualizarAcessosAnuncio();
     if(typeof renderRanking==='function') renderRanking();
   }else{
@@ -9920,46 +9982,48 @@ async function liberarRankingComAnuncio(){
 async function garantirAcessoCronograma(){
   if(!travasAnuncioAtivas()) return true;
   var lib=liberacoesAnuncio();
-  if(Number(lib.cronogramaCreditos)>0 || window._cronogramaLiberadoEmCurso) return true;
+  if(Number(lib.cronogramaCreditos)>0 || window._cronogramaLiberadoEmCurso) return true; /* crédito salvo */
   var ok=await mostrarAnuncioPremiado('liberar-cronograma');
   if(!ok){ toast('Anúncio não concluído — cronograma não liberado'); return false; }
-  lib.cronogramaCreditos=(Number(lib.cronogramaCreditos)||0)+1; salvar();
-  toast(_premiadoIndisponivel?'Anúncio indisponível agora — cronograma liberado':'✅ Cronograma liberado');
+  lib.cronogramaCreditos=(Number(lib.cronogramaCreditos)||0)+1; salvarLiberacoesAnuncio();
+  toast(_premiadoIndisponivel?'Anúncio indisponível agora — cronograma desbloqueado e salvo':'✅ Cronograma desbloqueado e salvo — pode sair e voltar');
   return true;
 }
 async function garantirCorrecaoIAComAnuncio(local){
-  if(!travasAnuncioAtivas()) return true;
-  var ok=await mostrarAnuncioPremiado(local||'liberar-correcao-ia');
-  if(!ok) toast('Anúncio não concluído — correção com IA não liberada');
-  return !!ok;
+  return garantirDesbloqueioAnuncio('correcao',local||'liberar-correcao-ia');
 }
 /* Rotulo honesto dos botoes de correcao com IA: Premium nunca ve texto
    de "assistir anuncio" (nem com as travas suspensas, quando ninguem
    assiste). So o gratuito com trava ativa ve o texto do anuncio. */
 function atualizarRotulosCorrecaoIA(){
   var comAnuncio=(typeof travasAnuncioAtivas==='function' && travasAnuncioAtivas());
+  var correcaoSalva=comAnuncio && typeof desbloqueioAnuncioAtivo==='function' && desbloqueioAnuncioAtivo('correcao');
+  var reaisSalva=comAnuncio && typeof desbloqueioAnuncioAtivo==='function' && desbloqueioAnuncioAtivo('questoesReais');
+  var cronoSalvo=comAnuncio && Number(liberacoesAnuncio().cronogramaCreditos)>0;
   var mapa={
-    rdBtnFotoIA: comAnuncio?'📺 Assistir anúncio, ler foto e corrigir':'📸 Ler foto e corrigir com IA',
-    rdBtnCorrigirIA: comAnuncio?'📺 Assistir anúncio e corrigir redação':'✨ Corrigir redação com IA',
-    cxBtnAvaliarIA: comAnuncio?'📺 Assistir anúncio e avaliar minha resposta':'✨ Avaliar minha resposta com IA'
+    rdBtnFotoIA: correcaoSalva?'✅ Desbloqueado e salvo — ler foto e corrigir':(comAnuncio?'📺 Assistir anúncio, ler foto e corrigir':'📸 Ler foto e corrigir com IA'),
+    rdBtnCorrigirIA: correcaoSalva?'✅ Desbloqueado e salvo — corrigir redação':(comAnuncio?'📺 Assistir anúncio e corrigir redação':'✨ Corrigir redação com IA'),
+    cxBtnAvaliarIA: correcaoSalva?'✅ Desbloqueado e salvo — avaliar minha resposta':(comAnuncio?'📺 Assistir anúncio e avaliar minha resposta':'✨ Avaliar minha resposta com IA')
   };
   Object.keys(mapa).forEach(function(id){
     var b=document.getElementById(id);
     if(b) b.innerHTML=mapa[id]+' <span class="ia-badge">IA</span>';
   });
-  /* Mesma regra nos botões de criar cronograma (modo simples e IA). */
   var mapaCrono={
-    btnModoSimples: comAnuncio?'📺 Assistir anúncio e começar agora':'🚀 Começar agora',
-    btnCronoIA: comAnuncio?'📺 Assistir anúncio e gerar cronograma completo':'✨ Gerar cronograma completo'
+    btnModoSimples: cronoSalvo?'✅ Desbloqueado e salvo — começar agora':(comAnuncio?'📺 Assistir anúncio e começar agora':'🚀 Começar agora'),
+    btnCronoIA: cronoSalvo?'✅ Desbloqueado e salvo — gerar cronograma completo':(comAnuncio?'📺 Assistir anúncio e gerar cronograma completo':'✨ Gerar cronograma completo'),
+    btnQuestoesReais: reaisSalva?'✅ Desbloqueado e salvo — buscar questões reais':(comAnuncio?'📺 Assistir anúncio e buscar questões reais':'🔎 Buscar questões reais'),
+    btnQuestoesOffline: reaisSalva?'✅ Desbloqueado e salvo — treinar sem internet':(comAnuncio?'📺 Assistir anúncio e treinar sem internet':'📴 Treinar sem internet'),
+    btnProvaCompleta: reaisSalva?'✅ Desbloqueado e salvo — começar prova completa':(comAnuncio?'📺 Assistir anúncio e começar prova completa':'⏱️ Começar prova completa')
   };
   Object.keys(mapaCrono).forEach(function(id){
     var b=document.getElementById(id);
     if(b) b.textContent=mapaCrono[id];
   });
   var rn=document.getElementById('rdNotaIA');
-  if(rn) rn.textContent=comAnuncio?'A correção com IA é liberada assistindo a um anúncio. A correção sem IA continua livre.':'A correção com IA está liberada para você, sem anúncio. A correção sem IA continua livre.';
+  if(rn) rn.textContent=correcaoSalva?'✅ Você já assistiu ao anúncio: esta correção está desbloqueada e salva, mesmo saindo do app e voltando. A correção sem IA continua livre.':(comAnuncio?'A correção com IA é liberada assistindo a 1 anúncio; assistiu, fica desbloqueado e salvo até corrigir. A correção sem IA continua livre.':'A correção com IA está liberada para você, sem anúncio. A correção sem IA continua livre.');
   var cn=document.getElementById('cxNotaIA');
-  if(cn) cn.textContent=comAnuncio?'A avaliação com IA é liberada assistindo a um anúncio. A avaliação sem IA continua livre.':'A avaliação com IA está liberada para você, sem anúncio. A avaliação sem IA continua livre.';
+  if(cn) cn.textContent=correcaoSalva?'✅ Você já assistiu ao anúncio: esta avaliação está desbloqueada e salva, mesmo saindo do app e voltando. A avaliação sem IA continua livre.':(comAnuncio?'A avaliação com IA é liberada assistindo a 1 anúncio; assistiu, fica desbloqueado e salvo até avaliar. A avaliação sem IA continua livre.':'A avaliação com IA está liberada para você, sem anúncio. A avaliação sem IA continua livre.');
 }
 
 /* ===== Teste de anúncios (só dona/Premium grátis) =====
@@ -9982,8 +10046,8 @@ function testarAnuncio(tipo){
   var ov=document.createElement('div'); ov.id='testeAnuncioOverlay';
   var titulo=tipo==='banner'?'Banner (embaixo)':(tipo==='intersticial'?'Tela cheia':'Premiado');
   var quando=tipo==='banner'?'Fica fixo embaixo, em todas as telas, para quem não é Premium.'
-    :(tipo==='intersticial'?'Aparece sozinho em momentos definidos: depois das questões/prova, depois do cronograma, no Pomodoro e a cada 20 em flashcards/mapas/resumos/caderno de erros.'
-    :'A pessoa toca para assistir e libera: questões por 2 horas, ranking por hoje, cronograma e correção de redação/estudo de caso com IA. Essas travas estão suspensas até o anúncio real estar enchendo.');
+    :(tipo==='intersticial'?'Aparece sozinho em momentos definidos: no Pomodoro e a cada 20 em flashcards/mapas/resumos/caderno de erros.'
+    :'A pessoa toca para assistir e libera: cada rodada de questões reais, cada geração com IA (5/10/15/20), gerar cronograma, correção de redação/estudo de caso com IA e ranking por hoje. Assistiu, fica desbloqueado e salvo até usar/concluir, mesmo saindo do app e voltando.');
   if(tipo==='banner'){
     ov.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:10001;padding:10px;box-sizing:border-box';
     ov.innerHTML='<div class="card" style="max-width:520px;margin:0 auto;text-align:center" role="dialog" aria-label="Teste de banner">'
@@ -10476,8 +10540,14 @@ var Cloud={
         try{ if(!DB._syncedAt && (DB.cronogramas.length||DB.flashcards.length||DB.resumos.length||DB.questoes.length)) localStorage.setItem('estudoturbo_backup_local', JSON.stringify(DB)); }catch(e){}
         Cloud._pulling=true;
         var keep={user:DB.user, premium:DB.premium};
+        var liberacoesLocais=(typeof liberacoesAnuncio==='function')?JSON.parse(JSON.stringify(liberacoesAnuncio())):null;
         Object.keys(r.data.data).forEach(function(k){ if(k!=='user'&&k!=='premium'&&k!=='_syncedAt') DB[k]=r.data.data[k]; });
         DB.user=keep.user; DB.premium=keep.premium; DB._syncedAt=tRemoto;
+        if(liberacoesLocais && typeof mesclarLiberacoesAnuncio==='function'){
+          if(!DB.anunciosLiberacoes||typeof DB.anunciosLiberacoes!=='object') DB.anunciosLiberacoes={};
+          mesclarLiberacoesAnuncio(DB.anunciosLiberacoes,liberacoesLocais);
+          try{ localStorage.setItem('et_anuncios_liberacoes',JSON.stringify({dono:(typeof donoLiberacoesAnuncio==='function'?donoLiberacoesAnuncio():''),lib:DB.anunciosLiberacoes,quando:Date.now()})); }catch(e){}
+        }
         try{ var _mm=localStorage.getItem('estudoturbo_modo'); if(_mm) DB.modoClaro=(_mm==='claro'); }catch(e){}
         salvar(); Cloud._pulling=false;
         if(typeof aplicarModoClaro==='function') aplicarModoClaro();
@@ -12530,6 +12600,7 @@ async function rdCorrigirIA(){
     var r=await IA.chamar('ia-corrigir-redacao',{texto:texto, tipo:cfg.tipo, tema:cfg.tema, cargo:cfg.cargo, nivel:cfg.escol, banca:(document.getElementById('rdBanca')||{}).value||'', concurso:(document.getElementById('rdConcurso')||{}).value||'', pedirIdeias:true, instrucaoIdeias:'Além da correção, retorne ideias do que a pessoa poderia ter colocado: argumentos, repertório, exemplos, proposta de intervenção e frase-modelo de abertura e fechamento.'});
     var ideias=await obterIdeiasRedacao(r,cfg,texto);
     rdRenderIA(r,cfg,texto,ideias);
+    if(typeof concluirDesbloqueioAnuncio==='function') concluirDesbloqueioAnuncio('correcao');
   }catch(e){ console.error(e); toast('Corrigindo agora para você não ficar esperando.'); rdCorrigir(); }
 }
 
@@ -12666,6 +12737,7 @@ async function cxAvaliarIA(){
     document.getElementById('cxResultado').innerHTML=h;
     DB.casos=DB.casos||[]; DB.casos.unshift({id:cxId,data:todayISO(),tipo:dadosCaso.tipo,materia:dadosCaso.materia,assunto:dadosCaso.assunto,cargo:dadosCaso.cargo,nota:r.nota,enunciado:enun,resposta:resp,viaIA:true});
     DB.casos=DB.casos.slice(0,15); salvar(); renderCaso();
+    if(typeof concluirDesbloqueioAnuncio==='function') concluirDesbloqueioAnuncio('correcao');
   }catch(e){ console.error(e); toast('Avaliando agora para você não ficar esperando.'); cxAvaliar(); }
 }
 
@@ -14954,7 +15026,6 @@ async function l3BaixarPacoteOffline(){
   }
 }
 async function l3UsarPacoteOffline(){
-  if(typeof garantirAcessoQuestoes==='function' && !garantirAcessoQuestoes()) return;
   var f=l3QbFiltros(), qtd=parseInt((document.getElementById('qbQtd')||{}).value,10)||10;
   var st=document.getElementById('qbStatus');
   try{
@@ -14963,6 +15034,7 @@ async function l3UsarPacoteOffline(){
     var rows=l3QbFiltrarLocal(pac.rows,f);
     if(!rows.length) rows=pac.rows;
     rows=rows.slice().sort(function(){return Math.random()-0.5;});
+    if(typeof garantirDesbloqueioAnuncio==='function' && !(await garantirDesbloqueioAnuncio('questoesReais','questoes-reais-offline'))) return;
     qgBanco=l3QbMapear(rows,qtd); qgRespostas={}; qgTempos={}; qgIdx=0;
     if(st) st.textContent='📦 '+qgBanco.length+' questão(ões) guardadas neste aparelho (baixadas em '+pac.quando+').';
     qgIniciarProva('questoes-reais');
@@ -15140,6 +15212,7 @@ async function l3RdCorrigirFoto(){
     }
     var ideias=await obterIdeiasRedacao(r,cfg,transcrito);
     rdRenderIA(r,cfg,transcrito,ideias);
+    if(typeof concluirDesbloqueioAnuncio==='function') concluirDesbloqueioAnuncio('correcao');
     var res=document.getElementById('rdResultado'); if(res) res.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
     /* Último recurso: OCR local sobre a foto realçada. Não corrige direto
